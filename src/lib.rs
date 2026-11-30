@@ -18,3 +18,4 @@ pub mod coupled;
 pub mod regeneration;
 pub mod bioenergetics;
 pub mod mitochondria;
+pub mod mitochondrial_transport;
