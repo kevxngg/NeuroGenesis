@@ -89,6 +89,9 @@ muchos objetivos aún requieren definir y contrastar modelos científicos.
    MDH2 humana, demás etapas, abundancias, arranque y capacitancia antes de inferir
    función fisiológica. El diagnóstico causal está en [MDH2](MDH2_CALIBRATION.md).
    Ver [calibración parcial](ENZYME_CALIBRATION.md).
+   GOT1/GOT2 tienen perfiles humanos parciales: faltan afinidades inversas GOT2,
+   PLP y conciliación entre condiciones; el perfil conjunto aún queda bajo el
+   umbral de ATP. Ver [flujo y límites de GOT](GOT_CALIBRATION.md).
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
