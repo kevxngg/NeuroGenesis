@@ -279,8 +279,10 @@ fn atp_from_precharged_gradient_is_not_evidence_of_oxygen_driven_mas() {
 }
 #[test]
 fn ant_block_retains_updated_profile_atp_in_matrix() {
-    let mut tr = MitochondrialTransport::default();
-    tr.ant_max_mol_s = 0.0;
+    let tr = MitochondrialTransport {
+        ant_max_mol_s: 0.0,
+        ..Default::default()
+    };
     let mut c = CoupledNeuron::new_with_enzymes(
         demand(),
         geometry(),
