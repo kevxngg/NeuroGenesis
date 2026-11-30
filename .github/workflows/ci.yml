@@ -27,3 +27,5 @@ jobs:
       - run: python reference/validate_mitochondrial_transport.py output/mitochondrial_transport
       - run: cargo run --example redox_shuttles -- output/redox_shuttles
       - run: python reference/validate_redox_shuttles.py output/redox_shuttles
+      - run: cargo run --example shuttle_enzymes -- output/shuttle_enzymes
+      - run: python reference/validate_shuttle_enzymes.py output/shuttle_enzymes
