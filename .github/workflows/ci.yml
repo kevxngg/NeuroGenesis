@@ -15,3 +15,5 @@ jobs:
       - run: cargo run --example multiscale -- output/multiscale
       - run: python reference/validate_multiscale.py output/multiscale
       - run: cargo run --example pump
+      - run: cargo run --example coupled -- output/coupled
+      - run: python reference/validate_coupled.py output/coupled
