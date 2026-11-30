@@ -17,3 +17,5 @@ jobs:
       - run: cargo run --example pump
       - run: cargo run --example coupled -- output/coupled
       - run: python reference/validate_coupled.py output/coupled
+      - run: cargo run --example regeneration -- output/regeneration
+      - run: python reference/validate_regeneration.py output/regeneration
