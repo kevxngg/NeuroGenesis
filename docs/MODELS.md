@@ -206,3 +206,11 @@ de hígado; MDH2 inversa es un proxy. Los demás pasos mantienen parámetros
 sintéticos. Las comprobaciones de ensayo no validan fisiología neuronal:
 el control MAS pierde suministro de ATP con este perfil, GPS sí lo sostiene.
 Ver [procedencia, ecuaciones y límites](ENZYME_CALIBRATION.md).
+
+## Ampliación opcional de MDH2 v0.13.0
+
+El proxy MDH1 del perfil v0.12 sigue como control. Una nueva opción incorpora
+parámetros de MDH mitocondrial porcina y pH; once intervenciones separan el flujo
+de MAS del coste de cargar la membrana mitocondrial. Ver
+[MDH2_CALIBRATION.md](MDH2_CALIBRATION.md), incluidas discrepancias de equilibrio
+y límites de la extrapolación a la neurona.
