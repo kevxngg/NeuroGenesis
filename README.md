@@ -1,4 +1,4 @@
-# NeuroGenesis v0.10.0
+# NeuroGenesis v0.11.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -38,6 +38,8 @@ cargo run --example mitochondrial_transport -- output/mitochondrial_transport
 python reference/validate_mitochondrial_transport.py output/mitochondrial_transport
 cargo run --example redox_shuttles -- output/redox_shuttles
 python reference/validate_redox_shuttles.py output/redox_shuttles
+cargo run --example shuttle_enzymes -- output/shuttle_enzymes
+python reference/validate_shuttle_enzymes.py output/shuttle_enzymes
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -64,6 +66,7 @@ Rust, recalcula corrientes y comprueba el balance de carga integrado.
 | `metabolism` | Ciclos Na/K con inventario explícito de ATP, productos y transferencia de carga |
 | `coupled` | Integración conjunta de voltaje, canales, inventarios Na/K/Cl, bomba y consumo de ATP |
 | `regeneration` | Adenilatoquinasa reversible: reciclaje de ADP a ATP+AMP y carga energética adenilada |
+| `shuttle_enzymes` | Intermediarios finitos, MDH1/2, GOT1/2, GPD1/2 y OGC/AGC reversibles con cantidad activa y turnover |
 | `redox_shuttles` | NAD/NADH locales, malato-aspartato reversible y glicerol-fosfato hacia Q/QH2 finita |
 | `mitochondrial_transport` | ATP/ADP/Pi de matriz y citosol separados, ANT reversible y PiC electroneutro |
 | `mitochondria` | Gradiente de H+, capacitor interno, ATP sintasa y fuga con reservas finitas |
@@ -93,12 +96,15 @@ para abastecer la bomba. PiC repone fosfato con un balance de H+ y carga separad
 Las [lanzaderas redox](docs/REDOX_SHUTTLES.md) transfieren equivalentes reductores
 entre pools NAD/NADH separados, por MAS o por GPS hacia ubiquinona. Ocho controles
 comprueban respiración, reciclaje de NAD, suministro de ATP y respuesta neuronal.
+El modo de [enzimas e intermediarios](docs/SHUTTLE_ENZYMES.md) separa las ocho
+reacciones y permite acumular metabolitos o bloquear proteínas concretas. Son
+actividades cinéticas efectivas; todavía no se resuelven estructuras de proteínas.
 
 ## Validación y límites
 
-v0.10.0: 125 pruebas Rust (56 de biblioteca y 69 de integración),
+v0.11.0: 138 pruebas Rust (56 de biblioteca y 82 de integración),
 11 pruebas Python y validadores de los CSV multiescala, acoplados, de reciclaje,
-de producción de ATP desde combustible, quimiosmosis, transporte y lanzaderas redox.
+de combustible, quimiosmosis, transporte, lanzaderas redox y sus reacciones enzimáticas.
 Ver [registro](docs/validation.txt) y
 [GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
 
@@ -107,7 +113,7 @@ molecular no calcula enlaces. Los eventos químicos prescritos no predicen
 espontaneidad ni velocidades. Las soluciones son ideales. El HH de referencia
 mantiene gradientes fijos; el nuevo modelo acoplado los actualiza con los flujos
 y consume, recicla y produce ATP desde combustible con modelos efectivos.
-Todavía faltan enzimas e intermediarios individuales de las lanzaderas, otros transportes, calibración,
+Todavía faltan estructura/regulación de proteínas, enzimas de otras rutas, calibración,
 morfología y glía.
 STDP se prueba aislada y aún no modifica automáticamente el circuito.
 
