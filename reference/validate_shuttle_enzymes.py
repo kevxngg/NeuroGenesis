@@ -38,7 +38,9 @@ def validate(root, calibration=False, diagnosis=False):
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
 
-    if diagnosis:
+    if diagnosis=="got":
+        names={"legacy_got","got1_only","got2_only","human_got","got2_oaa_low","got2_oaa_high","all_mas_x10","got1_blocked","got2_blocked","no_oxygen","ant_blocked","small_capacitance"}
+    elif diagnosis:
         names={"legacy_proxy","mdh2_reference","mdh2_x10","got2_x10","ogc_x10","all_mas_x10","no_leak","small_capacitance","mdh2_blocked","no_oxygen","ant_blocked"}
 
     require(len(metadata) == len(names) and {e["scenario"] for e in metadata} == names, "missing transport controls")
@@ -136,6 +138,9 @@ def validate(root, calibration=False, diagnosis=False):
                 expected=p[f"{protein}_amount"]*p[f"{protein}_kcat"]*(weight*uf[i]-(1-weight)*ur[i])/(1+uf[i]+ur[i])
                 if p.get("calibration",0)==1 and protein in {"MDH1","MDH2","GPD1"}:
                     from calibrate_enzymes import calibrated_rate
+                    expected=calibrated_rate(row,p,protein)
+                if protein in {"GOT1","GOT2"} and p.get(f"{protein}_profile",0)==1:
+                    from validate_got import calibrated_rate
                     expected=calibrated_rate(row,p,protein)
                 require(close(row[f"{protein}_v"],expected),f"{protein}: amount/turnover/reversible kinetics")
             q_affinity=p["fad_energy"]-6*F*pmf
