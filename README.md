@@ -1,4 +1,4 @@
-# NeuroGenesis v0.14.0
+# NeuroGenesis v0.15.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -50,6 +50,9 @@ python reference/validate_mdh2.py output/mdh2_assays output/mdh2_diagnosis
 cargo run --example got_assays -- output/got_assays
 cargo run --release --example got_diagnosis -- output/got_diagnosis
 python reference/validate_got.py output/got_assays output/got_diagnosis
+cargo run --example got2_reverse_assays -- output/got2_reverse_assays
+cargo run --release --example got2_reverse -- output/got2_reverse
+python reference/validate_got2_reverse.py output/got2_reverse_assays output/got2_reverse
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -154,3 +157,14 @@ reversible. La dirección inversa GOT2 conserva hipótesis sin medir. Doce contr
 comprueban el flujo hasta respiración, ATP, bomba y membrana: con ambas GOT
 el perfil de referencia aún no alcanza el umbral de síntesis.
 Ver [datos, ecuaciones y resultados](docs/GOT_CALIBRATION.md).
+
+## GOT2 inversa y tiempo de arranque v0.15.0
+
+El Km inverso de Glu incorpora una medida humana a OAA finito. La capacidad
+inversa sigue condicionada por datos faltantes. Al prolongar MAS a 1 s aparece
+ATP hacia 383 ms: el resultado anterior de cero ATP correspondía a 200 ms.
+Ver [calibración y controles](docs/GOT2_REVERSE_CALIBRATION.md).
+
+La hoja de ruta tiene alguna implementación en **26/40 apartados (65 % de cobertura)**;
+esto no estima el porcentaje de cerebro/mente completado. Ver
+[estado, denominador y límites](docs/PROJECT_STATUS.md).
