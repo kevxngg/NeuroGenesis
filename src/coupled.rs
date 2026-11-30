@@ -1,6 +1,7 @@
 //! Joint RK4 membrane/ion/ATP integration. Closed fixed-volume ion compartments;
 //! electrode current is an explicit external charge source. HH rates at 6.3 C.
 use crate::{
+    bioenergetics::{Bioenergetics, FuelPools},
     constants::ELEMENTARY_CHARGE_C,
     electrochemistry::IonGradient,
     membrane::{self, Currents, HodgkinHuxley, Parameters, State},
@@ -68,6 +69,12 @@ pub struct Snapshot {
     /// Signed net extent: positive converts 2 ADP to ATP+AMP.
     pub adenylate_extent_mol: f64,
     pub regeneration_mol_s: f64,
+    pub fuels: FuelPools,
+    pub metabolic_extents_mol: [f64; 5],
+    pub pathway_rates_mol_s: [f64; 5],
+    pub fuel_atp_produced_mol: f64,
+    pub fuel_atp_production_mol_s: f64,
+    pub buffer_bound_protons_mol: f64,
     pub sodium_channel_outward_mol: f64,
     pub potassium_channel_outward_mol: f64,
     pub chloride_channel_outward_mol: f64,
@@ -80,8 +87,9 @@ pub struct CoupledNeuron {
     initial: InitialConditions,
     regeneration: AdenylateKinase,
     initial_amp_mol: f64,
-    // V,m,h,n, Na/K/Cl outward channel fluxes, pump extent, kinase extent.
-    x: [f64; 9],
+    bioenergetics: Bioenergetics,
+    // V,m,h,n, Na/K/Cl fluxes, pump, AK, glycolysis, TCA, NAD/FAD respiration, LDH.
+    x: [f64; 14],
     time_s: f64,
     injected_charge_c: f64,
 }
@@ -110,6 +118,27 @@ impl CoupledNeuron {
         regeneration: AdenylateKinase,
         initial_amp_mol: f64,
     ) -> Result<Self, &'static str> {
+        Self::new_with_bioenergetics(
+            parameters,
+            geometry,
+            initial,
+            regeneration,
+            initial_amp_mol,
+            Bioenergetics::default(),
+        )
+    }
+
+    /// Add reduced fuel pathways and finite proton buffering. Earlier
+    /// constructors leave all fuel pathways disabled and preserve their controls.
+    pub fn new_with_bioenergetics(
+        parameters: CoupledParameters,
+        geometry: Geometry,
+        initial: InitialConditions,
+        regeneration: AdenylateKinase,
+        initial_amp_mol: f64,
+        bioenergetics: Bioenergetics,
+    ) -> Result<Self, &'static str> {
+        bioenergetics.validate()?;
         regeneration.validate()?;
         if !initial_amp_mol.is_finite() || initial_amp_mol < 0.0 {
             return Err("initial AMP must be finite and nonnegative");
@@ -132,7 +161,8 @@ impl CoupledNeuron {
             initial,
             regeneration,
             initial_amp_mol,
-            x: [initial.voltage_v, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            bioenergetics,
+            x: std::array::from_fn(|index| if index == 0 { initial.voltage_v } else { 0.0 }),
             time_s: 0.0,
             injected_charge_c: 0.0,
         };
@@ -145,8 +175,8 @@ impl CoupledNeuron {
         Ok(result)
     }
 
-    fn pools_at(&self, x: [f64; 9]) -> Result<(MolarPools, f64, f64), &'static str> {
-        if x.iter().any(|v| !v.is_finite()) || x[7] < 0.0 {
+    fn pools_at(&self, x: [f64; 14]) -> Result<(MolarPools, f64, f64, f64), &'static str> {
+        if x.iter().any(|v| !v.is_finite()) || x[7] < 0.0 || x[9..].iter().any(|v| *v < 0.0) {
             return Err("invalid integrated fluxes");
         }
         let initial = self.initial;
@@ -157,11 +187,28 @@ impl CoupledNeuron {
         p.sodium_outside += na;
         p.potassium_inside -= k;
         p.potassium_outside += k;
-        p.atp += x[8] - x[7];
+        p.atp = (initial.pools.atp + x[8]) - x[7];
         p.water -= x[7];
         p.adp += x[7] - 2.0 * x[8];
         p.phosphate += x[7];
         p.protons += x[7];
+        let [g, t, n, f, l] = [x[9], x[10], x[11], x[12], x[13]];
+        let kinetics = self.bioenergetics.kinetics;
+        let produced = kinetics.atp_from_extents([g, t, n, f, l]);
+        p.atp = (initial.pools.atp + x[8] + produced) - x[7];
+        p.adp = (initial.pools.adp + x[7]) - (2.0 * x[8] + produced);
+        p.phosphate = (initial.pools.phosphate + x[7]) - produced;
+        p.water += 2.0 * g - 2.0 * t
+            + (1.0 + kinetics.nad_atp_yield) * n
+            + (1.0 + kinetics.fad_atp_yield) * f;
+        p.protons +=
+            2.0 * g + 2.0 * t - (1.0 + kinetics.nad_atp_yield) * n - kinetics.fad_atp_yield * f - l;
+        let (free, bound) = self.bioenergetics.buffer.equilibrate(
+            p.protons,
+            initial.pools.protons,
+            self.geometry.inside_volume_m3,
+        )?;
+        p.protons = free;
         p.validate()?;
         let amp = self.initial_amp_mol + x[8];
         if !amp.is_finite() || amp < 0.0 {
@@ -176,11 +223,11 @@ impl CoupledNeuron {
         {
             return Err("chloride pool outside positive domain");
         }
-        Ok((p, cl_inside, cl_outside))
+        Ok((p, cl_inside, cl_outside, bound))
     }
 
-    fn parameters_at(&self, x: [f64; 9]) -> Result<Parameters, &'static str> {
-        let (p, cl_inside, cl_outside) = self.pools_at(x)?;
+    fn parameters_at(&self, x: [f64; 14]) -> Result<Parameters, &'static str> {
+        let (p, cl_inside, cl_outside, _) = self.pools_at(x)?;
         let g = self.geometry;
         let reversal = |valence, inside: f64, outside: f64| {
             IonGradient::new(
@@ -203,9 +250,27 @@ impl CoupledNeuron {
         Ok(parameters)
     }
 
-    fn measure_at(&self, x: [f64; 9]) -> Result<Snapshot, &'static str> {
+    fn measure_at(&self, x: [f64; 14]) -> Result<Snapshot, &'static str> {
         let parameters = self.parameters_at(x)?;
-        let (pools, chloride_inside_mol, chloride_outside_mol) = self.pools_at(x)?;
+        let (pools, chloride_inside_mol, chloride_outside_mol, buffer_bound_protons_mol) =
+            self.pools_at(x)?;
+        let metabolic_extents_mol = [x[9], x[10], x[11], x[12], x[13]];
+        let fuels = self.bioenergetics.initial.after(metabolic_extents_mol)?;
+        let pathway_rates_mol_s =
+            self.bioenergetics
+                .kinetics
+                .rates(pools, fuels, self.geometry.inside_volume_m3)?;
+        let fuel_atp_produced_mol = self
+            .bioenergetics
+            .kinetics
+            .atp_from_extents(metabolic_extents_mol);
+        let fuel_atp_production_mol_s = self
+            .bioenergetics
+            .kinetics
+            .atp_from_extents(pathway_rates_mol_s);
+        if !fuel_atp_produced_mol.is_finite() || !fuel_atp_production_mol_s.is_finite() {
+            return Err("fuel ATP production overflow");
+        }
         let membrane = State::from_array([x[0], x[1], x[2], x[3]]);
         membrane.validate()?;
         let flux = self.parameters.pump.flux_mol_m2_s(
@@ -245,13 +310,19 @@ impl CoupledNeuron {
             amp_mol,
             adenylate_extent_mol: x[8],
             regeneration_mol_s,
+            fuels,
+            metabolic_extents_mol,
+            pathway_rates_mol_s,
+            fuel_atp_produced_mol,
+            fuel_atp_production_mol_s,
+            buffer_bound_protons_mol,
             sodium_channel_outward_mol: x[4],
             potassium_channel_outward_mol: x[5],
             chloride_channel_outward_mol: x[6],
         })
     }
 
-    fn derivative(&self, x: [f64; 9], injected_a_m2: f64) -> Result<[f64; 9], &'static str> {
+    fn derivative(&self, x: [f64; 14], injected_a_m2: f64) -> Result<[f64; 14], &'static str> {
         let observation = self.measure_at(x)?;
         let p = self.parameters_at(x)?;
         let hh = membrane::membrane_derivative(
@@ -270,6 +341,11 @@ impl CoupledNeuron {
             -conversion * observation.currents.leak_a_m2,
             conversion * observation.pump_a_m2,
             observation.regeneration_mol_s,
+            observation.pathway_rates_mol_s[0],
+            observation.pathway_rates_mol_s[1],
+            observation.pathway_rates_mol_s[2],
+            observation.pathway_rates_mol_s[3],
+            observation.pathway_rates_mol_s[4],
         ];
         if result.iter().all(|v| v.is_finite()) {
             Ok(result)
@@ -309,7 +385,7 @@ impl CoupledNeuron {
             return Err("invalid coupled timestep (must be <=10 us) or injection");
         }
         let x = self.x;
-        let add = |k: [f64; 9], scale: f64| std::array::from_fn(|i| x[i] + k[i] * scale);
+        let add = |k: [f64; 14], scale: f64| std::array::from_fn(|i| x[i] + k[i] * scale);
         let k1 = self.derivative(x, injected_a_m2)?;
         let k2 = self.derivative(add(k1, dt_s / 2.0), injected_a_m2)?;
         let k3 = self.derivative(add(k2, dt_s / 2.0), injected_a_m2)?;
