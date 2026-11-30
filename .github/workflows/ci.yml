@@ -14,3 +14,4 @@ jobs:
       - run: python reference/validate.py
       - run: cargo run --example multiscale -- output/multiscale
       - run: python reference/validate_multiscale.py output/multiscale
+      - run: cargo run --example pump
