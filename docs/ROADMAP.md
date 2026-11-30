@@ -82,7 +82,11 @@ muchos objetivos aún requieren definir y contrastar modelos científicos.
    NAD/NADH locales y MAS/GPS efectivos ya conectan el poder reductor citosólico
    con la respiración. Ocho pasos enzimáticos/de transporte e intermediarios
    finitos ya se integran opcionalmente. Faltan regulación, estructura de proteínas,
-   Q compartida por todos los complejos y calibración cinética.
+   Q compartida por todos los complejos y calibración cinética neuronal conjunta.
+   MDH1/GPD1 tienen restricciones parciales de ensayos hepáticos; MDH2 es proxy.
+   El perfil MAS no sostiene ATP en el control de 200 ms; falta contrastar
+   MDH2, demás etapas y abundancias antes de inferir función fisiológica.
+   Ver [calibración parcial](ENZYME_CALIBRATION.md).
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
