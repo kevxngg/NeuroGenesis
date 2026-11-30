@@ -96,8 +96,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut ogc_fast = reference;
     ogc_fast.proteins[1].amount_mol *= 10.0;
     let mut all_fast = reference;
-    for i in 0..6 {
-        all_fast.proteins[i].amount_mol *= 10.0;
+    for protein in all_fast.proteins.iter_mut().take(6) {
+        protein.amount_mol *= 10.0;
     }
     let mut blocked = all_fast;
     blocked.proteins[2].amount_mol = 0.0;
