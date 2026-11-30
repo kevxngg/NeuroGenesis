@@ -172,3 +172,13 @@ anillo c8 bovino y discusión de costes de acoplamiento,
 [PNAS, DOI 10.1073/pnas.1011099107](https://pmc.ncbi.nlm.nih.gov/articles/PMC2947889/).
 La estequiometría se apoya en esa fuente; capacidades, energías, geometría y leyes
 cinéticas de esta demostración son aproximaciones propias sin ajuste biológico.
+
+
+## Transporte explícito opcional desde v0.9.0
+
+El modo de intercambio ideal descrito aquí permanece como control. La extensión
+[MITOCHONDRIAL_TRANSPORT.md](MITOCHONDRIAL_TRANSPORT.md) separa ATP/ADP/Pi,
+agua y H+ de matriz y citosol e incorpora ANT/PiC reversibles. Usa h=8/3 para el
+motor y contabiliza las transferencias de los transportadores por separado.
+En ese modo el capacitor depende de la carga neta, que ya no es igual al número
+de protones trasladados; la sintasa no deposita ATP directamente en el citosol.
