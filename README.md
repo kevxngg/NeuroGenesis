@@ -1,4 +1,4 @@
-# NeuroGenesis v0.4.1
+# NeuroGenesis v0.5.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -26,6 +26,8 @@ cargo run --example electronic
 cargo run --example multiscale -- output/multiscale
 python reference/validate_multiscale.py output/multiscale
 cargo run --example pump
+cargo run --example coupled -- output/coupled
+python reference/validate_coupled.py output/coupled
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -50,24 +52,29 @@ Rust, recalcula corrientes y comprueba el balance de carga integrado.
 | `circuit` | Neuronas HH conectadas con retardo |
 | `plasticity` | STDP por pares con trazas exponenciales y límites de peso |
 | `metabolism` | Ciclos Na/K con inventario explícito de ATP, productos y transferencia de carga |
+| `coupled` | Integración conjunta de voltaje, canales, inventarios Na/K/Cl, bomba y consumo de ATP |
 
 Las fuentes, ecuaciones, unidades e interfaces están en
 [MODELS.md](docs/MODELS.md). El módulo de ocupaciones se detalla en
 [ELECTRONIC_STRUCTURE.md](docs/ELECTRONIC_STRUCTURE.md).
 El presupuesto de ATP y transporte activo se describe en
 [METABOLISM.md](docs/METABOLISM.md).
+El nuevo [acoplamiento de membrana](docs/COUPLED_MEMBRANE.md) recalcula Nernst
+en cada etapa, conserva inventarios y carga y compara cinco controles:
+bomba activa, bloqueada, sin ATP, aislada y con ATP limitado.
 
 ## Validación y límites
 
-v0.4.1: 64 pruebas Rust (56 de biblioteca y 8 de integración electrónica),
-11 pruebas Python anteriores y un nuevo chequeo de CSV Rust.
+v0.5.0: 72 pruebas Rust (56 de biblioteca y 16 de integración),
+11 pruebas Python y validadores de los CSV multiescala y acoplados.
 Ver [registro](docs/validation.txt) y
 [GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
 
 Una simulación clásica de cargas no representa electrones ligados. Una fórmula
 molecular no calcula enlaces. Los eventos químicos prescritos no predicen
-espontaneidad ni velocidades. Las soluciones son ideales y los gradientes no
-se agotan en HH. La membrana carece de morfología, glía y metabolismo.
+espontaneidad ni velocidades. Las soluciones son ideales. El HH de referencia
+mantiene gradientes fijos; el nuevo modelo acoplado los actualiza con los flujos
+y consume ATP, pero carece de regeneración de energía, morfología y glía.
 STDP se prueba aislada y aún no modifica automáticamente el circuito.
 
 Se conservan los experimentos originales: `cargo run` y
