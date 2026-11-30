@@ -36,3 +36,6 @@ jobs:
       - run: cargo run --example mdh2_assays -- output/mdh2_assays
       - run: cargo run --example mdh2_diagnosis -- output/mdh2_diagnosis
       - run: python reference/validate_mdh2.py output/mdh2_assays output/mdh2_diagnosis
+      - run: cargo run --example got_assays -- output/got_assays
+      - run: cargo run --release --example got_diagnosis -- output/got_diagnosis
+      - run: python reference/validate_got.py output/got_assays output/got_diagnosis
