@@ -1,4 +1,4 @@
-# Modelos e interfaces: referencias y extensión v0.9.0
+# Modelos e interfaces: referencias y extensión v0.10.0
 
 Los modelos de referencia siguientes se conservan. La nueva extensión
 `coupled` integra conjuntamente membrana, flujos iónicos y consumo de ATP;
@@ -168,3 +168,18 @@ incluyen bloqueo de ANT/PiC y transporte inverso. Las afinidades de transporte
 no reemplazan la termodinámica global ni la calibración experimental pendiente.
 Ver ecuaciones, procedencia y límites en
 [MITOCHONDRIAL_TRANSPORT.md](MITOCHONDRIAL_TRANSPORT.md).
+
+
+## Lanzaderas redox entre citosol y matriz
+
+Desde v0.10.0 `redox_shuttles` y `new_with_shuttles` separan los inventarios
+NAD/NADH citosólicos y matriciales. MAS reversible mueve equivalentes reductores
+con coste de un H+IMS/carga por ciclo; GPS directa reduce una reserva finita
+Q/QH2 que entra en respiración con bombeo efectivo de 6 H+ por par de electrones.
+Las moléculas de NAD no cruzan la membrana. Se mantienen ATP sintasa, ANT/PiC,
+bomba y membrana conectadas en RK4 con 21 variables y balances de masa/carga.
+
+Los ciclos están agregados, sin intermediarios finitos o enzimas individuales,
+sin regulación por Ca2+ ni termodinámica global completa. Los modos anteriores
+siguen disponibles como controles. Ocho experimentos y doce pruebas nuevas se
+detallan en [REDOX_SHUTTLES.md](REDOX_SHUTTLES.md), con fuentes y parámetros.
