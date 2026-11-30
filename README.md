@@ -1,4 +1,4 @@
-# NeuroGenesis v0.11.0
+# NeuroGenesis v0.12.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -40,6 +40,10 @@ cargo run --example redox_shuttles -- output/redox_shuttles
 python reference/validate_redox_shuttles.py output/redox_shuttles
 cargo run --example shuttle_enzymes -- output/shuttle_enzymes
 python reference/validate_shuttle_enzymes.py output/shuttle_enzymes
+cargo run --example enzyme_assays -- output/enzyme_assays
+python reference/calibrate_enzymes.py output/enzyme_assays
+cargo run --example calibrated_shuttles -- output/calibrated_shuttles
+python reference/validate_shuttle_enzymes.py output/calibrated_shuttles --calibration
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -102,7 +106,7 @@ actividades cinéticas efectivas; todavía no se resuelven estructuras de prote�
 
 ## Validación y límites
 
-v0.11.0: 138 pruebas Rust (56 de biblioteca y 82 de integración),
+v0.12.0: 138 pruebas Rust (56 de biblioteca y 82 de integración),
 11 pruebas Python y validadores de los CSV multiescala, acoplados, de reciclaje,
 de combustible, quimiosmosis, transporte, lanzaderas redox y sus reacciones enzimáticas.
 Ver [registro](docs/validation.txt) y
@@ -119,3 +123,11 @@ STDP se prueba aislada y aún no modifica automáticamente el circuito.
 
 Se conservan los experimentos originales: `cargo run` y
 `python reference/demo.py`. Cada archivo nuevo o modificado tiene su propio commit.
+
+## Calibración parcial v0.12.0
+
+MDH1 y GPD1 incorporan restricciones de ensayos de hígado humano; MDH2 usa
+un proxy y las demás etapas siguen sintéticas. El perfil se acopla a respiración,
+ATP, bomba y membrana. El control MAS no sostiene síntesis de ATP en 200 ms:
+es una limitación documentada, no una calibración neuronal validada.
+Ver [ecuaciones, fuentes y resultados](docs/ENZYME_CALIBRATION.md).
