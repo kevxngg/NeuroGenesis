@@ -276,3 +276,37 @@ de circuitos integrados y funciones cognitivas/mentales todavia pendientes.
 Suite completa Linux aprobada: 138 pruebas Rust, 11 Python, todos los ejemplos
 y validadores, incluidos los nueve controles nuevos de enzimas/intermediarios:
 https://github.com/kevxngg/NeuroGenesis/actions/runs/46436045740
+
+
+v0.12.0 - 2026-11-30: calibracion parcial de enzimas de lanzaderas
+cargo check --all-targets: aprobado en Windows.
+13 pruebas nuevas enzyme_calibration aprobadas localmente antes del cambio
+exclusivo de version/documentacion. La suite local v0.12 aprobo 66 pruebas
+existentes y se detuvo al bloquear Control de aplicaciones el ejecutable coupled;
+no se eludio la politica. La suite completa se verifica en Linux CI.
+11 pruebas Python y reference/validate.py aprobados localmente.
+Rustfmt de los cinco archivos Rust de implementacion/pruebas/ejemplos cambiados:
+aprobado; cargo fmt --check global detecta formato antiguo fuera del cambio.
+Quince predicciones publicadas de MDH1 reproducidas: error maximo
+0.0090241021 umol/min/g frente a tabla IV redondeada; no son observaciones
+experimentales independientes. GPD1 recupera restricciones aparentes directa
+240 s^-1 / Km carbonilo 52 uM e inversa 16.9 s^-1 / Km G3P 190 uM.
+Barrido de NAD predicho 15.0641 s^-1 y Km 0.206133 mM, dentro del 3% de
+los valores publicados 15 s^-1 / 0.21 mM. Curvas Rust son predicciones,
+no datos experimentales crudos. Ver fuentes y cierres en ENZYME_CALIBRATION.md.
+Nueve experimentos acoplados y validador Python independientes aprobados:
+200 ms, dt=10 us, pulso 5-6 ms. Balances atomicos, pares reductores, NAD/Q,
+ATP/ADP/Pi, tres pools de protones y ambos capacitores comprobados.
+Residuo maximo carga plasma 1.225e-23 C; interno 9.694e-27 C.
+MAS con perfil parcial: respiracion > 0 pero ATP sintasa acumulado cero;
+ATP citosol agotado, V final -64.896 mV frente a control sintetico -70.272 mV.
+GPS con perfil parcial: ATP sintasa 3.538796e-16 mol,
+ATP citosol final 2.815208e-16 mol. Bloqueo GPD1 corta cadena; ANT bloqueado
+retiene ATP matricial. Sensibilidad GPD1 230/240/250 s^-1 monotona.
+MDH1 afinidades/cociente medidos; capacidad absoluta sintetica no identificada.
+MDH2 proxy inverso MDH1; GOT1/2, GPD2, OGC, AGC siguen sinteticos.
+HH a 6.3 C y ensayos 25/37 C: extrapolacion sin correccion termica medida.
+No se afirma calibracion neuronal ni fisiologia completa.
+Suite completa Linux aprobada: 151 pruebas Rust, 11 Python, todos los ejemplos
+y validadores, incluidos ensayos y nueve controles de calibracion parcial:
+https://github.com/kevxngg/NeuroGenesis/actions/runs/46441726189
