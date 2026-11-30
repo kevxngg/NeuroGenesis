@@ -100,8 +100,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut high = partial;
     high.got2 = Some(partial.got2.unwrap().with_reverse_affinities(0.1, 10.0)?);
     let mut all_fast = reference;
-    for i in 0..6 {
-        all_fast.proteins[i].amount_mol *= 10.0;
+    for protein in all_fast.proteins.iter_mut().take(6) {
+        protein.amount_mol *= 10.0;
     }
     let mut no1 = all_fast;
     no1.proteins[5].amount_mol = 0.0;
