@@ -1,29 +1,85 @@
-# Ruta y contrato de desarrollo
+# NeuroGenesis: de los fundamentos al cerebro y la mente
 
-## 0.2.0: fisica atomica inicial
-Unidades SI explicitas; conservar carga y momento en interacciones aisladas; cuantificar deriva energetica; rechazar estados numericamente invalidos. El modelo cuantico usa el Hamiltoniano coulombiano no relativista con masa reducida del proton-electron. E_n = -k e^2/(2 a n^2), a = hbar^2/(mu k e^2). La densidad de una superposicion es el modulo cuadrado de la suma de orbitales con sus fases temporales. No hay mecanismo de transicion ni acoplamiento con el mundo clasico.
+## Objetivo y método
 
-## 0.3.0: electrones ligados y elementos
-Primera entrega implementada: numeros cuanticos s/p/d/f, espin, exclusion de
-Pauli, ocupaciones con Hund para neutros H-Ca e iones H+/Na+/K+/Mg2+/Ca2+/Cl-.
-Once configuraciones neutras contrastadas con la tabla NIST; pruebas en
-`tests/electronic.rs` y demostracion `cargo run --example electronic`.
-Ver `ELECTRONIC_STRUCTURE.md` para el alcance y las fuentes. El resto de la
-etapa sigue pendiente, incluyendo energias, apantallamiento y estabilidad.
+Construir y estudiar mecanismos físicos, químicos, celulares y neuronales para
+experimentar con funciones cognitivas y conducta. El alcance incluye percepción,
+atención, memoria, aprendizaje, emoción, motivación, razonamiento, lenguaje,
+identidad y metacognición. Una función en esta lista es un objetivo de
+investigación, no una capacidad ya implementada.
 
-Numeros cuanticos, principio de exclusion de Pauli, espin, configuraciones de H/C/N/O/P/S/Na/K/Ca/Cl/Mg y excepciones; distinguir ocupacion de orbitales de solucion multielectronica. Validar energias y estados con tablas NIST ASD. Investigar metodos Hartree-Fock o DFT mediante herramientas cientificas existentes antes de implementar un solver propio. Los isotopos estables se consultaran en datos de referencia, no mediante simulacion de fusion.
+El sistema será multiescala: los niveles inferiores aportan restricciones y
+parámetros a modelos efectivos superiores. Actualmente existen experimentos
+por escala, no una simulación unificada desde partículas hasta cognición.
 
-## 0.4.0: iones y enlaces
-Energias de ionizacion, afinidad electronica, conservacion de carga y materia, modelos de enlaces y geometria; no unir particulas simplemente por cercania. Validar H2, H2O y NaCl con referencias y definir condiciones ambientales.
+## Estado real después de v0.4.0
 
-## 0.5.0: quimica molecular
-Agua, electrolitos, difusion, solventes, concentraciones, reacciones y equilibrio; modelos efectivos y fuerzas calibradas. Continuar con biomoleculas, membranas, metabolismo, canales y celulas solo tras validar interfaces.
+**Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
+**Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
+Ningún apartado equivale a una reproducción biológica completa.
 
-## Principio de escalado
-No simular todos los atomos de un cerebro a la vez. Los mecanismos inferiores informan modelos efectivos de escalas superiores. Cada modulo documenta ecuaciones, unidades, supuestos, datos de referencia, pruebas y limites. No inferir conciencia por complejidad.
+| # | Apartado | Estado | Evidencia actual / trabajo restante |
+|---:|---|---|---|
+| 1 | Constantes físicas | Inicial | SI y CODATA |
+| 2 | Partículas subatómicas | Parcial | Propiedades efectivas; sin fuerzas nucleares |
+| 3 | Electroestática | Inicial | Coulomb, signos y simetría |
+| 4 | Dinámica de partículas | Inicial | Verlet, conservación y errores transaccionales |
+| 5 | Mecánica cuántica | Parcial | Hidrógeno 1s/2s; falta solver multielectrónico |
+| 6 | Orbitales y configuraciones | Parcial | Pauli/Hund y Slater s/p; faltan funciones espaciales generales |
+| 7 | Elementos e isótopos | Parcial | Conteo isotópico y once referencias; falta estabilidad |
+| 8 | Ionización y afinidad | Parcial | Primera ionización NIST; faltan afinidades y procesos dinámicos |
+| 9 | Enlaces | Pendiente | Elegir HF/DFT o potenciales calibrados; validar energías y geometrías |
+| 10 | Moléculas | Parcial | Composición y balance; sin formación dinámica de enlaces |
+| 11 | Agua y electrolitos | Parcial | Nernst/GHK y trazador neutro; faltan solvente y flujo iónico dinámico |
+| 12 | Aminoácidos | Pendiente | Estructuras, protonación y reacciones |
+| 13 | Proteínas y enzimas | Pendiente | Cinética, actividad y conformación |
+| 14 | Lípidos | Pendiente | Composición y organización de membranas |
+| 15 | Carbohidratos | Pendiente | Sustratos y rutas |
+| 16 | ADN y ARN | Pendiente | Expresión y regulación |
+| 17 | ATP y metabolismo | Pendiente | Presupuesto y regeneración de energía |
+| 18 | Membranas | Parcial | Capacitancia y conductancias; sin bicapa ni transporte activo |
+| 19 | Orgánulos | Pendiente | Compartimentos con funciones concretas |
+| 20 | Células biológicas | Pendiente | Homeostasis y metabolismo acoplados |
+| 21 | Neuronas y glía | Parcial | Membrana HH; faltan morfología, tipos y glía |
+| 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K; faltan Ca y canales estocásticos |
+| 23 | Impulsos eléctricos | Inicial | Disparo, hiperpolarización y bloqueo de Na |
+| 24 | Neurotransmisores | Pendiente | Síntesis, liberación, difusión y recaptación |
+| 25 | Receptores | Parcial | Conductancia efectiva; sin unión molecular ni cascadas |
+| 26 | Sinapsis | Parcial | Eventos con reversión; faltan vesículas y calcio |
+| 27 | Neuroplasticidad | Parcial | STDP aislada; falta acoplarla al circuito |
+| 28 | Microcircuitos | Inicial | HH con retardo, excitación e inhibición |
+| 29 | Redes neuronales biológicas | Parcial | Motor pequeño; falta escalado y homeostasis |
+| 30 | Regiones cerebrales | Pendiente | Corteza, hipocampo, ganglios basales y cerebelo con tareas |
+| 31 | Sistemas cerebrales | Pendiente | Sistemas sensoriales, motores, regulación y sueño |
+| 32 | Sensación, percepción y atención | Pendiente | Codificación, discriminación y selección |
+| 33 | Memoria | Pendiente | Retención y recuperación medidas; STDP sola no basta |
+| 34 | Aprendizaje | Parcial | Regla local aislada; faltan tareas y evidencia de mejora |
+| 35 | Emoción y motivación | Pendiente | Hipótesis ligadas a homeostasis, valoración y conducta |
+| 36 | Pensamiento, lenguaje y razonamiento | Pendiente | Representaciones, tareas y evaluación |
+| 37 | Creencias y personalidad | Pendiente | Definir mecanismos y constructos contrastables |
+| 38 | Identidad y metacognición | Pendiente | Seguimiento del estado propio e incertidumbre |
+| 39 | Conducta autónoma y social | Pendiente | Entorno, acción, consecuencias y adaptación |
+| 40 | Investigación de conciencia | Pendiente | Hipótesis y mediciones; no inferir experiencia por complejidad |
 
-## Referencias
-- NIST CODATA 2022: https://www.nist.gov/pml/fundamental-physical-constants
-- OpenStax University Physics 3, 8.1: https://openstax.org/books/university-physics-volume-3/pages/8-1-the-hydrogen-atom
-- OpenMM integrators (familia Verlet; OpenMM describe leapfrog, este proyecto usa velocity Verlet): https://docs.openmm.org/latest/userguide/theory/04_integrators.html
-- NIST Atomic Spectra Database (siguiente fase): https://physics.nist.gov/asd
+## Orden de continuación
+
+1. Energía, cinética y concentraciones: ionizaciones sucesivas, afinidades,
+   reacciones reversibles y transporte con conservación.
+2. ATP y bomba Na/K para ligar gradientes con metabolismo.
+3. Concentraciones y membrana acopladas, con conservación, positividad y pruebas
+   de escalas temporales. Mantener HH fijo como control.
+4. Calcio, receptores y liberación; conectar STDP al circuito especificando
+   retardos y eventos simultáneos.
+5. Plasticidad corta, homeostasis, glía y compartimentos neuronales.
+6. Tareas de circuitos antes de nombrar las capacidades memoria o atención.
+
+En paralelo, evaluar herramientas científicas existentes para estudios
+moleculares localizados antes de desarrollar un solver propio. Disponer de
+HH no completa enlaces, proteínas ni células.
+
+## Contrato de las entregas
+
+Documentar ecuaciones, unidades, datos, supuestos, interfaces y límites.
+Comprobar referencias independientes y convergencia cuando corresponda.
+Incluir controles de mecanismo, como bloquear sodio o desconectar sinapsis.
+Publicar experimentos reproducibles y un commit por archivo modificado.
