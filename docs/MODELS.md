@@ -222,3 +222,11 @@ reversible explícito; GOT2 inversa sigue parcialmente inferida. El perfil conju
 no sostiene ATP en el control de referencia de 200 ms. Fuentes, no identificación,
 discrepancias entre ensayos y doce controles están en
 [GOT_CALIBRATION.md](GOT_CALIBRATION.md).
+
+## Ampliación GOT2 inversa y horizonte temporal v0.15.0
+
+El resultado anterior se refiere al control de 200 ms. Una restricción humana
+de Km inverso a OAA finito y controles hasta 1 s permiten distinguir arranque
+y flujo: el perfil produce ATP después de esa ventana corta, hacia 383 ms.
+Capacidad inversa y afinidad por OAA aún no quedan identificadas. Ver
+[GOT2_REVERSE_CALIBRATION.md](GOT2_REVERSE_CALIBRATION.md).
