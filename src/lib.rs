@@ -14,3 +14,4 @@ pub mod synapse;
 pub mod circuit;
 pub mod plasticity;
 pub mod metabolism;
+pub mod coupled;
