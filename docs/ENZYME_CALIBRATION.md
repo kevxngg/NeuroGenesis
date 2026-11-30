@@ -116,3 +116,11 @@ extrapolaciones controladas que permiten detectar incompatibilidades.
 Faltan datos MDH2/GOT/GPD2/transportadores, abundancias celulares, inhibición,
 regulación, coherencia termodinámica global y series experimentales neuronales
 para estimación conjunta con incertidumbre e identificación de parámetros.
+
+## Ampliación opcional de MDH2 v0.13.0
+
+El proxy MDH1 del perfil v0.12 sigue como control. Una nueva opción incorpora
+parámetros de MDH mitocondrial porcina y pH; once intervenciones separan el flujo
+de MAS del coste de cargar la membrana mitocondrial. Ver
+[MDH2_CALIBRATION.md](MDH2_CALIBRATION.md), incluidas discrepancias de equilibrio
+y límites de la extrapolación a la neurona.
