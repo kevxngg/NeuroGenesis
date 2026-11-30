@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.4.0
+## Estado real después de v0.4.1
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
@@ -36,8 +36,8 @@ Ningún apartado equivale a una reproducción biológica completa.
 | 14 | Lípidos | Pendiente | Composición y organización de membranas |
 | 15 | Carbohidratos | Pendiente | Sustratos y rutas |
 | 16 | ADN y ARN | Pendiente | Expresión y regulación |
-| 17 | ATP y metabolismo | Pendiente | Presupuesto y regeneración de energía |
-| 18 | Membranas | Parcial | Capacitancia y conductancias; sin bicapa ni transporte activo |
+| 17 | ATP y metabolismo | Parcial | ATP/ADP/fosfato/agua explícitos; falta regeneración y cinética |
+| 18 | Membranas | Parcial | Capacitancia, conductancias y ciclos Na/K prescritos; sin bicapa molecular |
 | 19 | Orgánulos | Pendiente | Compartimentos con funciones concretas |
 | 20 | Células biológicas | Pendiente | Homeostasis y metabolismo acoplados |
 | 21 | Neuronas y glía | Parcial | Membrana HH; faltan morfología, tipos y glía |
@@ -65,7 +65,8 @@ Ningún apartado equivale a una reproducción biológica completa.
 
 1. Energía, cinética y concentraciones: ionizaciones sucesivas, afinidades,
    reacciones reversibles y transporte con conservación.
-2. ATP y bomba Na/K para ligar gradientes con metabolismo.
+2. Ampliar la bomba Na/K y su presupuesto de ATP con termodinámica, cinética,
+   regeneración de ATP y condiciones de compartimentos.
 3. Concentraciones y membrana acopladas, con conservación, positividad y pruebas
    de escalas temporales. Mantener HH fijo como control.
 4. Calcio, receptores y liberación; conectar STDP al circuito especificando
