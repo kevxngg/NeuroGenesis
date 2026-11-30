@@ -1,0 +1,161 @@
+"""Independent checks of finite intermediates, enzymes and neuronal coupling."""
+import csv
+import math
+from pathlib import Path
+import sys
+from validate_bioenergetics import COMPOSITION
+from validate_coupled import F, close, read_rows, require
+
+R = 8.31446261815324
+SPECIES = dict(COMPOSITION)
+SPECIES.pop("NAD"); SPECIES.pop("NADH")
+SPECIES.update({"NAD_c":COMPOSITION["NAD"],"NAD_m":COMPOSITION["NAD"],
+    "NADH_c":COMPOSITION["NADH"],"NADH_m":COMPOSITION["NADH"],
+    "Q":(59,90,0,4,0,0),"QH2":(59,92,0,4,0,0)})
+for key, original in (("matrix_ATP", "ATP"), ("matrix_ADP", "ADP"),
+                      ("matrix_Pi", "Pi"), ("matrix_water", "water"),
+                      ("matrix_H", "protons"), ("matrix_bound", "buffer_H"),
+                      ("ims_H", "protons"), ("ims_bound", "buffer_H")):
+    SPECIES[key] = COMPOSITION[original]
+
+
+INTERMEDIATES={"OAA":(4,2,0,5,0,-2),"Mal":(4,4,0,5,0,-2),"Asp":(4,6,1,4,0,-1),
+    "Glu":(5,8,1,4,0,-1),"AKG":(5,4,0,5,0,-2)}
+for compartment in ("c","m"):
+    SPECIES.update({f"{k}_{compartment}":v for k,v in INTERMEDIATES.items()})
+SPECIES.update({"DHAP":(3,5,0,6,1,-2),"G3P":(3,7,0,6,1,-2)})
+PROTEINS=("MDH1","OGC","MDH2","GOT2","AGC","GOT1","GPD1","GPD2")
+
+
+def totals(row):
+    return [math.fsum(row[k] * formula[i] for k, formula in SPECIES.items()) for i in range(6)]
+
+
+def validate(root):
+    with (root / "experiments.csv").open(encoding="utf-8", newline="") as stream:
+        metadata = list(csv.DictReader(stream))
+    names = {"mas","mdh2_blocked","ogc_blocked","got2_blocked","glycerol","gpd2_blocked","no_intermediates","fuel_mas","ant_blocked"}
+    require(len(metadata) == len(names) and {e["scenario"] for e in metadata} == names, "missing transport controls")
+    traces = {}
+    for entry in metadata:
+        name = entry["scenario"]
+        p = {k: float(v) for k, v in entry.items() if k != "scenario"}
+        rows = read_rows(root / f"{name}.csv")
+        traces[name] = rows
+        require(len(rows) == int(p["steps"] / p["sample_every"]) + 1, "incomplete trace")
+        first = rows[0]; original = totals(first)
+        original_q = original[5] + first["Na_i"] + first["K_i"] - first["Cl_i"]
+        max_charge = max_inner = 0.0
+        for row in rows:
+            require(all(math.isfinite(v) for v in row.values()), "nonfinite output")
+            require(all(row[k] >= 0 for k in SPECIES), "negative compartment inventory")
+            current = totals(row)
+            for element, amount, initial in zip("CHNOP", current, original):
+                require(close(amount, initial), f"{name}: {element} conservation")
+            for ion, valence in (("Na", 1), ("K", 1), ("Cl", -1)):
+                require(row[f"{ion}_i"] > 0 and row[f"{ion}_o"] > 0, "ionic positivity")
+                require(close(row[f"{ion}_i"] + row[f"{ion}_o"], first[f"{ion}_i"] + first[f"{ion}_o"]), "ion conservation")
+                ratio = (row[f"{ion}_o"] / p["outside_volume_m3"]) / (row[f"{ion}_i"] / p["inside_volume_m3"])
+                require(abs(row[f"E{ion}"] - 1.380649e-23 * p["temperature_k"] / (valence * 1.602176634e-19) * math.log(ratio)) < 1e-12, "Nernst feedback")
+            for pair in (("NAD_c", "NADH_c"), ("NAD_m", "NADH_m"), ("Q","QH2"), ("FAD", "FADH2"), ("ATP", "ADP", "AMP"), ("matrix_ATP", "matrix_ADP")):
+                require(close(sum(row[k] for k in pair), sum(first[k] for k in pair)), "adenylate/redox conservation")
+            g, t, n, f, s, a, pic = (row[k] for k in ("G", "T", "NR", "FR", "synth_ATP", "ANT", "PiC"))
+            mdh1,ogc,mdh2,got2,agc,got1,gpd1,gpd2=(row[f"{key}_e"] for key in PROTEINS)
+            qox=row["Qox"]
+            require(row["MAS"]==row["GPS"]==row["MAS_rate"]==row["GPS_rate"]==0,"aggregate cycle counted with enzymes")
+            changes={"OAA_c":-mdh1+got1,"Mal_c":mdh1-ogc,"Asp_c":agc-got1,"Glu_c":-agc+got1,"AKG_c":ogc-got1,
+                "OAA_m":mdh2-got2,"Mal_m":ogc-mdh2,"Asp_m":got2-agc,"Glu_m":-got2+agc,"AKG_m":-ogc+got2,"DHAP":-gpd1+gpd2,"G3P":gpd1-gpd2}
+            for key,delta in changes.items():
+                require(close(row[key]-first[key],delta),f"{name}: finite {key} ledger")
+            require(close(row["NAD_c"]-first["NAD_c"],-2*g+row["L"]+mdh1+gpd1),"cytosolic NAD ledger")
+            require(close(row["NAD_m"]-first["NAD_m"],-4*t+n-mdh2),"matrix NAD ledger")
+            require(close(row["QH2"]-first["QH2"],gpd2-qox),"finite Q reducing equivalents")
+            require(close(row["NAD"],row["NAD_c"]+row["NAD_m"]) and close(row["NADH"],row["NADH_c"]+row["NADH_m"]),"NAD summary double counted")
+            reduced=sum(row[k]-first[k] for k in ("NADH_c","NADH_m","FADH2","QH2","Mal_c","Mal_m","G3P"))
+            require(close(reduced,2*g+5*t-n-f-row["L"]-qox),"two-electron pair conservation")
+            require(close(row["ATP"] - first["ATP"], 2*g + a + row["ak_extent"] - row["cycles"]), "ATP delivered to cytosol without ANT")
+            require(close(row["ADP"] - first["ADP"], row["cycles"] - 2*row["ak_extent"] - 2*g - a), "cytosolic ADP ledger")
+            require(close(row["Pi"] - first["Pi"], row["cycles"] - 2*g - pic), "cytosolic Pi ledger")
+            require(close(row["matrix_ATP"] - first["matrix_ATP"], t + s - a), "matrix ATP ledger")
+            require(close(row["matrix_ADP"] - first["matrix_ADP"], a - t - s), "matrix ADP ledger")
+            require(close(row["matrix_Pi"] - first["matrix_Pi"], pic - t - s), "matrix phosphate ledger")
+            require(close(row["food_ATP"], 2*g + t + s), "ATP counted twice")
+            require(close(first["O2"] - row["O2"], .5*(n+f+qox)), "respiratory O2")
+            require(close(row["CO2"] - first["CO2"], 3*t), "TCA carbon")
+            raw = 10*n + 6*f + 6*qox - p["h_per_atp"]*s - row["leak_extent"] - agc
+            z_h, z_q = raw - 2*pic, raw - a
+            require(close(row["transferred_H"], z_h) and close(row["transfer_charge"], z_q), "protons conflated with charge")
+            dh = lambda free, bound: row[free] + row[bound] - first[free] - first[bound]
+            require(close(dh("ims_H", "ims_bound"), z_h), "finite IMS proton reserve")
+            require(close(dh("matrix_H", "matrix_bound"), 2*t - n - s + mdh2 - z_h), "matrix proton ledger")
+            require(close(dh("protons", "buffer_H"), row["cycles"] + 2*g - row["L"] - mdh1 - gpd1), "cytosolic proton ledger")
+            for free, bound, capacity, kd, volume in (
+                ("protons", "buffer_H", "buffer_total", "buffer_kd", "inside_volume_m3"),
+                ("matrix_H", "matrix_bound", "matrix_buffer", "matrix_kd", "matrix_volume"),
+                ("ims_H", "ims_bound", "ims_buffer", "ims_kd", "ims_volume"),
+            ):
+                require(0 <= row[bound] <= p[capacity] and row[free] > 0, "finite buffer bounds")
+                require(close(row[bound], p[capacity]*row[free]/(row[free]+p[kd]*p[volume])), "proton buffer equilibrium")
+            h_m = row["matrix_H"] / p["matrix_volume"]
+            h_o = row["ims_H"] / p["ims_volume"]
+            pmf = row["psi"] + R*p["temperature_k"]/F*math.log(h_o/h_m)
+            require(abs(pmf - row["pmf"]) < 1e-12, "PMF must use matrix H+")
+            u = (row["matrix_ATP"]/p["matrix_volume"])*(row["ADP"]/p["inside_volume_m3"])/p["nucleotide_scale"]**2
+            v = (row["ATP"]/p["inside_volume_m3"])*(row["matrix_ADP"]/p["matrix_volume"])/p["nucleotide_scale"]**2
+            bias = 1/(1+math.exp(-F*row["psi"]/(R*p["temperature_k"])))
+            ant_rate = p["ant_max"]*(bias*u-(1-bias)*v)/(1+u+v)
+            require(close(row["ANT_rate"], ant_rate), "reversible ANT/voltage kinetics")
+            u_pi = row["Pi"]/p["inside_volume_m3"]/p["phosphate_scale"]*(h_o/p["transport_h_scale"])**2
+            v_pi = row["matrix_Pi"]/p["matrix_volume"]/p["phosphate_scale"]*(h_m/p["transport_h_scale"])**2
+            require(close(row["PiC_rate"], p["pic_max"]*(u_pi-v_pi)/(1+u_pi+v_pi)), "reversible electroneutral PiC kinetics")
+            sat = lambda amount, k: amount/(amount+k*p["matrix_volume"])
+            affinity = p["h_per_atp"]*F*pmf-p["atp_load"]
+            drive = -math.expm1(-affinity/(R*p["temperature_k"])) if affinity > 0 else 0.0
+            synth = p["synthase_max"]*sat(row["matrix_ADP"], .1)*sat(row["matrix_Pi"], .1)*h_o/(h_o+1e-6)*h_m/(h_m+1e-6)*drive
+            require(close(row["synth_rate"], synth), "synthase must consume matrix ADP/Pi")
+            kc,kh=p["enzyme_scale"],p["enzyme_h_scale"]
+            vc,vm=p["inside_volume_m3"],p["matrix_volume"]
+            cc=lambda key:row[key]/vc/kc
+            cm=lambda key:row[key]/vm/kc
+            hc=row["protons"]/vc/kh; hm=h_m/kh; hi=h_o/kh
+            uf=[cc("OAA_c")*cc("NADH_c")*hc,cc("Mal_c")*cm("AKG_m"),cm("Mal_m")*cm("NAD_m"),
+                cm("OAA_m")*cm("Glu_m"),cm("Asp_m")*cc("Glu_c")*hi,cc("Asp_c")*cc("AKG_c"),
+                cc("DHAP")*cc("NADH_c")*hc,cc("G3P")*cm("Q")]
+            ur=[cc("Mal_c")*cc("NAD_c"),cm("Mal_m")*cc("AKG_c"),cm("OAA_m")*cm("NADH_m")*hm,
+                cm("Asp_m")*cm("AKG_m"),cc("Asp_c")*cm("Glu_m")*hm,cc("OAA_c")*cc("Glu_c"),
+                cc("G3P")*cc("NAD_c"),cc("DHAP")*cm("QH2")]
+            for i,protein in enumerate(PROTEINS):
+                bias=math.log(p[f"{protein}_keq"])+(F*row["psi"]/(R*p["temperature_k"]) if protein=="AGC" else 0)
+                weight=1/(1+math.exp(-bias))
+                expected=p[f"{protein}_amount"]*p[f"{protein}_kcat"]*(weight*uf[i]-(1-weight)*ur[i])/(1+uf[i]+ur[i])
+                require(close(row[f"{protein}_v"],expected),f"{protein}: amount/turnover/reversible kinetics")
+            q_affinity=p["fad_energy"]-6*F*pmf
+            qdrive=-math.expm1(-q_affinity/(R*p["temperature_k"])) if q_affinity>0 else 0.0
+            satc=lambda amount,vol,half:amount/(amount+vol*half)
+            q_rate=p["qox_max"]*satc(row["QH2"],vm,p["redox_scale"])*satc(row["O2"],vm,p["q_oxygen_half"])*qdrive
+            require(close(row["Qox_rate"],q_rate),"Q respiratory coupling")
+            inner = p["mito_capacitance"]*(row["psi"]-first["psi"])-F*z_q
+            max_inner = max(max_inner, abs(inner))
+            current_q = current[5]+row["Na_i"]+row["K_i"]-row["Cl_i"]
+            plasma = p["capacitance_f_m2"]*p["area_m2"]*(row["voltage_v"]-first["voltage_v"])-row["injected_charge_c"]-F*(current_q-original_q)
+            max_charge = max(max_charge, abs(plasma))
+        require(max_charge < 1e-21 and max_inner < 1e-23, "compartmental capacitor imbalance")
+        print(f"{name}: atoms, three proton pools, ATP/ADP/Pi and carrier kinetics passed; charge plasma={max_charge:.3e}, inner={max_inner:.3e} C")
+    end={k:v[-1] for k,v in traces.items()}
+    require(end["mas"]["MDH2_e"]>0 and end["mas"]["NR"]>0 and end["mas"]["synth_ATP"]>0,"MDH/GOT cascade inactive")
+    for name in ("mdh2_blocked","ogc_blocked","no_intermediates"):
+        require(end[name]["NR"]==end[name]["synth_ATP"]==0,f"{name}: hidden NADH supply")
+    require(end["mdh2_blocked"]["Mal_m"]>0 and end["ogc_blocked"]["Mal_c"]>0,"missing upstream accumulation")
+    require(end["mas"]["cycles"]>end["mdh2_blocked"]["cycles"],"cascade did not sustain pump")
+    require(max(abs(a["voltage_v"]-b["voltage_v"]) for a,b in zip(traces["mas"],traces["mdh2_blocked"]))>1e-4,"membrane lacks enzyme feedback")
+    require(end["got2_blocked"]["OGC_e"]<=traces["got2_blocked"][0]["AKG_m"]+1e-28,"hidden OGC counter-substrate")
+    require(end["glycerol"]["GPD2_e"]>0 and end["glycerol"]["Qox"]>0 and end["glycerol"]["NR"]==0,"GPD1/GPD2 entry failed")
+    require(end["gpd2_blocked"]["GPD2_e"]==end["gpd2_blocked"]["Qox"]==end["gpd2_blocked"]["synth_ATP"]==0 and end["gpd2_blocked"]["G3P"]>0,"GPD2 block failed")
+    require(end["gpd2_blocked"]["GPD1_e"]<=traces["gpd2_blocked"][0]["DHAP"]+1e-28,"infinite DHAP")
+    require(end["fuel_mas"]["G"]>0 and end["fuel_mas"]["T"]>0 and end["fuel_mas"]["MDH2_e"]>0,"fuel enzyme chain failed")
+    require(end["ant_blocked"]["ANT"]==0 and end["ant_blocked"]["matrix_ATP"]>0,"ATP bypassed ANT")
+    print("Nine finite-intermediate enzyme interventions passed.")
+
+
+if __name__ == "__main__":
+    validate(Path(sys.argv[1] if len(sys.argv) > 1 else "output/shuttle_enzymes"))
