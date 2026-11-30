@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "source_doi": "10.1016/j.bpj.2014.11.3467",
+  "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4302198/",
+  "source": "Dasika, Vinnakota and Beard 2015, Table 1, Eqs. 8-21",
+  "species": "Sus scrofa",
+  "tissue": "heart mitochondrial enzyme M2634",
+  "temperature_k": 298.15,
+  "ionic_strength_molar": 0.17,
+  "ph_range": [
+    6.5,
+    9.0
+  ],
+  "parameter_kind": "Author-fitted parameter estimates from progress curves; not fitted anew to raw data",
+  "table_1_original_units_means": {
+    "k1": 1800000.0,
+    "km1": 2800000.0,
+    "k2": 470000.0,
+    "km2": 26000.0,
+    "k3": 19000.0,
+    "k4": 130000.0,
+    "km4a": 750000.0,
+    "km4b": 1.1,
+    "km4c": 10000000.0,
+    "pk01": 7.32,
+    "pk02": 5.71,
+    "pkq1": 9.1,
+    "pkq2": 3.049
+  },
+  "table_1_reported_95_percent_half_widths": {
+    "k1": 24000.0,
+    "km1": 26000.0,
+    "k2": 4600.0,
+    "km2": 5.0,
+    "k3": 20.0,
+    "k4": 200.0,
+    "km4a": 700.0,
+    "km4b": 68,
+    "km4c": 10000.0,
+    "pk01": 0.01,
+    "pk02": 0.01,
+    "pkq1": 0.009,
+    "pkq2": 1.66
+  },
+  "units": {
+    "association": "mM^-1 min^-1",
+    "dissociation_catalysis": "min^-1",
+    "pk": "dimensionless"
+  },
+  "equilibrium_chemical_molar": 8.3e-13,
+  "equilibrium_basis": "species NADH*OAA*H/(NAD*Mal); concentration H in mol/L",
+  "activity_factors": "Use printed source gamma_z=sqrt(I)/(1+1.6*sqrt(I))*z^2 at I=0.17 M, without temperature correction",
+  "reference_capacity_ph": 7.0,
+  "abundance": "active sites, still synthetic in coupled neuron; dimerization not simulated",
+  "limitations": [
+    "Porcine heart, not human neuron",
+    "Published rounded parameterization; no digitized progress-curve refit",
+    "Table 1 km4b interval exceeds mean; pkq2 weakly constrained; no joint covariance, no joint confidence propagation",
+    "No activity matching across human MDH1 at 37 C and porcine MDH2 at 25 C",
+    "HH at 6.3 C; transfer to neuron is an extrapolation",
+    "Binding polynomials modify rate-law substrate species only; protonation of all intermediates is not an added dynamic buffer"
+  ],
+  "equilibrium_table_2": [
+    {
+      "ph": 6.5,
+      "initial_malate_mm": 10,
+      "reported_species_ratio": 2.52e-06,
+      "reported_error": 1.2e-07
+    },
+    {
+      "ph": 6.5,
+      "initial_malate_mm": 20,
+      "reported_species_ratio": 2.14e-06,
+      "reported_error": 3.1e-07
+    },
+    {
+      "ph": 7,
+      "initial_malate_mm": 5,
+      "reported_species_ratio": 4.26e-06,
+      "reported_error": 4.9e-07
+    },
+    {
+      "ph": 7,
+      "initial_malate_mm": 10,
+      "reported_species_ratio": 5.35e-06,
+      "reported_error": 4e-07
+    },
+    {
+      "ph": 7.5,
+      "initial_malate_mm": 5,
+      "reported_species_ratio": 1.91e-05,
+      "reported_error": 1.7e-06
+    },
+    {
+      "ph": 7.5,
+      "initial_malate_mm": 10,
+      "reported_species_ratio": 2.12e-05,
+      "reported_error": 1.5e-06
+    },
+    {
+      "ph": 8,
+      "initial_malate_mm": 1,
+      "reported_species_ratio": 8.28e-05,
+      "reported_error": 6.4e-06
+    },
+    {
+      "ph": 8,
+      "initial_malate_mm": 2,
+      "reported_species_ratio": 7.99e-05,
+      "reported_error": 4.7e-06
+    },
+    {
+      "ph": 8.5,
+      "initial_malate_mm": 1,
+      "reported_species_ratio": 0.000279,
+      "reported_error": 1.3e-05
+    },
+    {
+      "ph": 8.5,
+      "initial_malate_mm": 2,
+      "reported_species_ratio": 0.000292,
+      "reported_error": 1.5e-05
+    },
+    {
+      "ph": 9,
+      "initial_malate_mm": 0.5,
+      "reported_species_ratio": 0.000914,
+      "reported_error": 2.8e-05
+    },
+    {
+      "ph": 9,
+      "initial_malate_mm": 1,
+      "reported_species_ratio": 0.000798,
+      "reported_error": 4e-05
+    }
+  ]
+}
