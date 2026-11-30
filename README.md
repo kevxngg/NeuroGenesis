@@ -1,4 +1,4 @@
-# NeuroGenesis v0.5.0
+# NeuroGenesis v0.6.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -28,6 +28,8 @@ python reference/validate_multiscale.py output/multiscale
 cargo run --example pump
 cargo run --example coupled -- output/coupled
 python reference/validate_coupled.py output/coupled
+cargo run --example regeneration -- output/regeneration
+python reference/validate_regeneration.py output/regeneration
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -53,6 +55,7 @@ Rust, recalcula corrientes y comprueba el balance de carga integrado.
 | `plasticity` | STDP por pares con trazas exponenciales y límites de peso |
 | `metabolism` | Ciclos Na/K con inventario explícito de ATP, productos y transferencia de carga |
 | `coupled` | Integración conjunta de voltaje, canales, inventarios Na/K/Cl, bomba y consumo de ATP |
+| `regeneration` | Adenilatoquinasa reversible: reciclaje de ADP a ATP+AMP y carga energética adenilada |
 
 Las fuentes, ecuaciones, unidades e interfaces están en
 [MODELS.md](docs/MODELS.md). El módulo de ocupaciones se detalla en
@@ -62,11 +65,14 @@ El presupuesto de ATP y transporte activo se describe en
 El nuevo [acoplamiento de membrana](docs/COUPLED_MEMBRANE.md) recalcula Nernst
 en cada etapa, conserva inventarios y carga y compara cinco controles:
 bomba activa, bloqueada, sin ATP, aislada y con ATP limitado.
+La [regeneración de ATP](docs/ATP_REGENERATION.md) conecta la reacción
+2 ADP ⇌ ATP+AMP con la demanda de la bomba y la membrana. Es reciclaje de una
+reserva finita, no producción de energía a partir de combustible.
 
 ## Validación y límites
 
-v0.5.0: 72 pruebas Rust (56 de biblioteca y 16 de integración),
-11 pruebas Python y validadores de los CSV multiescala y acoplados.
+v0.6.0: 81 pruebas Rust (56 de biblioteca y 25 de integración),
+11 pruebas Python y validadores de los CSV multiescala, acoplados y de regeneración.
 Ver [registro](docs/validation.txt) y
 [GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
 
@@ -74,7 +80,8 @@ Una simulación clásica de cargas no representa electrones ligados. Una fórmul
 molecular no calcula enlaces. Los eventos químicos prescritos no predicen
 espontaneidad ni velocidades. Las soluciones son ideales. El HH de referencia
 mantiene gradientes fijos; el nuevo modelo acoplado los actualiza con los flujos
-y consume ATP, pero carece de regeneración de energía, morfología y glía.
+y consume y recicla ATP. Todavía faltan producción de ATP a partir de combustible,
+morfología y glía.
 STDP se prueba aislada y aún no modifica automáticamente el circuito.
 
 Se conservan los experimentos originales: `cargo run` y
