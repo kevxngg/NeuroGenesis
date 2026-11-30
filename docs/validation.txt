@@ -54,3 +54,28 @@ balance de la reaccion, carga transportada, transacciones y gradientes Nernst.
 Windows Application Control bloqueo el ejecutable del ejemplo pump y su
 harness vacio; cargo test --all-targets no completo esos harnesses en Windows.
 La verificacion completa y ejecucion del ejemplo estan configuradas en CI Linux.
+
+v0.5.0 - 2026-11-30: membrana, flujos Na/K/Cl y consumo de ATP acoplados
+cargo check --all-targets: correcto en Windows.
+72 pruebas Rust del codigo acoplado aprobadas en CI Linux: 56 biblioteca,
+8 integracion electronica y 8 nuevas pruebas de acoplamiento.
+Primera verificacion del codigo en rama de validacion:
+https://github.com/kevxngg/NeuroGenesis/actions/runs/46420576508
+La politica Windows Application Control impidio ejecutar todos los harnesses
+locales; no se alteraron las protecciones. El ejemplo coupled si se ejecuto
+localmente y genero sus cinco experimentos completos.
+python -m unittest discover -s reference -p 'test_*.py' -v: 11 aprobadas.
+python reference/validate.py: aprobado.
+python reference/validate_multiscale.py output/multiscale: aprobado.
+cargo run --example coupled -- output/coupled: correcto, cinco condiciones.
+python reference/validate_coupled.py output/coupled: aprobado.
+Maximo residual independiente de carga entre condiciones: 2.947e-24 C.
+Bomba activa: pico 39.148 mV; ATP final 1.998895e-15 mol;
+extension de bomba y ATP consumido 1.105168e-18 mol a 30 ms.
+Bomba bloqueada y ausencia de ATP: mismo voltaje, corriente de bomba cero.
+Bomba aislada: hiperpolarizacion coherente con una carga elemental por ciclo.
+ATP limitado: reserva final 1.203706e-35 mol; corriente de bomba suprimida.
+Los controles tambien comprueban ausencia de agua, conservacion de recursos,
+limite de reservorios grandes, reduccion de dt de 10 a 5 us y fallos sin cambios.
+La cinetica de saturacion es ilustrativa: no hay regeneracion de ATP ni
+dependencia termodinamica del voltaje, y no se declara calibracion biologica.
