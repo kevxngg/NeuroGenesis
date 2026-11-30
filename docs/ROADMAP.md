@@ -4,6 +4,13 @@
 Unidades SI explicitas; conservar carga y momento en interacciones aisladas; cuantificar deriva energetica; rechazar estados numericamente invalidos. El modelo cuantico usa el Hamiltoniano coulombiano no relativista con masa reducida del proton-electron. E_n = -k e^2/(2 a n^2), a = hbar^2/(mu k e^2). La densidad de una superposicion es el modulo cuadrado de la suma de orbitales con sus fases temporales. No hay mecanismo de transicion ni acoplamiento con el mundo clasico.
 
 ## 0.3.0: electrones ligados y elementos
+Primera entrega implementada: numeros cuanticos s/p/d/f, espin, exclusion de
+Pauli, ocupaciones con Hund para neutros H-Ca e iones H+/Na+/K+/Mg2+/Ca2+/Cl-.
+Once configuraciones neutras contrastadas con la tabla NIST; pruebas en
+`tests/electronic.rs` y demostracion `cargo run --example electronic`.
+Ver `ELECTRONIC_STRUCTURE.md` para el alcance y las fuentes. El resto de la
+etapa sigue pendiente, incluyendo energias, apantallamiento y estabilidad.
+
 Numeros cuanticos, principio de exclusion de Pauli, espin, configuraciones de H/C/N/O/P/S/Na/K/Ca/Cl/Mg y excepciones; distinguir ocupacion de orbitales de solucion multielectronica. Validar energias y estados con tablas NIST ASD. Investigar metodos Hartree-Fock o DFT mediante herramientas cientificas existentes antes de implementar un solver propio. Los isotopos estables se consultaran en datos de referencia, no mediante simulacion de fusion.
 
 ## 0.4.0: iones y enlaces
