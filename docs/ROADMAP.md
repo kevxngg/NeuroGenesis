@@ -50,7 +50,7 @@ contrastar modelos científicos. Ver [porcentajes y criterios](PROJECT_STATUS.md
 | 17 | ATP y metabolismo | Parcial | Consumo, reciclaje y producción desde combustible/O2; faltan complejos y calibración |
 | 18 | Membranas | Parcial | Voltaje, canales, gradientes y bomba acoplados; sin bicapa molecular |
 | 19 | Orgánulos | Parcial | ATP/ADP/Pi, NAD, Q, intermediarios MAS/GPS y enzimas cinéticas; faltan estructura, complejos y calibración |
-| 20 | Células biológicas | Parcial | Compartimentos iónicos fijos y ATP; faltan homeostasis completa y volumen dinámico |
+| 20 | Células biológicas | Parcial | Compartimentos iónicos fijos, ATP y diagnóstico de recuperación tras trenes; faltan homeostasis completa y volumen dinámico |
 | 21 | Neuronas y glía | Parcial | Membrana HH; faltan morfología, tipos y glía |
 | 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K; faltan Ca y canales estocásticos |
 | 23 | Impulsos eléctricos | Inicial | Disparo, hiperpolarización y bloqueo de Na |
