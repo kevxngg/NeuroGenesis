@@ -1,4 +1,4 @@
-# Estado y porcentajes de NeuroGenesis
+# Estado y porcentajes del Programa Ultron
 
 Fecha de revisión: 2026-11-30, v0.15.0.
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
