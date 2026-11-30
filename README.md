@@ -1,4 +1,4 @@
-# NeuroGenesis v0.6.0
+# NeuroGenesis v0.7.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -30,6 +30,8 @@ cargo run --example coupled -- output/coupled
 python reference/validate_coupled.py output/coupled
 cargo run --example regeneration -- output/regeneration
 python reference/validate_regeneration.py output/regeneration
+cargo run --example bioenergetics -- output/bioenergetics
+python reference/validate_bioenergetics.py output/bioenergetics
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -56,6 +58,7 @@ Rust, recalcula corrientes y comprueba el balance de carga integrado.
 | `metabolism` | Ciclos Na/K con inventario explícito de ATP, productos y transferencia de carga |
 | `coupled` | Integración conjunta de voltaje, canales, inventarios Na/K/Cl, bomba y consumo de ATP |
 | `regeneration` | Adenilatoquinasa reversible: reciclaje de ADP a ATP+AMP y carga energética adenilada |
+| `bioenergetics` | Glucólisis, PDH/TCA, respiración NADH/FADH2, lactato y tampón de protones efectivos |
 
 Las fuentes, ecuaciones, unidades e interfaces están en
 [MODELS.md](docs/MODELS.md). El módulo de ocupaciones se detalla en
@@ -68,11 +71,16 @@ bomba activa, bloqueada, sin ATP, aislada y con ATP limitado.
 La [regeneración de ATP](docs/ATP_REGENERATION.md) conecta la reacción
 2 ADP ⇌ ATP+AMP con la demanda de la bomba y la membrana. Es reciclaje de una
 reserva finita, no producción de energía a partir de combustible.
+La [extensión bioenergética](docs/FUEL_METABOLISM.md) añade producción de ATP
+desde glucosa, cofactores y oxígeno, conectada con la demanda de la bomba y la
+membrana. Las rutas se representan de forma agregada, con rendimientos
+oxidativos configurables y siete controles reproducibles.
 
 ## Validación y límites
 
-v0.6.0: 81 pruebas Rust (56 de biblioteca y 25 de integración),
-11 pruebas Python y validadores de los CSV multiescala, acoplados y de regeneración.
+v0.7.0: 91 pruebas Rust (56 de biblioteca y 35 de integración),
+11 pruebas Python y validadores de los CSV multiescala, acoplados, de reciclaje
+y de producción de ATP desde combustible.
 Ver [registro](docs/validation.txt) y
 [GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
 
@@ -80,7 +88,8 @@ Una simulación clásica de cargas no representa electrones ligados. Una fórmul
 molecular no calcula enlaces. Los eventos químicos prescritos no predicen
 espontaneidad ni velocidades. Las soluciones son ideales. El HH de referencia
 mantiene gradientes fijos; el nuevo modelo acoplado los actualiza con los flujos
-y consume y recicla ATP. Todavía faltan producción de ATP a partir de combustible,
+y consume, recicla y produce ATP desde combustible con modelos efectivos.
+Todavía faltan enzimas individuales, gradiente mitocondrial, calibración,
 morfología y glía.
 STDP se prueba aislada y aún no modifica automáticamente el circuito.
 
