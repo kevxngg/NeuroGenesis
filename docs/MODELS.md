@@ -1,4 +1,4 @@
-# Modelos e interfaces: referencias y extensión v0.10.0
+# Modelos e interfaces: referencias y extensión v0.11.0
 
 Los modelos de referencia siguientes se conservan. La nueva extensión
 `coupled` integra conjuntamente membrana, flujos iónicos y consumo de ATP;
@@ -183,3 +183,18 @@ Los ciclos están agregados, sin intermediarios finitos o enzimas individuales,
 sin regulación por Ca2+ ni termodinámica global completa. Los modos anteriores
 siguen disponibles como controles. Ocho experimentos y doce pruebas nuevas se
 detallan en [REDOX_SHUTTLES.md](REDOX_SHUTTLES.md), con fuentes y parámetros.
+
+
+## Intermediarios y reacciones enzimáticas de lanzaderas
+
+Desde v0.11.0 `shuttle_enzymes` y `new_with_enzymes` integran doce pools de
+intermediarios y ocho reacciones reversibles separadas: MDH1/2, GOT1/2, GPD1/2,
+OGC y AGC. Cada proteína tiene cantidad activa y turnover; las capacidades
+agregadas MAS/GPS se desactivan para evitar contabilización doble. Los cambios
+locales de NAD, Q, protones y carga dependen de cada reacción, con almacenamiento
+transitorio de material en los intermediarios. RK4 integra 29 variables.
+
+Trece pruebas nuevas y nueve experimentos comprueban química exacta, inhibición,
+reservas, conservación y convergencia, con verificación independiente desde CSV.
+Las cinéticas son sintéticas: no se simulan estructura, unión, expresión ni
+regulación de proteínas. Ver [SHUTTLE_ENZYMES.md](SHUTTLE_ENZYMES.md).
