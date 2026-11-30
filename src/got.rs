@@ -85,6 +85,23 @@ impl Got {
         self.validate()?;
         Ok(self)
     }
+    /// Constrain the reverse glutamate Km at finite OAA, preserving forward kinetics
+    /// and Haldane equilibrium. OAA Km remains a hypothesis, not an identified value.
+    pub fn with_reverse_glutamate_assay(
+        self,
+        apparent_glutamate_km: f64,
+        assay_oaa: f64,
+        assumed_oaa_km: f64,
+    ) -> Result<Self, &'static str> {
+        if [apparent_glutamate_km, assay_oaa, assumed_oaa_km]
+            .iter()
+            .any(|x| !x.is_finite() || *x <= 0.0)
+        {
+            return Err("invalid reverse GOT assay constraint");
+        }
+        let kq = apparent_glutamate_km * (assay_oaa + assumed_oaa_km) / assay_oaa;
+        self.with_reverse_affinities(assumed_oaa_km, kq)
+    }
     /// Reversible ping-pong turnover; bound PLP/PMP intermediates are eliminated.
     /// No direct proton term: the canonical transamination conserves net H and charge.
     pub fn turnover(self, pools: [f64; 4]) -> Result<f64, &'static str> {
