@@ -1,14 +1,15 @@
-# NeuroGenesis
+# Ultron
 
-[![CI](https://github.com/kevxngg/NeuroGenesis/actions/workflows/ci.yml/badge.svg)](https://github.com/kevxngg/NeuroGenesis/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/kevxngg/NeuroGenesis)](https://github.com/kevxngg/NeuroGenesis/releases)
+[![CI](https://github.com/kevxngg/ultron/actions/workflows/ci.yml/badge.svg)](https://github.com/kevxngg/ultron/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/kevxngg/ultron)](https://github.com/kevxngg/ultron/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-NeuroGenesis es un modelo computacional multiescala del sistema nervioso que se
-construye desde la física atómica hacia la célula, el circuito y, como objetivo
-a largo plazo, la cognición. Cada nivel se implementa como un mecanismo pequeño,
-con ecuaciones y parámetros publicados, unidades SI explícitas y una validación
-independiente de sus resultados.
+El Programa Ultron es una investigación computacional para modelar el sistema
+nervioso desde sus fundamentos físicos. Parte de la física atómica y avanza,
+nivel a nivel, hacia la química, la célula, la neurona y el circuito, con la
+cognición como objetivo a largo plazo. Cada nivel se implementa como un
+mecanismo pequeño, con ecuaciones y parámetros publicados, unidades SI
+explícitas y una validación independiente de sus resultados.
 
 El motor de simulación está escrito en Rust. Un conjunto de validadores en Python,
 sin dependencias externas, vuelve a leer los datos que genera Rust y recalcula
@@ -110,4 +111,4 @@ del proyecto debe interpretarse como una mente o un cerebro simulados.
 ## Licencia
 
 [MIT](LICENSE). El historial de versiones y sus notas están en
-[Releases](https://github.com/kevxngg/NeuroGenesis/releases).
+[Releases](https://github.com/kevxngg/ultron/releases).
