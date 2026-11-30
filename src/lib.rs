@@ -20,3 +20,4 @@ pub mod bioenergetics;
 pub mod mitochondria;
 pub mod mitochondrial_transport;
 pub mod redox_shuttles;
+pub mod shuttle_enzymes;
