@@ -183,6 +183,7 @@ impl RedoxShuttles {
         fuel.validate()?;
         Ok((fuel, s))
     }
+    #[allow(clippy::too_many_arguments)]
     pub fn rates(
         self,
         s: ShuttleSnapshot,
