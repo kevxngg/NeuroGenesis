@@ -23,3 +23,5 @@ jobs:
       - run: python reference/validate_bioenergetics.py output/bioenergetics
       - run: cargo run --example mitochondria -- output/mitochondria
       - run: python reference/validate_mitochondria.py output/mitochondria
+      - run: cargo run --example mitochondrial_transport -- output/mitochondrial_transport
+      - run: python reference/validate_mitochondrial_transport.py output/mitochondrial_transport
