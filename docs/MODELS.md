@@ -230,3 +230,11 @@ de Km inverso a OAA finito y controles hasta 1 s permiten distinguir arranque
 y flujo: el perfil produce ATP después de esa ventana corta, hacia 383 ms.
 Capacidad inversa y afinidad por OAA aún no quedan identificadas. Ver
 [GOT2_REVERSE_CALIBRATION.md](GOT2_REVERSE_CALIBRATION.md).
+
+## Actividad repetida y recuperación v0.16.0
+
+`activity` añade un tren finito de pulsos en pasos enteros, recuperación respecto
+a reposo emparejado y trabajo electroquímico 3Na/2K con signo de voltaje explícito.
+No cambia las cinéticas existentes ni fuerza homeostasis. Doce trayectorias de 2 s
+con controles de combustible, oxígeno, ATP y bomba, y un segundo paso temporal,
+se describen en [REPEATED_ACTIVITY.md](REPEATED_ACTIVITY.md).
