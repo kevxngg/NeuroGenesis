@@ -1,4 +1,4 @@
-# NeuroGenesis v0.13.0
+# NeuroGenesis v0.14.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -47,6 +47,9 @@ python reference/validate_shuttle_enzymes.py output/calibrated_shuttles --calibr
 cargo run --example mdh2_assays -- output/mdh2_assays
 cargo run --example mdh2_diagnosis -- output/mdh2_diagnosis
 python reference/validate_mdh2.py output/mdh2_assays output/mdh2_diagnosis
+cargo run --example got_assays -- output/got_assays
+cargo run --release --example got_diagnosis -- output/got_diagnosis
+python reference/validate_got.py output/got_assays output/got_diagnosis
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -143,3 +146,11 @@ de arranque del modelo; aumentar solo MDH2 no basta. Sensibilidades de capacidad
 conjunta y capacitancia prueban la conexión hasta bomba y voltaje, sin convertir
 esas intervenciones en calibración neuronal.
 Ver [fuentes, ecuaciones y diagnóstico](docs/MDH2_CALIBRATION.md).
+
+## GOT1/GOT2 y flujo de MAS v0.14.0
+
+GOT1 y GOT2 incorporan perfiles opcionales de ensayos humanos con cinética
+reversible. La dirección inversa GOT2 conserva hipótesis sin medir. Doce controles
+comprueban el flujo hasta respiración, ATP, bomba y membrana: con ambas GOT
+el perfil de referencia aún no alcanza el umbral de síntesis.
+Ver [datos, ecuaciones y resultados](docs/GOT_CALIBRATION.md).
