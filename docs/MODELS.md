@@ -1,0 +1,125 @@
+# Modelos e interfaces de v0.4.0
+
+## Escalas y procedencia
+
+Estos módulos no constituyen una derivación de neuronas desde dinámica atómica.
+El experimento de gradientes ilustrativos a 37 °C y el experimento HH de
+calamar a 6,3 °C están separados; no se mezclan sin validación.
+
+## Átomos
+
+`screening::slater` estima Z efectivo = Z - S para las ocupaciones s/p
+soportadas. Otros electrones del grupo contribuyen 0,35 (0,30 para 1s); la
+capa anterior, 0,85; capas más internas, 1; capas exteriores, 0.
+El carbono del artículo original sirve de referencia: 5,70 para 1s y 3,25
+para 2s/2p. No se calculan energías de ionización con esta aproximación.
+
+`catalog` almacena primeras ionizaciones de once átomos neutros de la tabla
+NIST de junio de 2024. Los valores tienen cuatro decimales, sin incertidumbres.
+Son entradas de fase gaseosa, no predicciones ni energías de hidratación.
+
+Fuentes consultadas el 2026-11-30:
+
+- Slater (1930): https://doi.org/10.1103/PhysRev.36.57
+- NIST: https://www.nist.gov/system/files/documents/2024/06/25/NIST_periodictable_June24_iupac.pdf
+- Ampliación futura: https://physics.nist.gov/asd
+
+## Química
+
+`Species` conserva conteos por (Z, neutrones) y carga entera. Electrones =
+suma(Z * cantidad) - carga. Se rechazan valores inválidos y desbordamientos.
+El electrón libre tiene carga -1 y cero núcleos. Se pueden declarar especies
+con igual composición y nombres distintos; no se resuelve isomería ni enlaces.
+
+`Reaction::new` exige balance de cada isótopo y carga. `fire` aplica eventos
+enteros prescritos y revierte el inventario completo en caso de error.
+Balancear no determina espontaneidad, energía o velocidad. El ejemplo
+2 H2 + O2 -> 2 H2O demuestra contabilidad, no síntesis molecular simulada.
+
+## Electrolitos
+
+Concentraciones en mol/m³ (equivalentes numéricamente a mM), temperatura en K y
+voltaje interior menos exterior. `IonGradient` puede heredar la carga de
+`AtomicState`. Nernst: E = k_B*T/(z*e) * ln(c_exterior/c_interior), aproximando
+actividades por concentraciones.
+
+GHK calcula el voltaje de corriente total nula bajo campo constante para iones
+monovalentes. Su numerador suma P*c_exterior para cationes y P*c_interior para
+aniones; el denominador invierte esas concentraciones. Se rechazan divalentes.
+No se calcula flujo temporal ni agotamiento de concentraciones.
+
+`TracerExchange` es intercambio de trazador neutro entre volúmenes fijos:
+dN_i/dt = L*(N_o/V_o - N_i/V_i), L en m³/s. La solución exponencial exacta
+conserva cantidad total. No se usa para iones contra un campo eléctrico.
+
+Fuentes:
+
+- Hille: https://www.ncbi.nlm.nih.gov/books/NBK28117/
+- Goldman (1943): https://pmc.ncbi.nlm.nih.gov/articles/PMC2142582/
+
+## Membrana excitable
+
+`HodgkinHuxley` integra V,m,h,n mediante RK4 para un compartimento.
+C*dV/dt = I_inyectada - I_Na - I_K - I_fuga. Conductancias Na y K proporcionales
+a m³h y n⁴. Inyección positiva despolariza; corriente iónica positiva es saliente.
+
+La interfaz usa s, V, A/m², S/m² y F/m². Parámetros por defecto:
+C=0,01; gNa=1200; gK=360; gL=3; ENa=0,050; EK=-0,077; EL=-0,0543.
+Las tasas son de calamar a 6,3 °C. Conductancias y EL siguen la referencia
+NEURON; ENa/EK se fijan aquí como entradas del experimento.
+
+Pasos <=10 microsegundos, compuertas en [0,1], singularidades removibles
+tratadas por límite. No se recortan estados para ocultar fallos. Actualización
+transaccional. No hay morfología, metabolismo ni gradientes dinámicos.
+
+Fuentes:
+
+- Hodgkin–Huxley (1952): https://doi.org/10.1113/jphysiol.1952.sp004764
+- Referencia NEURON, revisión consultada:
+  https://github.com/neuronsimulator/nrn/blob/8202fe7e9db706d39780d0abb3531c929a325cb7/src/nrnoc/hh.mod
+
+## Sinapsis y circuitos
+
+`ExponentialSynapse` suma conductancia por evento y decae exponencialmente.
+Corriente saliente = g*(V-E_rev), normalizada por área para HH. No representa
+cantidades de receptores o vesículas. El signo depende del voltaje y E_rev.
+
+`Circuit` detecta cruces ascendentes por 0 V al final del paso y programa
+llegadas un número entero positivo de pasos después. Incertidumbre de detección
+del orden de un paso; no permite retardo cero.
+
+Orden: entregar eventos, calcular corrientes con voltajes iniciales, integrar
+membranas, decaer conductancias y programar nuevos eventos. Las corrientes
+sinápticas se mantienen durante el paso: el acoplamiento es de primer orden
+aunque cada membrana use RK4. Se comprueba convergencia de tiempos de disparo.
+La actualización completa es transaccional. Se clona estado; el motor es para
+circuitos pequeños, no está optimizado para millones de neuronas.
+
+Fuentes:
+
+- NEURON ExpSyn: https://github.com/neuronsimulator/nrn/blob/master/src/nrnoc/expsyn.mod
+- Neuronal Dynamics 3.1: https://neuronaldynamics.epfl.ch/online/Ch3.S1.html
+
+## Plasticidad
+
+`PairStdp` usa trazas exponenciales. Un disparo postsináptico suma
+A_plus*traza_pre; una llegada presináptica resta A_minus*traza_post.
+Cuenta todos los pares previos y limita pesos. Tiempos estrictamente crecientes;
+eventos simultáneos se entregan juntos y no producen pares de retardo cero.
+
+En la demostración, tau=20 ms, A_plus=0,05 S/m² y A_minus=0,06 S/m² son
+parámetros ilustrativos, no un ajuste biológico. No se simulan NMDA, calcio
+ni consolidación. STDP se prueba aislada, sin modificar automáticamente Circuit.
+
+Fuentes:
+
+- Bi–Poo (1998): https://pmc.ncbi.nlm.nih.gov/articles/PMC6793365/
+- Neuronal Dynamics 19.3: https://neuronaldynamics.epfl.ch/online/Ch19.S3.html
+
+## Validación cruzada
+
+`reference/validate_multiscale.py` consume CSV de Rust, recalcula Nernst y
+corrientes e integra corrientes por trapecios para contrastar carga capacitiva.
+Comprueba pico, hiperpolarización, causalidad del circuito, controles y STDP.
+Estas comprobaciones no sustituyen registros experimentales ni demuestran
+funciones mentales.
