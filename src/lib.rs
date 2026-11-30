@@ -15,3 +15,4 @@ pub mod circuit;
 pub mod plasticity;
 pub mod metabolism;
 pub mod coupled;
+pub mod regeneration;
