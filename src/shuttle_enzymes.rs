@@ -295,6 +295,24 @@ impl ShuttleEnzymes {
                         cm(m.protons),
                     )?;
             }
+            if let Some(got) = profile.got1 {
+                rates[5] = capacity(5) / got.forward_per_s
+                    * got.turnover([
+                        cc(p.cytosol[ASP]),
+                        cc(p.cytosol[AKG]),
+                        cc(p.cytosol[OAA]),
+                        cc(p.cytosol[GLU]),
+                    ])?;
+            }
+            if let Some(got) = profile.got2 {
+                rates[3] = -capacity(3) / got.reverse_per_s
+                    * got.turnover([
+                        cm(p.matrix[ASP]),
+                        cm(p.matrix[AKG]),
+                        cm(p.matrix[OAA]),
+                        cm(p.matrix[GLU]),
+                    ])?;
+            }
             rates[6] = capacity(6)
                 * profile.gpd1.fraction(
                     [
