@@ -255,8 +255,10 @@ fn blocked_mdh2_or_oxygen_cannot_bypass_respiration_in_high_capacity_mas() {
 }
 #[test]
 fn atp_export_remains_required_in_the_mdh2_capacity_control() {
-    let mut tr = MitochondrialTransport::default();
-    tr.ant_max_mol_s = 0.0;
+    let tr = MitochondrialTransport {
+        ant_max_mol_s: 0.0,
+        ..Default::default()
+    };
     let mut c = CoupledNeuron::new_with_enzymes(
         demand(),
         geometry(),
