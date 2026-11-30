@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "scope": "Partial assay constraint calibration of GOT1/GOT2; not a raw-data fit or neuronal validation",
+  "sources": {
+    "got1": {
+      "source_url": "https://www.mdpi.com/1420-3049/27/4/1398",
+      "doi": "10.3390/molecules27041398",
+      "location": "Table 1 and Methods 4.3",
+      "species": "Homo sapiens recombinant GOT1",
+      "temperature_k": 310.15,
+      "ph": 7.4,
+      "hepes_mm": 50,
+      "nacl_mm": 50,
+      "aspartate": {
+        "cosubstrate_akg_mm": 0.25,
+        "km_mm": 2.1,
+        "km_reported_error_mm": 0.5,
+        "efficiency_molar_inv_s_inv": 63000,
+        "efficiency_reported_error": 12000
+      },
+      "glutamate": {
+        "cosubstrate_oaa_mm": 0.2,
+        "km_mm": 8.5,
+        "km_reported_error_mm": 1.0,
+        "efficiency_molar_inv_s_inv": 27000,
+        "efficiency_reported_error": 4000
+      },
+      "capacity_kind": "Apparent capacities computed from products of reported efficiency and Km means; no invented joint uncertainty"
+    },
+    "got2": {
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7711302/",
+      "doi": "10.1016/j.redox.2020.101800",
+      "location": "Figure 1B and Methods 2.8",
+      "species": "Homo sapiens recombinant GOT2",
+      "temperature_k": 310.15,
+      "ph": 8.0,
+      "akg_mm": 20,
+      "km_aspartate_mm": 0.41,
+      "km_reported_error_mm": 0.05,
+      "kcat_apparent_per_s": 46.46,
+      "kcat_reported_error_per_s": 1.72,
+      "source_caveats": [
+        "Methods give GOT 0.015 uM, figure caption 1.5 uM; discrepancy not silently resolved",
+        "Methods give PLP 20 mM; retained literally as source metadata, no dynamic PLP calibration",
+        "Figure data error bars are standard deviations n=3; fit parameter plus/minus values are not treated as confidence intervals"
+      ]
+    },
+    "alternative_got1": {
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7711302/",
+      "location": "Figure 1A, pH 8.0, AKG 20 mM, 37 C",
+      "km_aspartate_mm": 1.77,
+      "km_reported_error_mm": 0.3,
+      "kcat_apparent_per_s": 55.92,
+      "kcat_reported_error_per_s": 4.82,
+      "role": "Different assay/preparation/pH; report discrepancy, do not combine with GOT1 pH 7.4 constraints"
+    },
+    "equilibrium": {
+      "source_url": "https://www.nist.gov/publications/investigation-equilibrium-reaction-l-aspartateaq-2-oxoglutarate-aq-oxaloacetate-aq-l",
+      "source": "Kishore, Tewari, Goldberg 1998, Journal of Chemical Thermodynamics 30(11)",
+      "reaction": "Asp + AKG = OAA + Glu",
+      "apparent_ratio": 0.147,
+      "temperature_k": 311.15,
+      "ph": 7.0,
+      "ionic_strength_mol_kg": 0.25,
+      "role": "Borrowed common equilibrium constraint; not measured in either GOT assay condition"
+    }
+  },
+  "closure": {
+    "model": "Reduced reversible ping-pong with no abortive/product cross-inhibition complexes",
+    "shared_equilibrium": 0.147,
+    "got1_akg_km_mm": 0.1,
+    "got1_oaa_km": "Inferred from both measured directional efficiencies and borrowed equilibrium, conditional on unmeasured AKG Km",
+    "got2_akg_km_mm": 0.1,
+    "got2_oaa_km_mm": 0.01,
+    "got2_glutamate_km_mm": 10.0,
+    "got2_reverse_turnover": "Inferred by Haldane, conditional on assumed reverse affinities; NOT a measured GOT2 reverse kcat",
+    "got2_oaa_sensitivity_mm": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "sensitivity_role": "Non-identifiability hypotheses with exactly identical forward assay and equilibrium, not confidence intervals"
+  },
+  "limitations": [
+    "No measured neuronal enzyme abundance",
+    "No PLP/PMP availability or protein structural dynamics",
+    "No measured pH/temperature correction to HH 279.45 K or MDH2 porcine 298.15 K",
+    "No global thermodynamic harmonization of all MAS enzymes/transporters",
+    "Different GOT1 studies are not jointly fitted; cross-assay discrepancy is reported"
+  ]
+}
