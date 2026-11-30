@@ -46,3 +46,11 @@ Circuito excitatorio: 1 disparo origen, 1 destino; inhibitorio: 1 origen, 0 dest
 Convergencia: paso HH reducido de 10 a 5 us; diferencia maxima de voltaje <10 uV.
 Convergencia de circuito: cambio de tiempo de disparo destino <50 us.
 Las pruebas nuevas no certifican un cerebro, mente ni simulacion molecular completa.
+
+v0.4.1 - 2026-11-30 (Windows, antes de CI)
+64 pruebas Rust con casos reales aprobadas: 56 biblioteca + 8 integracion.
+Las 5 nuevas pruebas de metabolismo verifican ATP y reactivos limitantes,
+balance de la reaccion, carga transportada, transacciones y gradientes Nernst.
+Windows Application Control bloqueo el ejecutable del ejemplo pump y su
+harness vacio; cargo test --all-targets no completo esos harnesses en Windows.
+La verificacion completa y ejecucion del ejemplo estan configuradas en CI Linux.
