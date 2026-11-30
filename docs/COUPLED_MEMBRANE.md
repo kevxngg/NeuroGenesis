@@ -5,6 +5,10 @@ AMP al integrador; véase [ATP_REGENERATION.md](ATP_REGENERATION.md). Las
 ecuaciones y cinco controles siguientes mantienen la regeneración desactivada.
 Con la nueva vía, dATP/dt suma v_AK, dADP/dt resta 2v_AK y dAMP/dt suma v_AK.
 
+Extensión v0.7.0: `new_with_bioenergetics` conecta producción desde combustible,
+oxígeno y cofactores con los mismos inventarios y corrientes; incluye tampón
+finito de protones. Véase [FUEL_METABOLISM.md](FUEL_METABOLISM.md).
+
 `coupled::CoupledNeuron` integra conjuntamente voltaje, compuertas HH, flujos
 de Na/K/Cl y extensión de la bomba. Los inventarios son cantidades continuas
 en moles, como aproximación de campo medio. La bomba discreta de v0.4.1 se
@@ -115,9 +119,11 @@ las intervenciones en este experimento, no calibran una célula biológica.
 ## Alcance e investigación pendiente
 
 El acoplamiento es de una sola membrana. No se ha integrado a `Circuit` ni se
-añaden morfología, glía, volumen dinámico, osmolaridad, tampones de pH, MgATP,
-producción de ATP por combustible ni respiración. Los protones se contabilizan, pero todavía
-no modulan canales o bomba. Los otros modelos y ejemplos siguen disponibles.
+añaden morfología, glía, volumen dinámico, osmolaridad, regulación completa del pH, MgATP,
+complejos respiratorios individuales ni gradiente protón-motriz mitocondrial.
+La extensión v0.7.0 sí produce ATP por rutas agregadas y añade un tampón finito.
+Los protones se contabilizan, pero todavía
+no modulan directamente canales o bomba. Los otros modelos y ejemplos siguen disponibles.
 
 Referencias de ecuaciones y estequiometría:
 
