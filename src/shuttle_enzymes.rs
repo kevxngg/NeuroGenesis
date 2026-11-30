@@ -283,6 +283,18 @@ impl ShuttleEnzymes {
                     cm(m.protons),
                 )?
                 / profile.mdh1.reverse_forward_capacity_ratio;
+            if let Some(mdh2) = profile.mdh2 {
+                rates[2] = capacity(2) / mdh2.reference_turnover()?
+                    * mdh2.turnover(
+                        [
+                            cm(r.matrix.nad),
+                            cm(p.matrix[MAL]),
+                            cm(p.matrix[OAA]),
+                            cm(r.matrix.nadh),
+                        ],
+                        cm(m.protons),
+                    )?;
+            }
             rates[6] = capacity(6)
                 * profile.gpd1.fraction(
                     [
