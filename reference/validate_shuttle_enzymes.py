@@ -38,7 +38,9 @@ def validate(root, calibration=False, diagnosis=False):
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
 
-    if diagnosis=="got":
+    if diagnosis=="got2_reverse":
+        names={"legacy_reverse","reverse_reference","low_oaa_hypothesis","high_oaa_hypothesis","got1_x10","got2_x10","long_reference","long_legacy","long_no_oxygen","long_mdh2_blocked","no_leak","all_mas_x10","mdh2_blocked","no_oxygen","ant_blocked","precharged","precharged_no_oxygen"}
+    elif diagnosis=="got":
         names={"legacy_got","got1_only","got2_only","human_got","got2_oaa_low","got2_oaa_high","all_mas_x10","got1_blocked","got2_blocked","no_oxygen","ant_blocked","small_capacitance"}
     elif diagnosis:
         names={"legacy_proxy","mdh2_reference","mdh2_x10","got2_x10","ogc_x10","all_mas_x10","no_leak","small_capacitance","mdh2_blocked","no_oxygen","ant_blocked"}
