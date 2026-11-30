@@ -118,8 +118,17 @@ impl MitochondrialTransport {
         mas: f64,
         qox: f64,
     ) -> Result<(MatrixPools, f64), &'static str> {
+        self.matrix_at_reactions(e, mas, mas, qox)
+    }
+    pub(crate) fn matrix_at_reactions(
+        self,
+        e: [f64; 7],
+        mdh2: f64,
+        mas: f64,
+        qox: f64,
+    ) -> Result<(MatrixPools, f64), &'static str> {
         self.validate()?;
-        if !mas.is_finite() || !qox.is_finite() || qox < 0.0 {
+        if !mdh2.is_finite() || !mas.is_finite() || !qox.is_finite() || qox < 0.0 {
             return Err("invalid shuttle matrix extents");
         }
         if e.iter().any(|v| !v.is_finite()) || e[..4].iter().any(|v| *v < 0.0) {
@@ -132,7 +141,7 @@ impl MitochondrialTransport {
         m.adp += a - t - s;
         m.phosphate += p - t - s;
         m.water += -2.0 * t + n + f + s + qox;
-        let raw_h = m.protons + 2.0 * t - n - s + mas - z;
+        let raw_h = m.protons + 2.0 * t - n - s + mdh2 - z;
         let (free, bound) =
             self.matrix_buffer
                 .equilibrate(raw_h, self.initial.protons, self.matrix_volume_m3)?;
