@@ -169,6 +169,13 @@ impl EnzymeCalibration {
         self.got2 = Some(crate::got::Got::human_got2());
         self
     }
+    /// Qiu 2024: human GOT2 reverse apparent Km(Glu)=8.91 mM at OAA=0.2 mM.
+    /// Preserve the existing OAA-Km hypothesis. Reverse capacity remains conditional.
+    pub fn with_got2_reverse_assay(mut self) -> Result<Self, &'static str> {
+        let got = self.got2.unwrap_or_else(crate::got::Got::human_got2);
+        self.got2 = Some(got.with_reverse_glutamate_assay(8.91, 0.2, got.kp)?);
+        Ok(self)
+    }
     pub fn validate(self) -> Result<(), &'static str> {
         self.mdh1.validate()?;
         if let Some(got) = self.got1 {
