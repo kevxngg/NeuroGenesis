@@ -1,5 +1,10 @@
 # Acoplamiento de iones, ATP y membrana (v0.5.0)
 
+Extensión v0.6.0: `new_with_regeneration` añade adenilatoquinasa reversible y
+AMP al integrador; véase [ATP_REGENERATION.md](ATP_REGENERATION.md). Las
+ecuaciones y cinco controles siguientes mantienen la regeneración desactivada.
+Con la nueva vía, dATP/dt suma v_AK, dADP/dt resta 2v_AK y dAMP/dt suma v_AK.
+
 `coupled::CoupledNeuron` integra conjuntamente voltaje, compuertas HH, flujos
 de Na/K/Cl y extensión de la bomba. Los inventarios son cantidades continuas
 en moles, como aproximación de campo medio. La bomba discreta de v0.4.1 se
@@ -111,7 +116,7 @@ las intervenciones en este experimento, no calibran una célula biológica.
 
 El acoplamiento es de una sola membrana. No se ha integrado a `Circuit` ni se
 añaden morfología, glía, volumen dinámico, osmolaridad, tampones de pH, MgATP,
-regeneración de ATP ni respiración. Los protones se contabilizan, pero todavía
+producción de ATP por combustible ni respiración. Los protones se contabilizan, pero todavía
 no modulan canales o bomba. Los otros modelos y ejemplos siguen disponibles.
 
 Referencias de ecuaciones y estequiometría:
