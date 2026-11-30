@@ -131,3 +131,35 @@ Sin Pi y bomba bloqueada: produccion de ATP desde combustible cero.
 Con adenilatoquinasa: la semilla de ATP permite iniciar glucolisis desde ATP cero.
 Cinéticas sinteticas y rendimiento oxidativo fijo configurable; no se simulan
 enzimas individuales ni potencial proton-motriz, ni se afirma calibracion neuronal.
+
+v0.8.0 - 2026-11-30: gradiente mitocondrial y ATP sintasa efectivos
+cargo check --all-targets: aprobado en Windows.
+102 pruebas Rust con casos aprobadas localmente: 56 biblioteca y 46 integracion,
+incluidas 11 nuevas de quimiosmosis. Windows bloqueo al final el harness vacio
+del ejemplo regeneration; no se altero la proteccion de aplicaciones.
+python -m unittest discover -s reference -p 'test_*.py' -v: 11 aprobadas.
+python reference/validate.py: aprobado.
+Ejemplos multiscale, pump, coupled, regeneration, bioenergetics y mitochondria
+ejecutados; todos sus validadores Python correspondientes aprobados.
+El experimento mitochondria incluye siete controles de 150 ms, dt=10 us,
+muestras cada 100 us: fuel, redox, synthase_blocked, no_oxygen, high_leak,
+no_phosphate y precharged. Parametros y trayectorias se generan en output/.
+Balance independiente de C/H/N/O/P, carga, protones libres y ligados,
+adenilatos y redox, estequiometria respiratoria, pmf y dos capacitores aprobado.
+Maximos residuos independientes de carga: plasma 1.579e-23 C; interno 2.019e-28 C.
+Control fuel a 150 ms: psi 224.612 mV, pmf 227.419 mV,
+ATP de sintasa 6.449937e-16 mol, ATP total disponible 1.015526e-15 mol,
+corriente bomba 4.427386e-2 A/m2 y voltaje neuronal -70.703 mV.
+Control redox: ATP de sintasa 6.784973e-16 mol; al bloquear la sintasa es cero,
+se frena la respiracion y la bomba consume la reserva inicial de ATP.
+Fuga alta: consume O2 con ATP de sintasa cero; sin O2 ni gradiente inicial no
+hay ATP oxidativo. Sin Pi y bomba bloqueada no se produce ATP.
+Con psi inicial 180 mV y sin O2: sintasa produce 1.298218e-18 mol de ATP,
+descargando psi a 112.605 mV; no se interpreta como energia creada sin fuente.
+Se comprueban convergencia a medio paso, fuga invertida, buffers finitos,
+conservacion y fallos transaccionales. Los controles previos se mantienen.
+Energias/cineticas sinteticas; carga ATP constante, H+/ATP efectivo=4,
+metabolitos de matriz/citosol compartidos; faltan ANT/PiC y termodinamica global.
+Suite completa Linux en GitHub Actions aprobada: 102 Rust, 11 Python,
+todos los ejemplos y validadores, incluidos los siete controles nuevos:
+https://github.com/kevxngg/NeuroGenesis/actions/runs/46428915822
