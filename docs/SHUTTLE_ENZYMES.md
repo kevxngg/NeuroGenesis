@@ -182,3 +182,11 @@ Referencias oficiales de reacciones consultadas el 2026-11-30:
 
 Estas fuentes respaldan la identidad química y los mecanismos; cantidades,
 turnovers, razones K y escalas de esta demostración son entradas sintéticas.
+
+## Perfil parcial de ensayos v0.12.0
+
+El modo opcional introduce cinética ordenada MDH1/GPD1 con datos humanos
+de hígado; MDH2 inversa es un proxy. Los demás pasos mantienen parámetros
+sintéticos. Las comprobaciones de ensayo no validan fisiología neuronal:
+el control MAS pierde suministro de ATP con este perfil, GPS sí lo sostiene.
+Ver [procedencia, ecuaciones y límites](ENZYME_CALIBRATION.md).
