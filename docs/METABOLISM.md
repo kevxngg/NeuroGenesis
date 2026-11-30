@@ -4,6 +4,12 @@
 de iones. Trabaja con cantidades enteras de moléculas y ciclos prescritos,
 no con una velocidad calculada de la enzima.
 
+Desde v0.5.0, `MolarPools` y `PumpKinetics` añaden una aproximación continua
+con saturación por recursos. `coupled::CoupledNeuron` conecta esos inventarios
+con corrientes y potenciales dinámicos en un integrador conjunto. Véase
+[COUPLED_MEMBRANE.md](COUPLED_MEMBRANE.md); los límites que siguen describen
+la interfaz discreta original, que se mantiene como control.
+
 ## Reacción y conservación
 
 Por ciclo se trasladan tres Na+ del interior al exterior, dos K+ en sentido
