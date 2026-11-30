@@ -134,7 +134,7 @@ convergencia y fallos transaccionales.
 ## Límites y fuentes
 
 Se agrupan PDH/TCA y fosforilación oxidativa, con un rendimiento fijo configurable.
-No hay potencial protón-motriz mitocondrial, cadenas de complejos, CoA dinámico,
+En este modo de rendimiento fijo no hay potencial protón-motriz mitocondrial, cadenas de complejos, CoA dinámico,
 transporte de ATP/ADP/Pi, compartimentos redox separados, ROS ni termodinámica
 reversible de cada ruta. Se supone transferencia ideal de equivalentes redox
 entre citosol y mitocondria. El tampón afecta disponibilidad de H+, pero aún no
@@ -159,3 +159,12 @@ Referencias consultadas el 2026-11-30:
 Estas referencias respaldan la química y la interpretación de los rendimientos;
 las cinéticas y el acoplamiento implementados son una aproximación propia.
 No se reproducen íntegramente el modelo ni la calibración de Cloutier.
+
+
+## Alternativa desde v0.8.0
+
+[MITOCHONDRIA.md](MITOCHONDRIA.md) documenta el modo opcional que sustituye los
+rendimientos oxidativos fijos por translocación de protones, capacitor interno,
+ATP sintasa y fuga. Reutiliza estas rutas con `nad_atp_yield=fad_atp_yield=0`;
+mezclar ambos modos de ATP oxidativo se rechaza. La producción a nivel de sustrato
+por glucólisis/TCA se mantiene. Los siete controles anteriores siguen disponibles.
