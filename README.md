@@ -1,4 +1,4 @@
-# NeuroGenesis v0.7.0
+# NeuroGenesis v0.8.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -32,6 +32,8 @@ cargo run --example regeneration -- output/regeneration
 python reference/validate_regeneration.py output/regeneration
 cargo run --example bioenergetics -- output/bioenergetics
 python reference/validate_bioenergetics.py output/bioenergetics
+cargo run --example mitochondria -- output/mitochondria
+python reference/validate_mitochondria.py output/mitochondria
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -58,6 +60,7 @@ Rust, recalcula corrientes y comprueba el balance de carga integrado.
 | `metabolism` | Ciclos Na/K con inventario explícito de ATP, productos y transferencia de carga |
 | `coupled` | Integración conjunta de voltaje, canales, inventarios Na/K/Cl, bomba y consumo de ATP |
 | `regeneration` | Adenilatoquinasa reversible: reciclaje de ADP a ATP+AMP y carga energética adenilada |
+| `mitochondria` | Gradiente de H+, capacitor interno, ATP sintasa y fuga con reservas finitas |
 | `bioenergetics` | Glucólisis, PDH/TCA, respiración NADH/FADH2, lactato y tampón de protones efectivos |
 
 Las fuentes, ecuaciones, unidades e interfaces están en
@@ -75,12 +78,15 @@ La [extensión bioenergética](docs/FUEL_METABOLISM.md) añade producción de AT
 desde glucosa, cofactores y oxígeno, conectada con la demanda de la bomba y la
 membrana. Las rutas se representan de forma agregada, con rendimientos
 oxidativos configurables y siete controles reproducibles.
+El modo [mitocondrial explícito](docs/MITOCHONDRIA.md) reemplaza ese rendimiento
+fijo por bombeo de H+, gradiente electroquímico y ATP sintasa, con otros siete
+controles de respiración, inhibición, fuga y energía almacenada.
 
 ## Validación y límites
 
-v0.7.0: 91 pruebas Rust (56 de biblioteca y 35 de integración),
+v0.8.0: 102 pruebas Rust (56 de biblioteca y 46 de integración),
 11 pruebas Python y validadores de los CSV multiescala, acoplados, de reciclaje
-y de producción de ATP desde combustible.
+de producción de ATP desde combustible y de quimiosmosis mitocondrial.
 Ver [registro](docs/validation.txt) y
 [GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
 
@@ -89,7 +95,7 @@ molecular no calcula enlaces. Los eventos químicos prescritos no predicen
 espontaneidad ni velocidades. Las soluciones son ideales. El HH de referencia
 mantiene gradientes fijos; el nuevo modelo acoplado los actualiza con los flujos
 y consume, recicla y produce ATP desde combustible con modelos efectivos.
-Todavía faltan enzimas individuales, gradiente mitocondrial, calibración,
+Todavía faltan enzimas individuales, transporte mitocondrial explícito, calibración,
 morfología y glía.
 STDP se prueba aislada y aún no modifica automáticamente el circuito.
 
