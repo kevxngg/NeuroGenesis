@@ -1,4 +1,4 @@
-# Modelos e interfaces: referencias y extensión v0.7.0
+# Modelos e interfaces: referencias y extensión v0.8.0
 
 Los modelos de referencia siguientes se conservan. La nueva extensión
 `coupled` integra conjuntamente membrana, flujos iónicos y consumo de ATP;
@@ -132,3 +132,21 @@ corrientes e integra corrientes por trapecios para contrastar carga capacitiva.
 Comprueba pico, hiperpolarización, causalidad del circuito, controles y STDP.
 Estas comprobaciones no sustituyen registros experimentales ni demuestran
 funciones mentales.
+
+
+## Quimiosmosis mitocondrial efectiva
+
+La extensión v0.8.0 añade `mitochondria` y
+`CoupledNeuron::new_with_mitochondria`. La respiración transfiere H+ a una reserva
+intermembrana finita, carga un capacitor interno y establece una diferencia de
+concentración. La ATP sintasa retorna H+ y genera ATP para el inventario que
+alimenta la bomba Na/K. Fuga y frenado por gradiente permiten controles de
+inhibición y desacoplamiento. Los rendimientos oxidativos fijos se desactivan
+obligatoriamente en este modo para evitar contar ATP dos veces.
+
+La integración conjunta tiene 16 variables. Las cargas energéticas son efectivas
+constantes; no hay termodinámica reversible global ni transporte ANT/PiC explícito.
+Metabolitos y ATP comparten un pool de matriz/citosol por intercambio ideal.
+Ver ecuaciones, fuente primaria, parámetros, balances y límites en
+[MITOCHONDRIA.md](MITOCHONDRIA.md). El validador Python verifica los dos capacitores,
+ambos tampones y conservación de materia en siete experimentos reproducibles.
