@@ -163,3 +163,40 @@ metabolitos de matriz/citosol compartidos; faltan ANT/PiC y termodinamica global
 Suite completa Linux en GitHub Actions aprobada: 102 Rust, 11 Python,
 todos los ejemplos y validadores, incluidos los siete controles nuevos:
 https://github.com/kevxngg/NeuroGenesis/actions/runs/46428915822
+
+v0.9.0 - 2026-11-30: transporte mitocondrial ATP/ADP y fosfato
+cargo check --all-targets: aprobado en Windows.
+Once pruebas nuevas de transporte aprobadas localmente antes del cambio de
+version. La ejecucion posterior v0.9.0 aprobo 82 pruebas existentes antes de
+que Control de aplicaciones bloqueara el ejecutable de mitochondria. Tambien
+bloqueo el de mitochondrial_transport y el ejemplo pump; no se eludio la politica.
+python -m unittest discover -s reference -p 'test_*.py' -v: 11 aprobadas.
+python reference/validate.py: aprobado.
+Ejemplos multiscale, coupled, regeneration, bioenergetics, mitochondria y
+mitochondrial_transport ejecutados en v0.9.0; sus validadores Python aprobados.
+Siete controles nuevos de 200 ms, dt=10 us y muestras cada 100 us: fuel,
+redox, ant_blocked, pic_blocked, synthase_blocked, no_oxygen y reverse_transport.
+El validador comprueba C/H/N/O/P y carga desde composiciones moleculares,
+inventarios ATP/ADP/Pi separados, tres tampones de H+, ambos capacitores,
+Nernst y las tasas reversibles ANT/PiC y sintasa matricial.
+Maximos residuos independientes: plasma 1.162e-23 C; interno 4.039e-28 C.
+Control fuel a 200 ms: ATP citosol 8.949090e-16 mol,
+ATP matriz 7.596298e-18 mol, sintasa acumulada 4.736513e-16 mol,
+ANT 4.952450e-16 mol, PiC 5.325328e-16 mol, psi 255.384 mV,
+pmf 226.911 mV, bomba 4.421323e-2 A/m2 y voltaje neuronal -70.715 mV.
+Control redox: sintasa 4.998638e-16 mol, ANT 4.967167e-16 mol.
+ANT bloqueado: 4e-17 mol ATP retenidos en matriz; ATP citosol se agota.
+PiC bloqueado: sintasa limitada a 2e-17 mol, la reserva inicial de Pi matricial.
+Sin sintasa o sin oxigeno y sin gradiente inicial: ATP oxidativo producido cero.
+Control inverso aislado: ANT -1.255438e-17 mol y PiC -2.046354e-16 mol;
+sin produccion de ATP ni consumo de ATP por la bomba.
+Once pruebas nuevas incluyen reversibilidad, equilibrio, ausencia de sustratos,
+voltajes extremos, reservas finitas, convergencia y fallos transaccionales,
+y conexion con adenilatoquinasa citosolica. Los controles anteriores se conservan.
+PiC usa HPO4(2-) como especie contable con dos equivalentes H+, electroneutros;
+ANT mueve una carga neta sin H+. Motor h=8/3, sin duplicar el coste agregado h=4.
+No hay ajuste experimental, VDAC dinamico, MgATP, pools redox separados ni
+termodinamica global completa. Parametros y trayectorias se reproducen en output/.
+Suite completa Linux aprobada en GitHub Actions: 113 Rust, 11 Python,
+todos los ejemplos y validadores, incluidos los siete controles de transporte:
+https://github.com/kevxngg/NeuroGenesis/actions/runs/46430842048
