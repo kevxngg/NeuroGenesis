@@ -1,9 +1,11 @@
-# Modelos e interfaces: referencias y extensión v0.5.0
+# Modelos e interfaces: referencias y extensión v0.6.0
 
 Los modelos de referencia siguientes se conservan. La nueva extensión
 `coupled` integra conjuntamente membrana, flujos iónicos y consumo de ATP;
 sus ecuaciones, cinética ilustrativa y límites están en
 [COUPLED_MEMBRANE.md](COUPLED_MEMBRANE.md).
+La extensión opcional de [reciclaje de ATP](ATP_REGENERATION.md) añade
+adenilatoquinasa reversible y AMP, conservando los controles anteriores.
 
 ## Escalas y procedencia
 
