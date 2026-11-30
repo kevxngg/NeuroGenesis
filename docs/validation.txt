@@ -32,3 +32,17 @@ python reference/validate.py: integral radial 1.000000000000.
 Las pruebas nuevas contrastan ocupaciones neutras con datos NIST y verifican
 Pauli, Hund, iones, numeros cuanticos y rechazo de especies no soportadas.
 No validan energias multielectronicas ni enlaces (no implementados).
+
+v0.4.0 - 2026-11-30 (Windows)
+cargo test --all-targets: 59 pruebas aprobadas (51 biblioteca + 8 integracion).
+python -m unittest discover -s reference -p 'test_*.py' -v: 11 aprobadas.
+python reference/validate.py: integral radial 1.000000000000.
+cargo run --example multiscale -- output/multiscale: ejecutado correctamente.
+python reference/validate_multiscale.py output/multiscale: aprobado.
+Residual de balance integrado de carga: -6.857e-09 C/m2.
+Pico del potencial de accion: 39.059 mV.
+GHK monovalente ilustrativo: -67.968 mV (experimento separado a 37 C).
+Circuito excitatorio: 1 disparo origen, 1 destino; inhibitorio: 1 origen, 0 destino.
+Convergencia: paso HH reducido de 10 a 5 us; diferencia maxima de voltaje <10 uV.
+Convergencia de circuito: cambio de tiempo de disparo destino <50 us.
+Las pruebas nuevas no certifican un cerebro, mente ni simulacion molecular completa.
