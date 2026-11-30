@@ -31,10 +31,13 @@ def totals(row):
     return [math.fsum(row[k] * formula[i] for k, formula in SPECIES.items()) for i in range(6)]
 
 
-def validate(root):
+def validate(root, calibration=False):
     with (root / "experiments.csv").open(encoding="utf-8", newline="") as stream:
         metadata = list(csv.DictReader(stream))
     names = {"mas","mdh2_blocked","ogc_blocked","got2_blocked","glycerol","gpd2_blocked","no_intermediates","fuel_mas","ant_blocked"}
+    if calibration:
+        names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
+
     require(len(metadata) == len(names) and {e["scenario"] for e in metadata} == names, "missing transport controls")
     traces = {}
     for entry in metadata:
@@ -128,6 +131,9 @@ def validate(root):
                 bias=math.log(p[f"{protein}_keq"])+(F*row["psi"]/(R*p["temperature_k"]) if protein=="AGC" else 0)
                 weight=1/(1+math.exp(-bias))
                 expected=p[f"{protein}_amount"]*p[f"{protein}_kcat"]*(weight*uf[i]-(1-weight)*ur[i])/(1+uf[i]+ur[i])
+                if p.get("calibration",0)==1 and protein in {"MDH1","MDH2","GPD1"}:
+                    from calibrate_enzymes import calibrated_rate
+                    expected=calibrated_rate(row,p,protein)
                 require(close(row[f"{protein}_v"],expected),f"{protein}: amount/turnover/reversible kinetics")
             q_affinity=p["fad_energy"]-6*F*pmf
             qdrive=-math.expm1(-q_affinity/(R*p["temperature_k"])) if q_affinity>0 else 0.0
@@ -142,20 +148,33 @@ def validate(root):
         require(max_charge < 1e-21 and max_inner < 1e-23, "compartmental capacitor imbalance")
         print(f"{name}: atoms, three proton pools, ATP/ADP/Pi and carrier kinetics passed; charge plasma={max_charge:.3e}, inner={max_inner:.3e} C")
     end={k:v[-1] for k,v in traces.items()}
-    require(end["mas"]["MDH2_e"]>0 and end["mas"]["NR"]>0 and end["mas"]["synth_ATP"]>0,"MDH/GOT cascade inactive")
-    for name in ("mdh2_blocked","ogc_blocked","no_intermediates"):
-        require(end[name]["NR"]==end[name]["synth_ATP"]==0,f"{name}: hidden NADH supply")
-    require(end["mdh2_blocked"]["Mal_m"]>0 and end["ogc_blocked"]["Mal_c"]>0,"missing upstream accumulation")
-    require(end["mas"]["cycles"]>end["mdh2_blocked"]["cycles"],"cascade did not sustain pump")
-    require(max(abs(a["voltage_v"]-b["voltage_v"]) for a,b in zip(traces["mas"],traces["mdh2_blocked"]))>1e-4,"membrane lacks enzyme feedback")
-    require(end["got2_blocked"]["OGC_e"]<=traces["got2_blocked"][0]["AKG_m"]+1e-28,"hidden OGC counter-substrate")
-    require(end["glycerol"]["GPD2_e"]>0 and end["glycerol"]["Qox"]>0 and end["glycerol"]["NR"]==0,"GPD1/GPD2 entry failed")
-    require(end["gpd2_blocked"]["GPD2_e"]==end["gpd2_blocked"]["Qox"]==end["gpd2_blocked"]["synth_ATP"]==0 and end["gpd2_blocked"]["G3P"]>0,"GPD2 block failed")
-    require(end["gpd2_blocked"]["GPD1_e"]<=traces["gpd2_blocked"][0]["DHAP"]+1e-28,"infinite DHAP")
-    require(end["fuel_mas"]["G"]>0 and end["fuel_mas"]["T"]>0 and end["fuel_mas"]["MDH2_e"]>0,"fuel enzyme chain failed")
-    require(end["ant_blocked"]["ANT"]==0 and end["ant_blocked"]["matrix_ATP"]>0,"ATP bypassed ANT")
-    print("Nine finite-intermediate enzyme interventions passed.")
+    if calibration:
+        require(end["reference_mas"]["NR"]>0 and end["reference_mas"]["synth_ATP"]==0,"reference MAS extrapolation changed its documented energy limitation")
+        require(end["reference_glycerol"]["synth_ATP"]>0 and end["reference_glycerol"]["ANT"]>0,"GPD1 reference profile failed to supply ATP")
+        require(end["blocked_mdh2"]["NR"]==end["blocked_mdh2"]["synth_ATP"]==0,"MDH2 block bypassed")
+        require(end["synthetic_mas"]["ATP"]>end["reference_mas"]["ATP"],"synthetic/reference profile supply difference absent")
+        require(max(abs(a["voltage_v"]-b["voltage_v"]) for a,b in zip(traces["reference_mas"],traces["synthetic_mas"]))>1e-5,"calibration lacks membrane feedback")
+        require(end["reference_glycerol"]["NR"]==0 and end["reference_glycerol"]["Qox"]>0,"GPD calibration bypassed Q")
+        require(end["blocked_ant"]["ANT"]==0 and end["blocked_ant"]["matrix_ATP"]>0,"reference ATP bypassed ANT")
+        require(max(abs(a["MDH1_v"]-b["MDH1_v"]) for a,b in zip(traces["synthetic_mas"],traces["reference_mas"]))>1e-20,"reference law not applied")
+        require(end["gpd1_low"]["ATP"]<end["reference_glycerol"]["ATP"]<end["gpd1_high"]["ATP"],"reported GPD1 turnover variation not propagated")
+        require(end["low_mdh_capacity"]["NR"]<end["reference_mas"]["NR"],"capacity hypothesis not propagated")
+        print("Nine partial-calibration extrapolation/sensitivity controls passed; these are not neuronal measurements.")
+    else:
+        require(end["mas"]["MDH2_e"]>0 and end["mas"]["NR"]>0 and end["mas"]["synth_ATP"]>0,"MDH/GOT cascade inactive")
+        for name in ("mdh2_blocked","ogc_blocked","no_intermediates"):
+            require(end[name]["NR"]==end[name]["synth_ATP"]==0,f"{name}: hidden NADH supply")
+        require(end["mdh2_blocked"]["Mal_m"]>0 and end["ogc_blocked"]["Mal_c"]>0,"missing upstream accumulation")
+        require(end["mas"]["cycles"]>end["mdh2_blocked"]["cycles"],"cascade did not sustain pump")
+        require(max(abs(a["voltage_v"]-b["voltage_v"]) for a,b in zip(traces["mas"],traces["mdh2_blocked"]))>1e-4,"membrane lacks enzyme feedback")
+        require(end["got2_blocked"]["OGC_e"]<=traces["got2_blocked"][0]["AKG_m"]+1e-28,"hidden OGC counter-substrate")
+        require(end["glycerol"]["GPD2_e"]>0 and end["glycerol"]["Qox"]>0 and end["glycerol"]["NR"]==0,"GPD1/GPD2 entry failed")
+        require(end["gpd2_blocked"]["GPD2_e"]==end["gpd2_blocked"]["Qox"]==end["gpd2_blocked"]["synth_ATP"]==0 and end["gpd2_blocked"]["G3P"]>0,"GPD2 block failed")
+        require(end["gpd2_blocked"]["GPD1_e"]<=traces["gpd2_blocked"][0]["DHAP"]+1e-28,"infinite DHAP")
+        require(end["fuel_mas"]["G"]>0 and end["fuel_mas"]["T"]>0 and end["fuel_mas"]["MDH2_e"]>0,"fuel enzyme chain failed")
+        require(end["ant_blocked"]["ANT"]==0 and end["ant_blocked"]["matrix_ATP"]>0,"ATP bypassed ANT")
+        print("Nine finite-intermediate enzyme interventions passed.")
 
 
 if __name__ == "__main__":
-    validate(Path(sys.argv[1] if len(sys.argv) > 1 else "output/shuttle_enzymes"))
+    validate(Path(sys.argv[1] if len(sys.argv) > 1 else "output/shuttle_enzymes"), "--calibration" in sys.argv[2:])
