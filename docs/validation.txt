@@ -347,3 +347,44 @@ polinomios, ecuaciones y la falta de armonizacion termodinamica/termica global.
 Suite completa Linux aprobada: 163 pruebas Rust, 11 Python, todos los ejemplos
 y validadores, incluidos 36 controles cineticos MDH2 y once experimentos MAS:
 https://github.com/kevxngg/NeuroGenesis/actions/runs/46444867497
+
+
+v0.14.0 - 2026-11-30: GOT1/GOT2 y flujo de MAS
+cargo check --all-targets aprobado. 13 pruebas nuevas GOT aprobadas en Windows,
+incluida convergencia con ANT bloqueada hasta 200 ms, dt 2.5/1.25 us y pulso.
+La suite local completa aprobo 120 pruebas antes de que Control de aplicaciones
+bloqueara un ejecutable de mitochondria (error 4551); no se eludio la politica.
+11 pruebas Python y reference/validate.py aprobados; formato de los seis archivos
+Rust de implementacion/ejemplos/pruebas cambiado: aprobado.
+Validadores anteriores de calibrated_shuttles y mdh2: aprobados con sus CSV.
+60 predicciones de cinco curvas GOT verificadas por una ecuacion dimensional
+independiente con 40 digitos; tres curvas recuperan seis restricciones aparentes.
+Son curvas generadas, no ajuste a observaciones crudas ni validacion neuronal.
+GOT1 humana pH 7.4: KmAsp 2.1 mM y kcat aparente derivado 132.3 s^-1 con
+AKG 0.25 mM; KmGlu 8.5 mM y capacidad aparente derivada 229.5 s^-1 con OAA 0.2.
+GOT2 humana pH 8: KmAsp 0.41 mM y capacidad aparente 46.46 s^-1 con AKG 20 mM.
+Ambos estudios a 37 C. GOT2 inversa y afinidades de co-sustrato siguen inferidas
+bajo cierre ping-pong reducido y equilibrio prestado 0.147 de otras condiciones.
+Variar Kp GOT2 0.001/0.01/0.1 mM conserva ensayo directo y equilibrio, pero
+cambia cinetica inversa. No identificacion y discrepancias de fuente documentadas.
+GOT1 de otro ensayo pH 8 informa 55.92 s^-1 / KmAsp 1.77 mM; el perfil extrapolado
+predice 184.299 s^-1 / 2.925 mM: capacidad discrepa 3.296 veces, sin afirmar acuerdo.
+Doce controles de 200 ms, dt 2.5 us, muestras 100 us y pulso 5-6 ms pasan
+balances atomicos/N, carga, pares reductores, NAD/Q locales, ATP/ADP/Pi,
+doce intermediarios, tres reservas de H y ambos capacitores.
+Paso 10 us rechazado con ANT bloqueada hacia 186 ms; se reduce dt y se comprueba
+convergencia sin recortar inventarios. Maximos residuos: plasma 1.182e-23 C,
+interno 4.039e-28 C.
+GOT1/GOT2 conjuntas: PMF 99.787 mV frente a 194.330 mV requeridos; ATP oxidativo cero.
+NADH respirado 5.685420e-19 mol frente a 4.121379e-19 con GOT sinteticas.
+Solo GOT2: ATP 3.450967e-19 mol desde 193.6 ms, dependiente de GOT1 sintetica.
+MAS cantidades x10: ATP 4.326599e-17 mol desde 86.1 ms; voltaje final -69.576 mV.
+GOT1 o GOT2 bloqueadas eliminan ATP en ese control y limitan OAA o AKG iniciales;
+no se exige respiracion transitoria cero al consumir reservas finitas.
+Sin oxigeno no hay respiracion; ANT bloqueada retiene ATP matricial.
+Capacitancia x0.1: ATP 3.299187e-18 mol. Intervenciones sinteticas, no parametros
+neuronales calibrados ni cambios predeterminados para forzar ATP.
+Fuentes, ecuaciones, condiciones y limites en GOT_CALIBRATION.md y datos JSON.
+Suite completa Linux aprobada: 176 pruebas Rust, 11 Python, todos los ejemplos
+y validadores, incluidas 60 predicciones GOT y doce controles de flujo MAS:
+https://github.com/kevxngg/NeuroGenesis/actions/runs/46463312237
