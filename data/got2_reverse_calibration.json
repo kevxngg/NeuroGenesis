@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "scope": "Partial reverse GOT2 assay constraint; no imported absolute velocities or raw-data fit",
+  "source_doi": "10.1038/s42255-024-01104-w",
+  "source_url": "https://www.nature.com/articles/s42255-024-01104-w",
+  "public_primary_text_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11490312/",
+  "authors": "Qiu et al. 2024",
+  "location": "Figure 4l, Extended Data Figure 6b, enzyme kinetics Methods",
+  "species": "Homo sapiens recombinant GOT2",
+  "direction": "Glu + OAA -> AKG + Asp",
+  "temperature_k": 310.15,
+  "ph": 7.4,
+  "tris_hcl_mm": 50,
+  "kcl_mm": 100,
+  "plp_mm": 0.1,
+  "nadh_mm": 0.2,
+  "nh4cl_mm": 64,
+  "detection": "Bovine liver GDH 10 U/mL, A340 initial-rate coupled assay",
+  "enzyme_nm": 25,
+  "oaa_mm": 0.2,
+  "glutamate_range_mm": [
+    0.781,
+    50
+  ],
+  "apparent_glutamate_km_mm": 8.91,
+  "reported_uncertainty": null,
+  "absolute_reverse_kcat_per_s": null,
+  "absolute_velocity_observations": null,
+  "source_method": "Published Km obtained with Lineweaver-Burk regression; source velocities not transcribed or newly fitted",
+  "legacy_forward_source": "got_calibration.json: Mellis 2021 at pH 8.0; combining with pH 7.4 is an explicit uncorrected cross-assay extrapolation",
+  "remaining_assumptions": {
+    "oaa_km_mm": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "akg_km_mm": 0.1,
+    "common_equilibrium": 0.147,
+    "note": "Hypotheses, not confidence bounds; forward kinetics and borrowed equilibrium retained"
+  },
+  "closure": "Kq=Km_Glu_apparent*(OAA_assay+Kp)/OAA_assay; kr=kf*Kp*Kq/(Keq*Ka*Kb)",
+  "limitations": [
+    "Measured apparent Km is not intrinsic Kq",
+    "Reverse saturation capacity remains unidentifiable without velocities/OAA dependence",
+    "Cross-assay pH and ionic conditions differ",
+    "No neuronal active-site abundance or temperature correction to HH at 6.3 C",
+    "No global thermodynamic calibration of the full MAS network"
+  ]
+}
