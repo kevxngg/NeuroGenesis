@@ -114,25 +114,50 @@ impl RedoxShuttles {
         {
             return Err("invalid redox extents");
         }
-        let [g, t, n, f, l] = e;
         let [a, b, q] = shuttle;
+        let (fuel, mut state) = self.after_sources(initial, e, [a, b, a, b], q)?;
+        state.mas_extent_mol = a;
+        state.glycerol_extent_mol = b;
+        Ok((fuel, state))
+    }
+    /// Separate MDH1/GPD1 consumption from MDH2/GPD2 production.
+    pub(crate) fn after_sources(
+        self,
+        initial: FuelPools,
+        e: [f64; 5],
+        sources: [f64; 4],
+        q: f64,
+    ) -> Result<(FuelPools, ShuttleSnapshot), &'static str> {
+        self.validate()?;
+        initial.validate()?;
+        if initial.nad != 0.0
+            || initial.nadh != 0.0
+            || e.iter().any(|v| !v.is_finite() || *v < 0.0)
+            || sources.iter().any(|v| !v.is_finite())
+            || !q.is_finite()
+            || q < 0.0
+        {
+            return Err("invalid enzyme redox sources");
+        }
+        let [g, t, n, f, l] = e;
+        let [mdh1, gpd1, mdh2, gpd2] = sources;
         let c = NadPool {
-            nad: self.cytosol.nad - 2.0 * g + l + a + b,
-            nadh: self.cytosol.nadh + 2.0 * g - l - a - b,
+            nad: self.cytosol.nad - 2.0 * g + l + mdh1 + gpd1,
+            nadh: self.cytosol.nadh + 2.0 * g - l - mdh1 - gpd1,
         };
         let m = NadPool {
-            nad: self.matrix.nad - 4.0 * t + n - a,
-            nadh: self.matrix.nadh + 4.0 * t - n + a,
+            nad: self.matrix.nad - 4.0 * t + n - mdh2,
+            nadh: self.matrix.nadh + 4.0 * t - n + mdh2,
         };
         c.validate()?;
         m.validate()?;
         let s = ShuttleSnapshot {
             cytosol: c,
             matrix: m,
-            quinone_mol: self.quinone_mol - b + q,
-            quinol_mol: self.quinol_mol + b - q,
-            mas_extent_mol: a,
-            glycerol_extent_mol: b,
+            quinone_mol: self.quinone_mol - gpd2 + q,
+            quinol_mol: self.quinol_mol + gpd2 - q,
+            mas_extent_mol: 0.0,
+            glycerol_extent_mol: 0.0,
             quinol_oxidation_extent_mol: q,
             mas_mol_s: 0.0,
             glycerol_mol_s: 0.0,
