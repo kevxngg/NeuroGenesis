@@ -83,9 +83,11 @@ muchos objetivos aún requieren definir y contrastar modelos científicos.
    con la respiración. Ocho pasos enzimáticos/de transporte e intermediarios
    finitos ya se integran opcionalmente. Faltan regulación, estructura de proteínas,
    Q compartida por todos los complejos y calibración cinética neuronal conjunta.
-   MDH1/GPD1 tienen restricciones parciales de ensayos hepáticos; MDH2 es proxy.
+   MDH1/GPD1 tienen restricciones parciales de ensayos hepáticos; MDH2 tiene
+   una opción de corazón porcino con pH, manteniendo el proxy antiguo como control.
    El perfil MAS no sostiene ATP en el control de 200 ms; falta contrastar
-   MDH2, demás etapas y abundancias antes de inferir función fisiológica.
+   MDH2 humana, demás etapas, abundancias, arranque y capacitancia antes de inferir
+   función fisiológica. El diagnóstico causal está en [MDH2](MDH2_CALIBRATION.md).
    Ver [calibración parcial](ENZYME_CALIBRATION.md).
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
