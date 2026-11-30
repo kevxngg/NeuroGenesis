@@ -1,0 +1,287 @@
+//! Joint RK4 membrane/ion/ATP integration. Closed fixed-volume ion compartments;
+//! electrode current is an explicit external charge source. HH rates at 6.3 C.
+use crate::{
+    constants::ELEMENTARY_CHARGE_C,
+    electrochemistry::IonGradient,
+    membrane::{self, Currents, HodgkinHuxley, Parameters, State},
+    metabolism::{
+        MolarPools, PumpKinetics, AVOGADRO_PER_MOL, POTASSIUM_PER_CYCLE, SODIUM_PER_CYCLE,
+    },
+};
+
+pub const FARADAY_C_MOL: f64 = AVOGADRO_PER_MOL * ELEMENTARY_CHARGE_C;
+pub const TEMPERATURE_K: f64 = 279.45;
+
+#[derive(Debug, Clone, Copy)]
+pub struct Geometry {
+    pub area_m2: f64,
+    pub inside_volume_m3: f64,
+    pub outside_volume_m3: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct CoupledParameters {
+    pub capacitance_f_m2: f64,
+    pub sodium_s_m2: f64,
+    pub potassium_s_m2: f64,
+    /// All leak current is explicitly assigned to chloride in this extension.
+    pub chloride_s_m2: f64,
+    pub pump: PumpKinetics,
+}
+
+impl Default for CoupledParameters {
+    fn default() -> Self {
+        let p = Parameters::default();
+        Self {
+            capacitance_f_m2: p.capacitance_f_m2,
+            sodium_s_m2: p.sodium_s_m2,
+            potassium_s_m2: p.potassium_s_m2,
+            chloride_s_m2: p.leak_s_m2,
+            pump: PumpKinetics::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct InitialConditions {
+    pub pools: MolarPools,
+    pub chloride_inside_mol: f64,
+    pub chloride_outside_mol: f64,
+    pub voltage_v: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Snapshot {
+    pub time_s: f64,
+    pub membrane: State,
+    pub pools: MolarPools,
+    pub chloride_inside_mol: f64,
+    pub chloride_outside_mol: f64,
+    pub sodium_reversal_v: f64,
+    pub potassium_reversal_v: f64,
+    pub chloride_reversal_v: f64,
+    pub currents: Currents,
+    pub pump_a_m2: f64,
+    pub cycles_mol: f64,
+    pub sodium_channel_outward_mol: f64,
+    pub potassium_channel_outward_mol: f64,
+    pub chloride_channel_outward_mol: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct CoupledNeuron {
+    parameters: CoupledParameters,
+    geometry: Geometry,
+    initial: InitialConditions,
+    // V,m,h,n and integrated Na/K/Cl outward channel fluxes and pump extent.
+    x: [f64; 8],
+    time_s: f64,
+    injected_charge_c: f64,
+}
+
+impl CoupledNeuron {
+    pub fn new(
+        parameters: CoupledParameters,
+        geometry: Geometry,
+        initial: InitialConditions,
+    ) -> Result<Self, &'static str> {
+        if ![
+            geometry.area_m2,
+            geometry.inside_volume_m3,
+            geometry.outside_volume_m3,
+        ]
+        .iter()
+        .all(|v| v.is_finite() && *v > 0.0)
+        {
+            return Err("positive finite geometry required");
+        }
+        parameters.pump.validate()?;
+        initial.pools.validate()?;
+        let mut result = Self {
+            parameters,
+            geometry,
+            initial,
+            x: [initial.voltage_v, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            time_s: 0.0,
+            injected_charge_c: 0.0,
+        };
+        let p = result.parameters_at(result.x)?;
+        let gates = HodgkinHuxley::new(p, initial.voltage_v)?.state();
+        result.x[1] = gates.m;
+        result.x[2] = gates.h;
+        result.x[3] = gates.n;
+        result.measure_at(result.x)?;
+        Ok(result)
+    }
+
+    fn pools_at(&self, x: [f64; 8]) -> Result<(MolarPools, f64, f64), &'static str> {
+        if x.iter().any(|v| !v.is_finite()) || x[7] < 0.0 {
+            return Err("invalid integrated fluxes");
+        }
+        let initial = self.initial;
+        let na = x[4] + f64::from(SODIUM_PER_CYCLE) * x[7];
+        let k = x[5] - f64::from(POTASSIUM_PER_CYCLE) * x[7];
+        let mut p = initial.pools;
+        p.sodium_inside -= na;
+        p.sodium_outside += na;
+        p.potassium_inside -= k;
+        p.potassium_outside += k;
+        p.atp -= x[7];
+        p.water -= x[7];
+        p.adp += x[7];
+        p.phosphate += x[7];
+        p.protons += x[7];
+        p.validate()?;
+        let cl_inside = initial.chloride_inside_mol - x[6];
+        let cl_outside = initial.chloride_outside_mol + x[6];
+        if !cl_inside.is_finite()
+            || !cl_outside.is_finite()
+            || cl_inside <= 0.0
+            || cl_outside <= 0.0
+        {
+            return Err("chloride pool outside positive domain");
+        }
+        Ok((p, cl_inside, cl_outside))
+    }
+
+    fn parameters_at(&self, x: [f64; 8]) -> Result<Parameters, &'static str> {
+        let (p, cl_inside, cl_outside) = self.pools_at(x)?;
+        let g = self.geometry;
+        let reversal = |valence, inside: f64, outside: f64| {
+            IonGradient::new(
+                valence,
+                inside / g.inside_volume_m3,
+                outside / g.outside_volume_m3,
+            )?
+            .nernst_v(TEMPERATURE_K)
+        };
+        let parameters = Parameters {
+            capacitance_f_m2: self.parameters.capacitance_f_m2,
+            sodium_s_m2: self.parameters.sodium_s_m2,
+            potassium_s_m2: self.parameters.potassium_s_m2,
+            leak_s_m2: self.parameters.chloride_s_m2,
+            sodium_reversal_v: reversal(1, p.sodium_inside, p.sodium_outside)?,
+            potassium_reversal_v: reversal(1, p.potassium_inside, p.potassium_outside)?,
+            leak_reversal_v: reversal(-1, cl_inside, cl_outside)?,
+        };
+        parameters.validate()?;
+        Ok(parameters)
+    }
+
+    fn measure_at(&self, x: [f64; 8]) -> Result<Snapshot, &'static str> {
+        let parameters = self.parameters_at(x)?;
+        let (pools, chloride_inside_mol, chloride_outside_mol) = self.pools_at(x)?;
+        let membrane = State::from_array([x[0], x[1], x[2], x[3]]);
+        membrane.validate()?;
+        let flux = self.parameters.pump.flux_mol_m2_s(
+            pools,
+            self.geometry.inside_volume_m3,
+            self.geometry.outside_volume_m3,
+        )?;
+        let currents = membrane::ionic_currents(parameters, membrane);
+        let pump_a_m2 = FARADAY_C_MOL * flux;
+        if ![
+            currents.sodium_a_m2,
+            currents.potassium_a_m2,
+            currents.leak_a_m2,
+            pump_a_m2,
+        ]
+        .iter()
+        .all(|value| value.is_finite())
+        {
+            return Err("coupled current overflow");
+        }
+        Ok(Snapshot {
+            time_s: self.time_s,
+            membrane,
+            pools,
+            chloride_inside_mol,
+            chloride_outside_mol,
+            sodium_reversal_v: parameters.sodium_reversal_v,
+            potassium_reversal_v: parameters.potassium_reversal_v,
+            chloride_reversal_v: parameters.leak_reversal_v,
+            currents,
+            pump_a_m2,
+            cycles_mol: x[7],
+            sodium_channel_outward_mol: x[4],
+            potassium_channel_outward_mol: x[5],
+            chloride_channel_outward_mol: x[6],
+        })
+    }
+
+    fn derivative(&self, x: [f64; 8], injected_a_m2: f64) -> Result<[f64; 8], &'static str> {
+        let observation = self.measure_at(x)?;
+        let p = self.parameters_at(x)?;
+        let hh = membrane::membrane_derivative(
+            p,
+            observation.membrane,
+            injected_a_m2 - observation.pump_a_m2,
+        )?;
+        let conversion = self.geometry.area_m2 / FARADAY_C_MOL;
+        let result = [
+            hh[0],
+            hh[1],
+            hh[2],
+            hh[3],
+            conversion * observation.currents.sodium_a_m2,
+            conversion * observation.currents.potassium_a_m2,
+            -conversion * observation.currents.leak_a_m2,
+            conversion * observation.pump_a_m2,
+        ];
+        if result.iter().all(|v| v.is_finite()) {
+            Ok(result)
+        } else {
+            Err("coupled derivative overflow")
+        }
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        self.measure_at(self.x)
+            .expect("committed coupled state was validated")
+    }
+    pub fn injected_charge_c(&self) -> f64 {
+        self.injected_charge_c
+    }
+    /// Capacitive charge change minus net charge delivered by channels, pump,
+    /// and electrode. Initial background/absolute electroneutrality is not inferred.
+    pub fn charge_balance_residual_c(&self) -> f64 {
+        let outward = FARADAY_C_MOL * (self.x[4] + self.x[5] - self.x[6] + self.x[7]);
+        self.parameters.capacitance_f_m2
+            * self.geometry.area_m2
+            * (self.x[0] - self.initial.voltage_v)
+            - self.injected_charge_c
+            + outward
+    }
+
+    /// Joint RK4, updating reversal potentials and pump flux at every stage.
+    /// Rejects invalid stages without clamping concentrations or changing state.
+    pub fn step(&mut self, dt_s: f64, injected_a_m2: f64) -> Result<(), &'static str> {
+        if !dt_s.is_finite()
+            || dt_s <= 0.0
+            || dt_s > 1e-5
+            || !injected_a_m2.is_finite()
+            || !(self.time_s + dt_s).is_finite()
+            || self.time_s + dt_s <= self.time_s
+        {
+            return Err("invalid coupled timestep (must be <=10 us) or injection");
+        }
+        let x = self.x;
+        let add = |k: [f64; 8], scale: f64| std::array::from_fn(|i| x[i] + k[i] * scale);
+        let k1 = self.derivative(x, injected_a_m2)?;
+        let k2 = self.derivative(add(k1, dt_s / 2.0), injected_a_m2)?;
+        let k3 = self.derivative(add(k2, dt_s / 2.0), injected_a_m2)?;
+        let k4 = self.derivative(add(k3, dt_s), injected_a_m2)?;
+        let next = std::array::from_fn(|i| {
+            x[i] + dt_s / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i])
+        });
+        self.measure_at(next)?;
+        let charge = self.injected_charge_c + injected_a_m2 * self.geometry.area_m2 * dt_s;
+        if !charge.is_finite() {
+            return Err("injected charge overflow");
+        }
+        self.x = next;
+        self.time_s += dt_s;
+        self.injected_charge_c = charge;
+        Ok(())
+    }
+}
