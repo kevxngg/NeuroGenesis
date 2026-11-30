@@ -114,8 +114,8 @@ fn calibrated() -> ShuttleEnzymes {
 }
 fn gps() -> ShuttleEnzymes {
     let mut m = calibrated();
-    for i in 0..6 {
-        m.proteins[i].amount_mol = 0.0;
+    for protein in m.proteins.iter_mut().take(6) {
+        protein.amount_mol = 0.0;
     }
     m.proteins[6].amount_mol = 3e-17;
     m.proteins[7].amount_mol = 3e-17;
