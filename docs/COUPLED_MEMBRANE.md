@@ -120,13 +120,17 @@ las intervenciones en este experimento, no calibran una célula biológica.
 
 El acoplamiento neuronal sigue siendo de un compartimento excitable. No se ha integrado a `Circuit` ni se
 añaden morfología, glía, volumen dinámico, osmolaridad, regulación completa del pH, MgATP,
-complejos respiratorios individuales ni transporte mitocondrial de metabolitos explícito.
+complejos respiratorios individuales ni transporte de todos los metabolitos mitocondriales.
 La extensión v0.7.0 produce ATP por rutas agregadas y añade un tampón finito.
 Desde v0.8.0, `new_with_mitochondria` permite un gradiente protón-motriz,
 un segundo capacitor interno, ATP sintasa y fuga, con 16 variables en RK4.
 La transferencia de H+ interna conserva la carga global sin introducir una
 corriente plasmática directa; el efecto neuronal pasa por el suministro de ATP.
 Ecuaciones, compartimentos efectivos y límites en [MITOCHONDRIA.md](MITOCHONDRIA.md).
+Desde v0.9.0, `new_with_transport` añade ANT/PiC reversibles e inventarios
+matriciales separados de ATP/ADP/Pi, agua y H+. Sus 18 variables conectan síntesis
+matricial con exportación al citosol y consumo por la bomba. Ver
+[MITOCHONDRIAL_TRANSPORT.md](MITOCHONDRIAL_TRANSPORT.md).
 Los protones se contabilizan, pero todavía
 no modulan directamente canales o bomba. Los otros modelos y ejemplos siguen disponibles.
 
