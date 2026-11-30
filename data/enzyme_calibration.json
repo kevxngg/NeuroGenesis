@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "scope": "Partial human-liver assay constraints; not a neuronal calibration or raw-data fit",
+  "mdh1": {
+    "source_doi": "10.1016/0003-9861(83)90073-5",
+    "source_url": "https://eurekamag.com/research/005/593/005593039.pdf",
+    "location": "Crow et al. 1983, Table III averages and Table IV computed rates",
+    "organism": "Homo sapiens", "tissue": "liver cytosol",
+    "temperature_k": 310.15, "ph": 7.4, "phosphate_buffer_mol_m3": 100.0,
+    "binding_constants_micromolar": {
+      "ka": 16.8, "kb": 51.0, "kp": 770.0, "kq": 42.0,
+      "kia": 3.6, "kib": 68.0, "kip": 10700.0, "kiq": 500.0
+    },
+    "binding_uncertainty": "Average column has no combined error; do not invent confidence intervals",
+    "forward_capacity_umol_min_g_wet_liver": 102.0,
+    "reverse_capacity_umol_min_g_wet_liver": 11.2,
+    "protein_amount_mol": null, "intrinsic_kcat_per_s": null,
+    "table_iv_kind": "Published model calculations, NOT independent wet-lab observations",
+    "table_iv_nadh_micromolar": [1.0, 2.0, 3.0, 5.0, 8.0],
+    "table_iv_oaa_micromolar": [5.0, 10.0, 15.0],
+    "table_iv_malate_micromolar": 500.0,
+    "table_iv_nad_micromolar": 500.0,
+    "table_iv_rates_umol_min_g": [
+      [-1.13, -0.40, 0.22, 1.25, 2.39],
+      [-0.35, 0.72, 1.65, 3.21, 5.00],
+      [0.17, 1.48, 2.63, 4.59, 6.89]
+    ]
+  },
+  "gpd1": {
+    "source_urls": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6450551/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11025551/"
+    ],
+    "source_dois": ["10.1021/acs.biochem.8b01103", "10.1021/acs.biochem.3c00702"],
+    "organism": "Homo sapiens", "tissue": "recombinant human liver enzyme",
+    "temperature_k": 298.15, "ph": 7.5, "ionic_strength_mol_m3": 120.0,
+    "forward": {
+      "kcat_per_s": 240.0, "kcat_reported_error_per_s": 10.0,
+      "km_carbonyl_dhap_micromolar": 52.0, "km_reported_error_micromolar": 3.0,
+      "nadh_micromolar": 200.0, "reactive_dhap_fraction": 0.55,
+      "error_kind": "Reported average variability of at least two determinations, not a confidence interval"
+    },
+    "reverse": {
+      "kcat_per_s": 16.9, "kcat_reported_error_per_s": 0.4,
+      "km_g3p_micromolar": 190.0, "km_reported_error_micromolar": 10.0,
+      "nad_micromolar": 2000.0,
+      "nad_scan_at_g3p_micromolar": 800.0,
+      "nad_scan_kcat_per_s": 15.0, "nad_scan_km_micromolar": 210.0
+    },
+    "cofactor_dissociation_micromolar": {"nadh": 6.7, "nad": 190.0},
+    "cofactor_warning": "Dissociation constants are not Michaelis constants; Ka=Kia is a closure assumption",
+    "equilibrium_warning": "Reported free-cofactor equilibrium uses reactive carbonyl DHAP; total DHAP requires the 0.55 conversion"
+  },
+  "coverage": {
+    "MDH1": "Measured affinity constraints and reverse/forward capacity ratio; absolute site turnover remains synthetic",
+    "MDH2": "Inverse MDH1 kinetic-shape proxy for reciprocal equilibrium; no measured MDH2 calibration",
+    "GPD1": "Forward/reverse apparent assay constraints; partial cofactor binding and inhibition closure assumptions",
+    "GOT1": "Synthetic", "GOT2": "Synthetic", "GPD2": "Synthetic",
+    "OGC": "Synthetic", "AGC": "Synthetic"
+  },
+  "network_warning": "HH remains at 279.45 K; no measured temperature correction or neuronal abundance data. Network runs are extrapolation/sensitivity experiments."
+}
