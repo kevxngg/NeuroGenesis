@@ -1,5 +1,9 @@
 # Reciclaje de ATP conectado a la membrana (v0.6.0)
 
+Extensión v0.7.0: [FUEL_METABOLISM.md](FUEL_METABOLISM.md) añade glucólisis y
+respiración efectivas. Pueden operar junto a esta quinasa; las ecuaciones
+siguientes describen el reciclaje aislado de las nuevas fuentes de ATP.
+
 La primera vía de regeneración implementada es la **adenilatoquinasa**:
 
 ```text
@@ -114,8 +118,8 @@ de metabolismo neuronal.
 
 ## Alcance siguiente
 
-Faltan producción de ATP a partir de combustible, glucólisis, cadena
-respiratoria, oxígeno, gradiente mitocondrial, transporte de nucleótidos,
+La producción agregada desde combustible y oxígeno está implementada en v0.7.0.
+Faltan enzimas individuales, complejos respiratorios, gradiente mitocondrial, transporte de nucleótidos,
 complejos con Mg y regulación enzimática. Se mantiene la temperatura del HH
 de referencia a 6,3 °C. Los pasos demasiado grandes para la cinética elegida
 devuelven error sin recortar inventarios; no hay paso temporal adaptativo.
