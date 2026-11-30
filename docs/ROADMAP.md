@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.4.1
+## Estado real después de v0.5.0
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
@@ -30,16 +30,16 @@ Ningún apartado equivale a una reproducción biológica completa.
 | 8 | Ionización y afinidad | Parcial | Primera ionización NIST; faltan afinidades y procesos dinámicos |
 | 9 | Enlaces | Pendiente | Elegir HF/DFT o potenciales calibrados; validar energías y geometrías |
 | 10 | Moléculas | Parcial | Composición y balance; sin formación dinámica de enlaces |
-| 11 | Agua y electrolitos | Parcial | Nernst/GHK y trazador neutro; faltan solvente y flujo iónico dinámico |
+| 11 | Agua y electrolitos | Parcial | Nernst/GHK, trazador y flujos Na/K/Cl acoplados; falta solvente molecular |
 | 12 | Aminoácidos | Pendiente | Estructuras, protonación y reacciones |
 | 13 | Proteínas y enzimas | Pendiente | Cinética, actividad y conformación |
 | 14 | Lípidos | Pendiente | Composición y organización de membranas |
 | 15 | Carbohidratos | Pendiente | Sustratos y rutas |
 | 16 | ADN y ARN | Pendiente | Expresión y regulación |
-| 17 | ATP y metabolismo | Parcial | ATP/ADP/fosfato/agua explícitos; falta regeneración y cinética |
-| 18 | Membranas | Parcial | Capacitancia, conductancias y ciclos Na/K prescritos; sin bicapa molecular |
+| 17 | ATP y metabolismo | Parcial | Consumo acoplado y saturación por recursos; falta regeneración y termodinámica |
+| 18 | Membranas | Parcial | Voltaje, canales, gradientes y bomba acoplados; sin bicapa molecular |
 | 19 | Orgánulos | Pendiente | Compartimentos con funciones concretas |
-| 20 | Células biológicas | Pendiente | Homeostasis y metabolismo acoplados |
+| 20 | Células biológicas | Parcial | Compartimentos iónicos fijos y ATP; faltan homeostasis completa y volumen dinámico |
 | 21 | Neuronas y glía | Parcial | Membrana HH; faltan morfología, tipos y glía |
 | 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K; faltan Ca y canales estocásticos |
 | 23 | Impulsos eléctricos | Inicial | Disparo, hiperpolarización y bloqueo de Na |
@@ -67,8 +67,9 @@ Ningún apartado equivale a una reproducción biológica completa.
    reacciones reversibles y transporte con conservación.
 2. Ampliar la bomba Na/K y su presupuesto de ATP con termodinámica, cinética,
    regeneración de ATP y condiciones de compartimentos.
-3. Concentraciones y membrana acopladas, con conservación, positividad y pruebas
-   de escalas temporales. Mantener HH fijo como control.
+3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
+   y conectar sus células al motor de circuitos. La conservación, positividad
+   y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
 4. Calcio, receptores y liberación; conectar STDP al circuito especificando
    retardos y eventos simultáneos.
 5. Plasticidad corta, homeostasis, glía y compartimentos neuronales.
