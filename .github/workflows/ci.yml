@@ -33,3 +33,6 @@ jobs:
       - run: python reference/calibrate_enzymes.py output/enzyme_assays
       - run: cargo run --example calibrated_shuttles -- output/calibrated_shuttles
       - run: python reference/validate_shuttle_enzymes.py output/calibrated_shuttles --calibration
+      - run: cargo run --example mdh2_assays -- output/mdh2_assays
+      - run: cargo run --example mdh2_diagnosis -- output/mdh2_diagnosis
+      - run: python reference/validate_mdh2.py output/mdh2_assays output/mdh2_diagnosis
