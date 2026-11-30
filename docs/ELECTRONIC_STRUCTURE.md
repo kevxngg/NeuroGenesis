@@ -58,8 +58,10 @@ no es una validacion independiente del nuevo modulo electronico.
 
 ## Pendiente para completar la etapa de estructura electronica
 
-Apantallamiento, energias multielectronicas, correlacion, estabilidad electronica,
-catalogo de isotopos y excepciones de elementos fuera de Z<=20 quedan pendientes.
+Desde v0.4.0, `screening` agrega apantallamiento empirico s/p y `catalog`
+agrega primeras ionizaciones de referencia; ver `MODELS.md`. Energias
+multielectronicas calculadas, correlacion, estabilidad electronica, catalogo
+de isotopos y excepciones de elementos fuera de Z<=20 siguen pendientes.
 No se extrapola el modelo del hidrogeno a atomos multielectronicos. No se generan
 orbitales d/f fundamentales en el dominio actual, aunque sus etiquetas sean
 validas para ocupaciones explicitas. No hay fuerzas nuevas, transiciones,
