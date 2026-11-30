@@ -7,6 +7,7 @@ use crate::{
     metabolism::{
         MolarPools, PumpKinetics, AVOGADRO_PER_MOL, POTASSIUM_PER_CYCLE, SODIUM_PER_CYCLE,
     },
+    regeneration::AdenylateKinase,
 };
 
 pub const FARADAY_C_MOL: f64 = AVOGADRO_PER_MOL * ELEMENTARY_CHARGE_C;
@@ -63,6 +64,10 @@ pub struct Snapshot {
     pub currents: Currents,
     pub pump_a_m2: f64,
     pub cycles_mol: f64,
+    pub amp_mol: f64,
+    /// Signed net extent: positive converts 2 ADP to ATP+AMP.
+    pub adenylate_extent_mol: f64,
+    pub regeneration_mol_s: f64,
     pub sodium_channel_outward_mol: f64,
     pub potassium_channel_outward_mol: f64,
     pub chloride_channel_outward_mol: f64,
@@ -73,8 +78,10 @@ pub struct CoupledNeuron {
     parameters: CoupledParameters,
     geometry: Geometry,
     initial: InitialConditions,
-    // V,m,h,n and integrated Na/K/Cl outward channel fluxes and pump extent.
-    x: [f64; 8],
+    regeneration: AdenylateKinase,
+    initial_amp_mol: f64,
+    // V,m,h,n, Na/K/Cl outward channel fluxes, pump extent, kinase extent.
+    x: [f64; 9],
     time_s: f64,
     injected_charge_c: f64,
 }
@@ -85,6 +92,28 @@ impl CoupledNeuron {
         geometry: Geometry,
         initial: InitialConditions,
     ) -> Result<Self, &'static str> {
+        Self::new_with_regeneration(
+            parameters,
+            geometry,
+            initial,
+            AdenylateKinase::default(),
+            0.0,
+        )
+    }
+
+    /// Add reversible adenylate kinase in the same intracellular compartment.
+    /// The original constructor leaves regeneration disabled for compatibility.
+    pub fn new_with_regeneration(
+        parameters: CoupledParameters,
+        geometry: Geometry,
+        initial: InitialConditions,
+        regeneration: AdenylateKinase,
+        initial_amp_mol: f64,
+    ) -> Result<Self, &'static str> {
+        regeneration.validate()?;
+        if !initial_amp_mol.is_finite() || initial_amp_mol < 0.0 {
+            return Err("initial AMP must be finite and nonnegative");
+        }
         if ![
             geometry.area_m2,
             geometry.inside_volume_m3,
@@ -101,7 +130,9 @@ impl CoupledNeuron {
             parameters,
             geometry,
             initial,
-            x: [initial.voltage_v, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            regeneration,
+            initial_amp_mol,
+            x: [initial.voltage_v, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             time_s: 0.0,
             injected_charge_c: 0.0,
         };
@@ -114,7 +145,7 @@ impl CoupledNeuron {
         Ok(result)
     }
 
-    fn pools_at(&self, x: [f64; 8]) -> Result<(MolarPools, f64, f64), &'static str> {
+    fn pools_at(&self, x: [f64; 9]) -> Result<(MolarPools, f64, f64), &'static str> {
         if x.iter().any(|v| !v.is_finite()) || x[7] < 0.0 {
             return Err("invalid integrated fluxes");
         }
@@ -126,12 +157,16 @@ impl CoupledNeuron {
         p.sodium_outside += na;
         p.potassium_inside -= k;
         p.potassium_outside += k;
-        p.atp -= x[7];
+        p.atp += x[8] - x[7];
         p.water -= x[7];
-        p.adp += x[7];
+        p.adp += x[7] - 2.0 * x[8];
         p.phosphate += x[7];
         p.protons += x[7];
         p.validate()?;
+        let amp = self.initial_amp_mol + x[8];
+        if !amp.is_finite() || amp < 0.0 {
+            return Err("AMP pool outside nonnegative domain");
+        }
         let cl_inside = initial.chloride_inside_mol - x[6];
         let cl_outside = initial.chloride_outside_mol + x[6];
         if !cl_inside.is_finite()
@@ -144,7 +179,7 @@ impl CoupledNeuron {
         Ok((p, cl_inside, cl_outside))
     }
 
-    fn parameters_at(&self, x: [f64; 8]) -> Result<Parameters, &'static str> {
+    fn parameters_at(&self, x: [f64; 9]) -> Result<Parameters, &'static str> {
         let (p, cl_inside, cl_outside) = self.pools_at(x)?;
         let g = self.geometry;
         let reversal = |valence, inside: f64, outside: f64| {
@@ -168,7 +203,7 @@ impl CoupledNeuron {
         Ok(parameters)
     }
 
-    fn measure_at(&self, x: [f64; 8]) -> Result<Snapshot, &'static str> {
+    fn measure_at(&self, x: [f64; 9]) -> Result<Snapshot, &'static str> {
         let parameters = self.parameters_at(x)?;
         let (pools, chloride_inside_mol, chloride_outside_mol) = self.pools_at(x)?;
         let membrane = State::from_array([x[0], x[1], x[2], x[3]]);
@@ -180,6 +215,10 @@ impl CoupledNeuron {
         )?;
         let currents = membrane::ionic_currents(parameters, membrane);
         let pump_a_m2 = FARADAY_C_MOL * flux;
+        let amp_mol = self.initial_amp_mol + x[8];
+        let regeneration_mol_s =
+            self.regeneration
+                .net_rate_mol_s(pools, amp_mol, self.geometry.inside_volume_m3)?;
         if ![
             currents.sodium_a_m2,
             currents.potassium_a_m2,
@@ -203,13 +242,16 @@ impl CoupledNeuron {
             currents,
             pump_a_m2,
             cycles_mol: x[7],
+            amp_mol,
+            adenylate_extent_mol: x[8],
+            regeneration_mol_s,
             sodium_channel_outward_mol: x[4],
             potassium_channel_outward_mol: x[5],
             chloride_channel_outward_mol: x[6],
         })
     }
 
-    fn derivative(&self, x: [f64; 8], injected_a_m2: f64) -> Result<[f64; 8], &'static str> {
+    fn derivative(&self, x: [f64; 9], injected_a_m2: f64) -> Result<[f64; 9], &'static str> {
         let observation = self.measure_at(x)?;
         let p = self.parameters_at(x)?;
         let hh = membrane::membrane_derivative(
@@ -227,6 +269,7 @@ impl CoupledNeuron {
             conversion * observation.currents.potassium_a_m2,
             -conversion * observation.currents.leak_a_m2,
             conversion * observation.pump_a_m2,
+            observation.regeneration_mol_s,
         ];
         if result.iter().all(|v| v.is_finite()) {
             Ok(result)
@@ -266,7 +309,7 @@ impl CoupledNeuron {
             return Err("invalid coupled timestep (must be <=10 us) or injection");
         }
         let x = self.x;
-        let add = |k: [f64; 8], scale: f64| std::array::from_fn(|i| x[i] + k[i] * scale);
+        let add = |k: [f64; 9], scale: f64| std::array::from_fn(|i| x[i] + k[i] * scale);
         let k1 = self.derivative(x, injected_a_m2)?;
         let k2 = self.derivative(add(k1, dt_s / 2.0), injected_a_m2)?;
         let k3 = self.derivative(add(k2, dt_s / 2.0), injected_a_m2)?;
