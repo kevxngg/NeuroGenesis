@@ -31,12 +31,15 @@ def totals(row):
     return [math.fsum(row[k] * formula[i] for k, formula in SPECIES.items()) for i in range(6)]
 
 
-def validate(root, calibration=False):
+def validate(root, calibration=False, diagnosis=False):
     with (root / "experiments.csv").open(encoding="utf-8", newline="") as stream:
         metadata = list(csv.DictReader(stream))
     names = {"mas","mdh2_blocked","ogc_blocked","got2_blocked","glycerol","gpd2_blocked","no_intermediates","fuel_mas","ant_blocked"}
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
+
+    if diagnosis:
+        names={"legacy_proxy","mdh2_reference","mdh2_x10","got2_x10","ogc_x10","all_mas_x10","no_leak","small_capacitance","mdh2_blocked","no_oxygen","ant_blocked"}
 
     require(len(metadata) == len(names) and {e["scenario"] for e in metadata} == names, "missing transport controls")
     traces = {}
@@ -147,6 +150,8 @@ def validate(root, calibration=False):
             max_charge = max(max_charge, abs(plasma))
         require(max_charge < 1e-21 and max_inner < 1e-23, "compartmental capacitor imbalance")
         print(f"{name}: atoms, three proton pools, ATP/ADP/Pi and carrier kinetics passed; charge plasma={max_charge:.3e}, inner={max_inner:.3e} C")
+    if diagnosis:
+        return metadata,traces
     end={k:v[-1] for k,v in traces.items()}
     if calibration:
         require(end["reference_mas"]["NR"]>0 and end["reference_mas"]["synth_ATP"]==0,"reference MAS extrapolation changed its documented energy limitation")
