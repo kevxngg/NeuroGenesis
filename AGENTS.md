@@ -1,4 +1,4 @@
-# NeuroGenesis development contract
+# Ultron development contract
 
 - Objective: investigate a multiscale computational model from atomic physics to
   brain mechanisms and cognitive functions. Preserve the Rust/Python approach.
