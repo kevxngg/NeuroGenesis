@@ -4,12 +4,23 @@
 [![Release](https://img.shields.io/github/v/release/kevxngg/ultron)](https://github.com/kevxngg/ultron/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-El Programa Ultron es una investigación computacional para modelar el sistema
-nervioso desde sus fundamentos físicos. Parte de la física atómica y avanza,
-nivel a nivel, hacia la química, la célula, la neurona y el circuito, con la
-cognición como objetivo a largo plazo. Cada nivel se implementa como un
-mecanismo pequeño, con ecuaciones y parámetros publicados, unidades SI
-explícitas y una validación independiente de sus resultados.
+El Programa Ultron tiene un objetivo: construir un cerebro, y con él una mente,
+partiendo de lo más pequeño. No empieza por redes neuronales abstractas, sino
+por las partículas, los átomos y la química que hacen posible una neurona, y
+desde ahí sube, nivel a nivel, hasta el circuito, la región cerebral, el cerebro
+completo y las funciones mentales que emergen de él.
+
+```
+partículas → átomos → moléculas → metabolismo → células → neuronas
+→ sinapsis → circuitos → regiones → cerebro → percepción, memoria,
+aprendizaje, emoción, razonamiento, lenguaje, identidad y conciencia
+```
+
+La regla del programa es que cada nivel se apoye en el anterior y nada se dé por
+hecho. Cada mecanismo se implementa con ecuaciones y parámetros publicados y
+unidades SI explícitas, y se valida de forma independiente antes de construir
+encima de él. Así, cuando el modelo produzca un comportamiento, se podrá
+rastrear su origen hasta la física que lo sostiene.
 
 El motor de simulación está escrito en Rust. Un conjunto de validadores en Python,
 sin dependencias externas, vuelve a leer los datos que genera Rust y recalcula
@@ -33,9 +44,12 @@ de ensayos humanos y animales donde existen datos, y documentan qué parámetros
 siguen sin medir.
 
 Sinapsis, microcircuitos y plasticidad STDP existen como experimentos aislados.
-El proyecto no simula todavía regiones cerebrales ni funciones cognitivas: de los
-40 apartados de la [hoja de ruta](docs/ROADMAP.md), 26 tienen una implementación
-inicial o parcial. El detalle está en [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+Los siguientes pasos son conectarlos a esta base energética y llegar a regiones
+cerebrales con tareas medibles. La [hoja de ruta](docs/ROADMAP.md) divide el
+camino hasta la mente en 40 apartados, de los que 26 tienen ya una
+implementación inicial o parcial. Las funciones mentales siguen siendo objetivos
+de investigación, no capacidades demostradas. El detalle está en
+[PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## Niveles del modelo
 
@@ -105,8 +119,9 @@ Los modelos son efectivos: describen tasas y balances, no estructuras moleculare
 La simulación clásica de cargas no representa electrones ligados, una fórmula
 molecular no calcula enlaces y las soluciones se tratan como ideales. Varios
 parámetros cinéticos son hipótesis documentadas a falta de medidas, y reproducir
-un ensayo enzimático no equivale a validar fisiología neuronal. Ningún resultado
-del proyecto debe interpretarse como una mente o un cerebro simulados.
+un ensayo enzimático no equivale a validar fisiología neuronal. El cerebro
+y la mente son el destino del programa: hasta que esos niveles se construyan y
+se validen, ningún resultado actual debe presentarse como uno de ellos.
 
 ## Licencia
 
