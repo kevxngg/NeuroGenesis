@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Fecha de revisión: 2026-11-30, v0.15.0.
+Fecha de revisión: 2026-11-30, v0.16.0.
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
@@ -22,6 +22,12 @@ respiración, ATP, transporte mitocondrial, bomba Na/K, gradientes y voltaje aco
 Hay controles de conservación y convergencia y restricciones parciales de ensayos.
 La producción tardía de ATP de MAS después de 200 ms se analiza en
 [GOT2_REVERSE_CALIBRATION.md](GOT2_REVERSE_CALIBRATION.md).
+
+v0.16 añade trenes repetidos, recuperación respecto a reposo emparejado,
+presupuestos adicionales de ATP/Na/K y controles de recursos hasta 2 s. El
+protocolo y sus resultados están en [REPEATED_ACTIVITY.md](REPEATED_ACTIVITY.md).
+No cambia los estados de las 40 filas: medir recuperación parcial no completa
+la homeostasis ni valida fisiología neuronal.
 
 Sinapsis, circuitos pequeños y STDP existen como experimentos limitados separados
 de parte de la cadena metabólica. No hay regiones cerebrales funcionales,
