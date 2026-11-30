@@ -18,6 +18,7 @@ jobs:
       - run: python reference/validate.py
       - run: cargo run --example multiscale -- output/multiscale
       - run: python reference/validate_multiscale.py output/multiscale
+      - run: cargo run --example electronic
       - run: cargo run --example pump
       - run: cargo run --example coupled -- output/coupled
       - run: python reference/validate_coupled.py output/coupled
@@ -46,3 +47,5 @@ jobs:
       - run: cargo run --example got2_reverse_assays -- output/got2_reverse_assays
       - run: cargo run --release --example got2_reverse -- output/got2_reverse
       - run: python reference/validate_got2_reverse.py output/got2_reverse_assays output/got2_reverse
+      - run: cargo run --release --example repeated_activity -- output/repeated_activity
+      - run: python reference/validate_activity.py output/repeated_activity
