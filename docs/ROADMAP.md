@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.5.0
+## Estado real después de v0.6.0
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
@@ -36,7 +36,7 @@ Ningún apartado equivale a una reproducción biológica completa.
 | 14 | Lípidos | Pendiente | Composición y organización de membranas |
 | 15 | Carbohidratos | Pendiente | Sustratos y rutas |
 | 16 | ADN y ARN | Pendiente | Expresión y regulación |
-| 17 | ATP y metabolismo | Parcial | Consumo acoplado y saturación por recursos; falta regeneración y termodinámica |
+| 17 | ATP y metabolismo | Parcial | Consumo y reciclaje ADP/ATP/AMP acoplados; faltan glucólisis, respiración y calibración |
 | 18 | Membranas | Parcial | Voltaje, canales, gradientes y bomba acoplados; sin bicapa molecular |
 | 19 | Orgánulos | Pendiente | Compartimentos con funciones concretas |
 | 20 | Células biológicas | Parcial | Compartimentos iónicos fijos y ATP; faltan homeostasis completa y volumen dinámico |
@@ -66,7 +66,8 @@ Ningún apartado equivale a una reproducción biológica completa.
 1. Energía, cinética y concentraciones: ionizaciones sucesivas, afinidades,
    reacciones reversibles y transporte con conservación.
 2. Ampliar la bomba Na/K y su presupuesto de ATP con termodinámica, cinética,
-   regeneración de ATP y condiciones de compartimentos.
+   producción de ATP desde combustible, más allá del reciclaje finito por
+   adenilatoquinasa, y condiciones de compartimentos.
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
