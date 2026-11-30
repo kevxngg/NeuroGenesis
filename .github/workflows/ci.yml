@@ -12,3 +12,5 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s reference -p 'test_*.py' -v
       - run: python reference/validate.py
+      - run: cargo run --example multiscale -- output/multiscale
+      - run: python reference/validate_multiscale.py output/multiscale
