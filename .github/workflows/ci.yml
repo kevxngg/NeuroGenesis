@@ -19,3 +19,5 @@ jobs:
       - run: python reference/validate_coupled.py output/coupled
       - run: cargo run --example regeneration -- output/regeneration
       - run: python reference/validate_regeneration.py output/regeneration
+      - run: cargo run --example bioenergetics -- output/bioenergetics
+      - run: python reference/validate_bioenergetics.py output/bioenergetics
