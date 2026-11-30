@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.9.0
+## Estado real después de v0.10.0
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
@@ -38,7 +38,7 @@ Ningún apartado equivale a una reproducción biológica completa.
 | 16 | ADN y ARN | Pendiente | Expresión y regulación |
 | 17 | ATP y metabolismo | Parcial | Consumo, reciclaje y producción desde combustible/O2; faltan complejos y calibración |
 | 18 | Membranas | Parcial | Voltaje, canales, gradientes y bomba acoplados; sin bicapa molecular |
-| 19 | Orgánulos | Parcial | ATP/ADP/Pi matriciales, ANT/PiC, tres reservas de H+ y sintasa efectivos; faltan otros transportes y estructura |
+| 19 | Orgánulos | Parcial | ATP/ADP/Pi, ANT/PiC, NAD locales, MAS/GPS y Q efectivos; faltan enzimas/intermediarios y estructura |
 | 20 | Células biológicas | Parcial | Compartimentos iónicos fijos y ATP; faltan homeostasis completa y volumen dinámico |
 | 21 | Neuronas y glía | Parcial | Membrana HH; faltan morfología, tipos y glía |
 | 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K; faltan Ca y canales estocásticos |
@@ -70,7 +70,9 @@ Ningún apartado equivale a una reproducción biológica completa.
    ampliando las rutas efectivas de combustible y las condiciones de compartimentos.
    El gradiente protón-motriz y la ATP sintasa efectivos ya están conectados;
    ATP/ADP/Pi y protones de matriz/citosol ya están separados con ANT/PiC.
-   Faltan pools redox y sus lanzaderas, regulación y calibración cinética.
+   NAD/NADH locales y MAS/GPS efectivos ya conectan el poder reductor citosólico
+   con la respiración. Faltan intermediarios/enzimas finitos, Q compartida por
+   todos los complejos, regulación y calibración cinética.
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
