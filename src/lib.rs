@@ -16,3 +16,4 @@ pub mod plasticity;
 pub mod metabolism;
 pub mod coupled;
 pub mod regeneration;
+pub mod bioenergetics;
