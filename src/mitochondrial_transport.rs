@@ -110,18 +110,29 @@ impl MitochondrialTransport {
     }
     /// TCA, NAD oxidation, FAD oxidation, synthesis, leak, ANT, PiC extents (mol).
     pub fn matrix_at(self, e: [f64; 7]) -> Result<(MatrixPools, f64), &'static str> {
+        self.matrix_at_redox(e, 0.0, 0.0)
+    }
+    pub(crate) fn matrix_at_redox(
+        self,
+        e: [f64; 7],
+        mas: f64,
+        qox: f64,
+    ) -> Result<(MatrixPools, f64), &'static str> {
         self.validate()?;
+        if !mas.is_finite() || !qox.is_finite() || qox < 0.0 {
+            return Err("invalid shuttle matrix extents");
+        }
         if e.iter().any(|v| !v.is_finite()) || e[..4].iter().any(|v| *v < 0.0) {
             return Err("invalid mitochondrial reaction extents");
         }
         let [t, n, f, s, l, a, p] = e;
-        let z = self.mitochondria.transfer(n, f, s, l) - 2.0 * p;
+        let z = self.mitochondria.transfer(n, f, s, l) - 2.0 * p - mas + 6.0 * qox;
         let mut m = self.initial;
         m.atp += t + s - a;
         m.adp += a - t - s;
         m.phosphate += p - t - s;
-        m.water += -2.0 * t + n + f + s;
-        let raw_h = m.protons + 2.0 * t - n - s - z;
+        m.water += -2.0 * t + n + f + s + qox;
+        let raw_h = m.protons + 2.0 * t - n - s + mas - z;
         let (free, bound) =
             self.matrix_buffer
                 .equilibrate(raw_h, self.initial.protons, self.matrix_volume_m3)?;
