@@ -196,3 +196,14 @@ Fuentes primarias consultadas el 2026-11-30:
 
 Las fuentes respaldan los mecanismos y su interpretación; esta entrega no
 reproduce las cinéticas ajustadas ni los experimentos completos de esos trabajos.
+
+
+## Lanzaderas explícitas opcionales desde v0.10.0
+
+Este modo de v0.9.0 conserva su pool NAD compartido como control. La extensión
+[REDOX_SHUTTLES.md](REDOX_SHUTTLES.md) separa NAD/NADH citosólicos y matriciales,
+con MAS reversible y GPS hacia Q/QH2 finita. Usa los transportadores ANT/PiC
+anteriores; añade el coste protónico/electrogénico de MAS y otra entrada de
+oxidación de QH2. Los intermediarios de las lanzaderas y otros combustibles
+siguen representados de forma agregada; no se ha resuelto VDAC ni toda la
+bioquímica mitocondrial.
