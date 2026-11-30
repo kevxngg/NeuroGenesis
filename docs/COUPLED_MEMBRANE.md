@@ -118,10 +118,15 @@ las intervenciones en este experimento, no calibran una célula biológica.
 
 ## Alcance e investigación pendiente
 
-El acoplamiento es de una sola membrana. No se ha integrado a `Circuit` ni se
+El acoplamiento neuronal sigue siendo de un compartimento excitable. No se ha integrado a `Circuit` ni se
 añaden morfología, glía, volumen dinámico, osmolaridad, regulación completa del pH, MgATP,
-complejos respiratorios individuales ni gradiente protón-motriz mitocondrial.
-La extensión v0.7.0 sí produce ATP por rutas agregadas y añade un tampón finito.
+complejos respiratorios individuales ni transporte mitocondrial de metabolitos explícito.
+La extensión v0.7.0 produce ATP por rutas agregadas y añade un tampón finito.
+Desde v0.8.0, `new_with_mitochondria` permite un gradiente protón-motriz,
+un segundo capacitor interno, ATP sintasa y fuga, con 16 variables en RK4.
+La transferencia de H+ interna conserva la carga global sin introducir una
+corriente plasmática directa; el efecto neuronal pasa por el suministro de ATP.
+Ecuaciones, compartimentos efectivos y límites en [MITOCHONDRIA.md](MITOCHONDRIA.md).
 Los protones se contabilizan, pero todavía
 no modulan directamente canales o bomba. Los otros modelos y ejemplos siguen disponibles.
 
