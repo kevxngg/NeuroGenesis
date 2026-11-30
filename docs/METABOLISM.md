@@ -10,6 +10,10 @@ con corrientes y potenciales dinámicos en un integrador conjunto. Véase
 [COUPLED_MEMBRANE.md](COUPLED_MEMBRANE.md); los límites que siguen describen
 la interfaz discreta original, que se mantiene como control.
 
+Desde v0.6.0, la extensión continua puede reciclar ATP por adenilatoquinasa
+y contabilizar AMP con el mismo integrador. La vía se describe en
+[ATP_REGENERATION.md](ATP_REGENERATION.md); todavía no hay respiración mitocondrial.
+
 ## Reacción y conservación
 
 Por ciclo se trasladan tres Na+ del interior al exterior, dos K+ en sentido
