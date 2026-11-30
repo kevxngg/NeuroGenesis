@@ -27,7 +27,7 @@ impl Default for Parameters {
 }
 
 impl Parameters {
-    fn validate(self) -> Result<(), &'static str> {
+    pub(crate) fn validate(self) -> Result<(), &'static str> {
         if !self.capacitance_f_m2.is_finite()
             || self.capacitance_f_m2 <= 0.0
             || ![self.sodium_s_m2, self.potassium_s_m2, self.leak_s_m2]
@@ -59,7 +59,7 @@ impl State {
     fn array(self) -> [f64; 4] {
         [self.voltage_v, self.m, self.h, self.n]
     }
-    fn from_array(x: [f64; 4]) -> Self {
+    pub(crate) fn from_array(x: [f64; 4]) -> Self {
         Self {
             voltage_v: x[0],
             m: x[1],
@@ -67,7 +67,7 @@ impl State {
             n: x[3],
         }
     }
-    fn validate(self) -> Result<(), &'static str> {
+    pub(crate) fn validate(self) -> Result<(), &'static str> {
         if !self.voltage_v.is_finite()
             || self.voltage_v.abs() > 0.2
             || ![self.m, self.h, self.n]
@@ -117,6 +117,37 @@ fn rates(voltage_v: f64) -> [(f64, f64); 3] {
     .map(|(a, b)| (a * 1000.0, b * 1000.0))
 }
 
+pub(crate) fn ionic_currents(p: Parameters, s: State) -> Currents {
+    Currents {
+        sodium_a_m2: p.sodium_s_m2 * s.m.powi(3) * s.h * (s.voltage_v - p.sodium_reversal_v),
+        potassium_a_m2: p.potassium_s_m2 * s.n.powi(4) * (s.voltage_v - p.potassium_reversal_v),
+        leak_a_m2: p.leak_s_m2 * (s.voltage_v - p.leak_reversal_v),
+    }
+}
+
+/// Shared HH equations for fixed-gradient and fully coupled experiments.
+pub(crate) fn membrane_derivative(
+    p: Parameters,
+    s: State,
+    injected: f64,
+) -> Result<[f64; 4], &'static str> {
+    s.validate()?;
+    let current = ionic_currents(p, s);
+    let gates = rates(s.voltage_v);
+    let result = [
+        (injected - current.sodium_a_m2 - current.potassium_a_m2 - current.leak_a_m2)
+            / p.capacitance_f_m2,
+        gates[0].0 * (1.0 - s.m) - gates[0].1 * s.m,
+        gates[1].0 * (1.0 - s.h) - gates[1].1 * s.h,
+        gates[2].0 * (1.0 - s.n) - gates[2].1 * s.n,
+    ];
+    if result.iter().all(|x| x.is_finite()) {
+        Ok(result)
+    } else {
+        Err("nonfinite derivative")
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct HodgkinHuxley {
     parameters: Parameters,
@@ -157,32 +188,10 @@ impl HodgkinHuxley {
     }
 
     fn currents_at(&self, s: State) -> Currents {
-        let p = self.parameters;
-        Currents {
-            sodium_a_m2: p.sodium_s_m2 * s.m.powi(3) * s.h * (s.voltage_v - p.sodium_reversal_v),
-            potassium_a_m2: p.potassium_s_m2 * s.n.powi(4) * (s.voltage_v - p.potassium_reversal_v),
-            leak_a_m2: p.leak_s_m2 * (s.voltage_v - p.leak_reversal_v),
-        }
+        ionic_currents(self.parameters, s)
     }
     fn derivative(&self, x: [f64; 4], injected_a_m2: f64) -> Result<[f64; 4], &'static str> {
-        let s = State::from_array(x);
-        s.validate()?;
-        let currents = self.currents_at(s);
-        let voltage_rate =
-            (injected_a_m2 - currents.sodium_a_m2 - currents.potassium_a_m2 - currents.leak_a_m2)
-                / self.parameters.capacitance_f_m2;
-        let gates = rates(s.voltage_v);
-        let result = [
-            voltage_rate,
-            gates[0].0 * (1.0 - s.m) - gates[0].1 * s.m,
-            gates[1].0 * (1.0 - s.h) - gates[1].1 * s.h,
-            gates[2].0 * (1.0 - s.n) - gates[2].1 * s.n,
-        ];
-        if result.iter().all(|x| x.is_finite()) {
-            Ok(result)
-        } else {
-            Err("nonfinite derivative")
-        }
+        membrane_derivative(self.parameters, State::from_array(x), injected_a_m2)
     }
     /// RK4 with constant injected current over the step. Positive injection
     /// depolarizes; positive ionic current is outward. No voltage reset is used.
