@@ -186,3 +186,13 @@ Fuentes consultadas el 2026-11-30:
 
 Las estequiometrías reducidas y leyes implementadas son aproximaciones propias
 inspiradas en estos mecanismos; no reproducen íntegramente los experimentos.
+
+
+## Reacciones separadas opcionales desde v0.11.0
+
+El modo agregado descrito aquí se conserva como control. La extensión
+[SHUTTLE_ENZYMES.md](SHUTTLE_ENZYMES.md) añade OAA/malato/Asp/Glu/AKG
+compartimentales, DHAP/G3P y reacciones MDH1/2, GOT1/2, GPD1/2, OGC y AGC
+con cantidades activas y turnovers configurables. Durante transitorios las
+extensiones de cada paso son distintas; sólo al completar ciclos se recupera
+la estequiometría agregada. Faltan estructura de proteínas y regulación/calibración.
