@@ -6,6 +6,140 @@ use crate::{
     electrochemistry::IonGradient,
 };
 
+pub const SODIUM_PER_CYCLE: u32 = 3;
+pub const POTASSIUM_PER_CYCLE: u32 = 2;
+pub const AVOGADRO_PER_MOL: f64 = 6.022_140_76e23;
+
+/// Continuous mean-field amounts (mol), sharing the discrete pump stoichiometry.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MolarPools {
+    pub sodium_inside: f64,
+    pub sodium_outside: f64,
+    pub potassium_inside: f64,
+    pub potassium_outside: f64,
+    pub atp: f64,
+    pub adp: f64,
+    pub phosphate: f64,
+    pub water: f64,
+    pub protons: f64,
+}
+
+impl MolarPools {
+    pub fn from_counts(p: PumpPools) -> Self {
+        let mol = |count: u64| count as f64 / AVOGADRO_PER_MOL;
+        Self {
+            sodium_inside: mol(p.sodium_inside),
+            sodium_outside: mol(p.sodium_outside),
+            potassium_inside: mol(p.potassium_inside),
+            potassium_outside: mol(p.potassium_outside),
+            atp: mol(p.atp),
+            adp: mol(p.adp),
+            phosphate: mol(p.phosphate),
+            water: mol(p.water),
+            protons: mol(p.protons),
+        }
+    }
+    pub fn validate(self) -> Result<(), &'static str> {
+        if [
+            self.sodium_inside,
+            self.sodium_outside,
+            self.potassium_inside,
+            self.potassium_outside,
+            self.atp,
+            self.adp,
+            self.phosphate,
+            self.water,
+            self.protons,
+        ]
+        .iter()
+        .all(|x| x.is_finite() && *x >= 0.0)
+        {
+            Ok(())
+        } else {
+            Err("invalid molar pool: nonfinite or negative amount")
+        }
+    }
+}
+
+/// Forward-only phenomenological saturation law. Constants are configurable
+/// demonstration parameters, not a calibrated or reversible enzyme mechanism.
+#[derive(Debug, Clone, Copy)]
+pub struct PumpKinetics {
+    pub maximum_mol_m2_s: f64,
+    pub sodium_half_mol_m3: f64,
+    pub potassium_half_mol_m3: f64,
+    pub atp_half_mol_m3: f64,
+    pub water_half_mol_m3: f64,
+}
+
+impl Default for PumpKinetics {
+    fn default() -> Self {
+        Self {
+            maximum_mol_m2_s: 1e-7,
+            sodium_half_mol_m3: 10.0,
+            potassium_half_mol_m3: 2.0,
+            atp_half_mol_m3: 0.5,
+            water_half_mol_m3: 1.0,
+        }
+    }
+}
+
+impl PumpKinetics {
+    pub fn validate(self) -> Result<(), &'static str> {
+        if !self.maximum_mol_m2_s.is_finite()
+            || self.maximum_mol_m2_s < 0.0
+            || ![
+                self.sodium_half_mol_m3,
+                self.potassium_half_mol_m3,
+                self.atp_half_mol_m3,
+                self.water_half_mol_m3,
+            ]
+            .iter()
+            .all(|x| x.is_finite() && *x > 0.0)
+        {
+            return Err("invalid pump kinetics");
+        }
+        Ok(())
+    }
+    pub fn flux_mol_m2_s(
+        self,
+        p: MolarPools,
+        inside_volume_m3: f64,
+        outside_volume_m3: f64,
+    ) -> Result<f64, &'static str> {
+        self.validate()?;
+        p.validate()?;
+        if ![inside_volume_m3, outside_volume_m3]
+            .iter()
+            .all(|v| v.is_finite() && *v > 0.0)
+        {
+            return Err("invalid compartment volumes");
+        }
+        let concentrations = [
+            p.sodium_inside / inside_volume_m3,
+            p.potassium_outside / outside_volume_m3,
+            p.atp / inside_volume_m3,
+            p.water / inside_volume_m3,
+        ];
+        if concentrations.iter().any(|c| !c.is_finite()) {
+            return Err("concentration overflow");
+        }
+        let saturation = |c: f64, half: f64| {
+            if c == 0.0 {
+                0.0
+            } else {
+                1.0 / (1.0 + half / c)
+            }
+        };
+        Ok(self.maximum_mol_m2_s
+            * saturation(concentrations[0], self.sodium_half_mol_m3).powi(SODIUM_PER_CYCLE as i32)
+            * saturation(concentrations[1], self.potassium_half_mol_m3)
+                .powi(POTASSIUM_PER_CYCLE as i32)
+            * saturation(concentrations[2], self.atp_half_mol_m3)
+            * saturation(concentrations[3], self.water_half_mol_m3))
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PumpPools {
     pub sodium_inside: u64,
@@ -29,10 +163,10 @@ impl PumpTransfer {
         self.cycles
     }
     pub fn sodium_outward(self) -> u64 {
-        3 * u64::from(self.cycles)
+        u64::from(SODIUM_PER_CYCLE) * u64::from(self.cycles)
     }
     pub fn potassium_inward(self) -> u64 {
-        2 * u64::from(self.cycles)
+        u64::from(POTASSIUM_PER_CYCLE) * u64::from(self.cycles)
     }
     pub fn outward_charge_c(self) -> f64 {
         f64::from(self.cycles) * ELEMENTARY_CHARGE_C
@@ -92,8 +226,19 @@ impl SodiumPotassiumPump {
         // 3 Na_o + 2 K_i + ADP3- + HPO4-- + H+.
         // Reaction::new independently verifies every nucleus and the total charge.
         let reaction = Reaction::new(
-            vec![term(0, 3), term(3, 2), term(4, 1), term(7, 1)],
-            vec![term(1, 3), term(2, 2), term(5, 1), term(6, 1), term(8, 1)],
+            vec![
+                term(0, SODIUM_PER_CYCLE),
+                term(3, POTASSIUM_PER_CYCLE),
+                term(4, 1),
+                term(7, 1),
+            ],
+            vec![
+                term(1, SODIUM_PER_CYCLE),
+                term(2, POTASSIUM_PER_CYCLE),
+                term(5, 1),
+                term(6, 1),
+                term(8, 1),
+            ],
         )?;
         let counts = [
             pools.sodium_inside,
@@ -141,7 +286,6 @@ impl SodiumPotassiumPump {
         {
             return Err("positive finite compartment volumes required");
         }
-        const AVOGADRO_PER_MOL: f64 = 6.022_140_76e23;
         let p = self.pools();
         let concentration = |count: u64, volume: f64| count as f64 / AVOGADRO_PER_MOL / volume;
         Ok([
