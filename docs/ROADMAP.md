@@ -12,11 +12,20 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.10.0
+## Estado real después de v0.11.0
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
 Ningún apartado equivale a una reproducción biológica completa.
+
+El proyecto está en fase de prototipo científico, principalmente de bioenergética
+y electrofisiología celular. La cadena metabolismo → ATP → bomba → gradientes →
+voltaje ya se ejecuta y verifica. Sinapsis, microcircuitos y STDP existen como
+experimentos limitados, todavía separados de esa cadena metabólica. No hay
+regiones cerebrales funcionales, tareas cognitivas ni funciones de mente demostradas.
+Un porcentaje global sería engañoso: los apartados no tienen igual tamaño y
+muchos objetivos aún requieren definir y contrastar modelos científicos.
+
 
 | # | Apartado | Estado | Evidencia actual / trabajo restante |
 |---:|---|---|---|
@@ -31,14 +40,14 @@ Ningún apartado equivale a una reproducción biológica completa.
 | 9 | Enlaces | Pendiente | Elegir HF/DFT o potenciales calibrados; validar energías y geometrías |
 | 10 | Moléculas | Parcial | Composición y balance; sin formación dinámica de enlaces |
 | 11 | Agua y electrolitos | Parcial | Nernst/GHK, trazador y flujos Na/K/Cl acoplados; falta solvente molecular |
-| 12 | Aminoácidos | Pendiente | Estructuras, protonación y reacciones |
-| 13 | Proteínas y enzimas | Pendiente | Cinética, actividad y conformación |
+| 12 | Aminoácidos | Parcial | Asp/Glu en transaminación finita; faltan otros aminoácidos, estructura y regulación |
+| 13 | Proteínas y enzimas | Parcial | Actividad MDH/GOT/GPD y transportadores E·kcat; faltan estructura, unión, expresión y regulación |
 | 14 | Lípidos | Pendiente | Composición y organización de membranas |
 | 15 | Carbohidratos | Parcial | Glucosa y glucólisis agregada; faltan enzimas y otras rutas |
 | 16 | ADN y ARN | Pendiente | Expresión y regulación |
 | 17 | ATP y metabolismo | Parcial | Consumo, reciclaje y producción desde combustible/O2; faltan complejos y calibración |
 | 18 | Membranas | Parcial | Voltaje, canales, gradientes y bomba acoplados; sin bicapa molecular |
-| 19 | Orgánulos | Parcial | ATP/ADP/Pi, ANT/PiC, NAD locales, MAS/GPS y Q efectivos; faltan enzimas/intermediarios y estructura |
+| 19 | Orgánulos | Parcial | ATP/ADP/Pi, NAD, Q, intermediarios MAS/GPS y enzimas cinéticas; faltan estructura, complejos y calibración |
 | 20 | Células biológicas | Parcial | Compartimentos iónicos fijos y ATP; faltan homeostasis completa y volumen dinámico |
 | 21 | Neuronas y glía | Parcial | Membrana HH; faltan morfología, tipos y glía |
 | 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K; faltan Ca y canales estocásticos |
@@ -71,8 +80,9 @@ Ningún apartado equivale a una reproducción biológica completa.
    El gradiente protón-motriz y la ATP sintasa efectivos ya están conectados;
    ATP/ADP/Pi y protones de matriz/citosol ya están separados con ANT/PiC.
    NAD/NADH locales y MAS/GPS efectivos ya conectan el poder reductor citosólico
-   con la respiración. Faltan intermediarios/enzimas finitos, Q compartida por
-   todos los complejos, regulación y calibración cinética.
+   con la respiración. Ocho pasos enzimáticos/de transporte e intermediarios
+   finitos ya se integran opcionalmente. Faltan regulación, estructura de proteínas,
+   Q compartida por todos los complejos y calibración cinética.
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
