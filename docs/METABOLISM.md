@@ -12,7 +12,11 @@ la interfaz discreta original, que se mantiene como control.
 
 Desde v0.6.0, la extensión continua puede reciclar ATP por adenilatoquinasa
 y contabilizar AMP con el mismo integrador. La vía se describe en
-[ATP_REGENERATION.md](ATP_REGENERATION.md); todavía no hay respiración mitocondrial.
+[ATP_REGENERATION.md](ATP_REGENERATION.md); en esa versión todavía no había respiración mitocondrial.
+
+Desde v0.7.0 se añade producción de ATP por glucólisis y respiración efectivas,
+con NAD/FAD, oxígeno y combustible explícitos; véase
+[FUEL_METABOLISM.md](FUEL_METABOLISM.md). No incluye los complejos mitocondriales individuales.
 
 ## Reacción y conservación
 
