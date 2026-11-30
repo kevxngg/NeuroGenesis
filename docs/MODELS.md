@@ -1,4 +1,4 @@
-# Modelos e interfaces: referencias y extensión v0.8.0
+# Modelos e interfaces: referencias y extensión v0.9.0
 
 Los modelos de referencia siguientes se conservan. La nueva extensión
 `coupled` integra conjuntamente membrana, flujos iónicos y consumo de ATP;
@@ -150,3 +150,21 @@ Metabolitos y ATP comparten un pool de matriz/citosol por intercambio ideal.
 Ver ecuaciones, fuente primaria, parámetros, balances y límites en
 [MITOCHONDRIA.md](MITOCHONDRIA.md). El validador Python verifica los dos capacitores,
 ambos tampones y conservación de materia en siete experimentos reproducibles.
+
+
+## Transporte mitocondrial de nucleótidos y fosfato
+
+Desde v0.9.0 `mitochondrial_transport` y `new_with_transport` separan ATP/ADP/Pi,
+agua y H+ de matriz y citosol. ANT intercambia ATP4-/ADP3- de forma reversible,
+con una carga neta por ciclo. PiC importa fosfato con protones de forma
+eléctricamente neutra, usando la convención contable HPO4(2-).
+La ATP sintasa usa ADP/Pi matriciales, la bomba ATP citosólico y la adenilatoquinasa
+permanece citosólica. El integrador conjunto pasa a 18 variables; los modos
+anteriores conservan sus parámetros y controles.
+
+Hay tres reservas finitas de protones y dos capacitores; protones transportados
+y carga transferida se contabilizan por separado. Los siete experimentos nuevos
+incluyen bloqueo de ANT/PiC y transporte inverso. Las afinidades de transporte
+no reemplazan la termodinámica global ni la calibración experimental pendiente.
+Ver ecuaciones, procedencia y límites en
+[MITOCHONDRIAL_TRANSPORT.md](MITOCHONDRIAL_TRANSPORT.md).
