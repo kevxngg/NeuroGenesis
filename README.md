@@ -1,4 +1,4 @@
-# NeuroGenesis v0.12.0
+# NeuroGenesis v0.13.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -44,6 +44,9 @@ cargo run --example enzyme_assays -- output/enzyme_assays
 python reference/calibrate_enzymes.py output/enzyme_assays
 cargo run --example calibrated_shuttles -- output/calibrated_shuttles
 python reference/validate_shuttle_enzymes.py output/calibrated_shuttles --calibration
+cargo run --example mdh2_assays -- output/mdh2_assays
+cargo run --example mdh2_diagnosis -- output/mdh2_diagnosis
+python reference/validate_mdh2.py output/mdh2_assays output/mdh2_diagnosis
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -131,3 +134,12 @@ un proxy y las demás etapas siguen sintéticas. El perfil se acopla a respiraci
 ATP, bomba y membrana. El control MAS no sostiene síntesis de ATP en 200 ms:
 es una limitación documentada, no una calibración neuronal validada.
 Ver [ecuaciones, fuentes y resultados](docs/ENZYME_CALIBRATION.md).
+
+## MDH2 y diagnóstico de MAS v0.13.0
+
+MDH2 tiene un perfil opcional de corazón porcino con cinética reversible y pH.
+Once controles explican la falta de ATP como PMF insuficiente bajo las condiciones
+de arranque del modelo; aumentar solo MDH2 no basta. Sensibilidades de capacidad
+conjunta y capacitancia prueban la conexión hasta bomba y voltaje, sin convertir
+esas intervenciones en calibración neuronal.
+Ver [fuentes, ecuaciones y diagnóstico](docs/MDH2_CALIBRATION.md).
