@@ -60,7 +60,7 @@ cargo check --all-targets: correcto en Windows.
 72 pruebas Rust del codigo acoplado aprobadas en CI Linux: 56 biblioteca,
 8 integracion electronica y 8 nuevas pruebas de acoplamiento.
 Primera verificacion del codigo en rama de validacion:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46420576508
+https://github.com/kevxngg/ultron/actions/runs/46420576508
 La politica Windows Application Control impidio ejecutar todos los harnesses
 locales; no se alteraron las protecciones. El ejemplo coupled si se ejecuto
 localmente y genero sus cinco experimentos completos.
@@ -85,7 +85,7 @@ cargo check --all-targets: correcto en Windows.
 81 pruebas Rust con casos reales aprobadas localmente: 56 biblioteca,
 8 integracion electronica, 8 acoplamiento y 9 nuevas de regeneracion.
 La verificacion completa del codigo tambien paso en CI de la rama:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46423134950
+https://github.com/kevxngg/ultron/actions/runs/46423134950
 Tras cambiar la version de paquete, Windows bloqueo un harness vacio del
 ejemplo multiscale; las 81 pruebas con casos pasaron. No se altero la proteccion.
 python -m unittest discover -s reference -p 'test_*.py' -v: 11 aprobadas.
@@ -109,7 +109,7 @@ cargo check --all-targets: correcto en Windows.
 91 pruebas Rust con casos reales aprobadas localmente: 56 biblioteca,
 8 electronica, 8 acoplamiento, 9 reciclaje y 10 nuevas de bioenergetica.
 El codigo tambien paso la verificacion completa de CI en la rama:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46426296266
+https://github.com/kevxngg/ultron/actions/runs/46426296266
 Windows bloqueo el harness vacio del ejemplo electronic en la ultima ejecucion
 completa local; las 91 pruebas con casos pasaron. No se altero la proteccion.
 python -m unittest discover -s reference -p 'test_*.py' -v: 11 aprobadas.
@@ -162,7 +162,7 @@ Energias/cineticas sinteticas; carga ATP constante, H+/ATP efectivo=4,
 metabolitos de matriz/citosol compartidos; faltan ANT/PiC y termodinamica global.
 Suite completa Linux en GitHub Actions aprobada: 102 Rust, 11 Python,
 todos los ejemplos y validadores, incluidos los siete controles nuevos:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46428915822
+https://github.com/kevxngg/ultron/actions/runs/46428915822
 
 v0.9.0 - 2026-11-30: transporte mitocondrial ATP/ADP y fosfato
 cargo check --all-targets: aprobado en Windows.
@@ -199,7 +199,7 @@ No hay ajuste experimental, VDAC dinamico, MgATP, pools redox separados ni
 termodinamica global completa. Parametros y trayectorias se reproducen en output/.
 Suite completa Linux aprobada en GitHub Actions: 113 Rust, 11 Python,
 todos los ejemplos y validadores, incluidos los siete controles de transporte:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46430842048
+https://github.com/kevxngg/ultron/actions/runs/46430842048
 
 v0.10.0 - 2026-11-30: NAD local, MAS y lanzadera glicerol-fosfato
 cargo check --all-targets: aprobado en Windows.
@@ -237,7 +237,7 @@ Son ciclos agregados sin intermediarios/enzimas individuales, regulacion,
 Q compartida por todos los complejos ni termodinamica global/calibracion completas.
 Suite completa Linux aprobada: 125 pruebas Rust, 11 Python y todos los
 ejemplos/validadores, incluidos los ocho controles nuevos de lanzaderas:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46433027920
+https://github.com/kevxngg/ultron/actions/runs/46433027920
 
 v0.11.0 - 2026-11-30: intermediarios y enzimas de lanzaderas separados
 cargo check --all-targets: aprobado en Windows.
@@ -275,7 +275,7 @@ La hoja de ruta distingue este prototipo bioenergetico/electrofisiologico
 de circuitos integrados y funciones cognitivas/mentales todavia pendientes.
 Suite completa Linux aprobada: 138 pruebas Rust, 11 Python, todos los ejemplos
 y validadores, incluidos los nueve controles nuevos de enzimas/intermediarios:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46436045740
+https://github.com/kevxngg/ultron/actions/runs/46436045740
 
 
 v0.12.0 - 2026-11-30: calibracion parcial de enzimas de lanzaderas
@@ -309,7 +309,7 @@ HH a 6.3 C y ensayos 25/37 C: extrapolacion sin correccion termica medida.
 No se afirma calibracion neuronal ni fisiologia completa.
 Suite completa Linux aprobada: 151 pruebas Rust, 11 Python, todos los ejemplos
 y validadores, incluidos ensayos y nueve controles de calibracion parcial:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46441726189
+https://github.com/kevxngg/ultron/actions/runs/46441726189
 
 
 v0.13.0 - 2026-11-30: MDH2 especifica y diagnostico de MAS
@@ -346,7 +346,7 @@ Ver MDH2_CALIBRATION.md y data/mdh2_calibration.json para limites, unidades,
 polinomios, ecuaciones y la falta de armonizacion termodinamica/termica global.
 Suite completa Linux aprobada: 163 pruebas Rust, 11 Python, todos los ejemplos
 y validadores, incluidos 36 controles cineticos MDH2 y once experimentos MAS:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46444867497
+https://github.com/kevxngg/ultron/actions/runs/46444867497
 
 
 v0.14.0 - 2026-11-30: GOT1/GOT2 y flujo de MAS
@@ -387,4 +387,4 @@ neuronales calibrados ni cambios predeterminados para forzar ATP.
 Fuentes, ecuaciones, condiciones y limites en GOT_CALIBRATION.md y datos JSON.
 Suite completa Linux aprobada: 176 pruebas Rust, 11 Python, todos los ejemplos
 y validadores, incluidas 60 predicciones GOT y doce controles de flujo MAS:
-https://github.com/kevxngg/NeuroGenesis/actions/runs/46463312237
+https://github.com/kevxngg/ultron/actions/runs/46463312237
