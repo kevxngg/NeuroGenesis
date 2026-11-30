@@ -89,8 +89,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut blocked = reference;
     blocked.proteins[2].amount_mol = 0.0;
     let mut gps = mas;
-    for i in 0..6 {
-        gps.proteins[i].amount_mol = 0.0;
+    for protein in gps.proteins.iter_mut().take(6) {
+        protein.amount_mol = 0.0;
     }
     gps.proteins[6].amount_mol = 3e-17;
     gps.proteins[7].amount_mol = 3e-17;
