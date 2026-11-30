@@ -39,3 +39,6 @@ jobs:
       - run: cargo run --example got_assays -- output/got_assays
       - run: cargo run --release --example got_diagnosis -- output/got_diagnosis
       - run: python reference/validate_got.py output/got_assays output/got_diagnosis
+      - run: cargo run --example got2_reverse_assays -- output/got2_reverse_assays
+      - run: cargo run --release --example got2_reverse -- output/got2_reverse
+      - run: python reference/validate_got2_reverse.py output/got2_reverse_assays output/got2_reverse
