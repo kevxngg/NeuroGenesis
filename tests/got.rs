@@ -288,8 +288,10 @@ fn oxygen_is_required_for_respiratory_atp_in_the_joint_got_profile() {
     assert_eq!(c.snapshot().mitochondria.unwrap().atp_mol, 0.0);
 }
 fn no_ant() -> CoupledNeuron {
-    let mut tr = MitochondrialTransport::default();
-    tr.ant_max_mol_s = 0.0;
+    let tr = MitochondrialTransport {
+        ant_max_mol_s: 0.0,
+        ..Default::default()
+    };
     CoupledNeuron::new_with_enzymes(
         demand(),
         geometry(),
