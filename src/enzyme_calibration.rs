@@ -1,5 +1,6 @@
 //! Partial assay profiles, not calibrated neuronal physiology.
-//! Optional MDH2 uses porcine heart parameters; MDH1/GPD1 use human liver.
+//! Optional MDH2 uses porcine heart; GOT1/2 use human recombinant assays.
+//! MDH1/GPD1 use human liver.
 //! MDH1 affinities/direction ratio: Crow 1983. GPD1: Mydy 2019/Cristobal 2024.
 use crate::shuttle_enzymes::ShuttleEnzymes;
 
@@ -106,6 +107,8 @@ pub struct EnzymeCalibration {
     /// None retains the v0.12 inverse-MDH1 control. Some uses porcine-heart MDH.
     pub mdh2: Option<crate::mdh2::Mdh2>,
     pub gpd1: OrderedBiBi,
+    pub got1: Option<crate::got::Got>,
+    pub got2: Option<crate::got::Got>,
     pub gpd1_forward_turnover_per_s: f64,
     pub dhap_reactive_fraction: f64,
 }
@@ -148,6 +151,8 @@ impl EnzymeCalibration {
         Self {
             mdh1,
             mdh2: None,
+            got1: None,
+            got2: None,
             gpd1,
             gpd1_forward_turnover_per_s: forward,
             dhap_reactive_fraction: 0.55,
@@ -158,8 +163,20 @@ impl EnzymeCalibration {
         self.mdh2 = Some(crate::mdh2::Mdh2::default());
         self
     }
+    /// Human assay constraints with explicitly unmeasured reverse/co-substrate closure.
+    pub fn with_human_got(mut self) -> Self {
+        self.got1 = Some(crate::got::Got::human_got1());
+        self.got2 = Some(crate::got::Got::human_got2());
+        self
+    }
     pub fn validate(self) -> Result<(), &'static str> {
         self.mdh1.validate()?;
+        if let Some(got) = self.got1 {
+            got.validate()?;
+        }
+        if let Some(got) = self.got2 {
+            got.validate()?;
+        }
         if let Some(mdh2) = self.mdh2 {
             mdh2.validate()?;
         }
@@ -174,12 +191,18 @@ impl EnzymeCalibration {
         }
         Ok(())
     }
-    /// Preserve MDH1 abundance/capacity; assign GPD1 and optional MDH2 reference turnover.
+    /// Preserve abundance; assign assay-derived/conditional reference turnovers.
     pub fn apply(self, mut model: ShuttleEnzymes) -> Result<ShuttleEnzymes, &'static str> {
         self.validate()?;
         model.proteins[6].turnover_per_s = self.gpd1_forward_turnover_per_s;
         if let Some(mdh2) = self.mdh2 {
             model.proteins[2].turnover_per_s = mdh2.reference_turnover()?;
+        }
+        if let Some(got) = self.got1 {
+            model.proteins[5].turnover_per_s = got.forward_per_s;
+        }
+        if let Some(got) = self.got2 {
+            model.proteins[3].turnover_per_s = got.reverse_per_s;
         }
         model.calibration = Some(self);
         model.validate()?;
