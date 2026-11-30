@@ -143,3 +143,11 @@ Faltan afinidades inversas GOT2 medidas, abundancias, disponibilidad de PLP,
 regulación e inhibición, conciliación entre ensayos y temperatura/pH comunes.
 MDH2 sigue siendo porcina a 25 °C y HH de calamar a 6,3 °C. El perfil compuesto
 no sustituye una calibración termodinámica y fisiológica neuronal conjunta.
+
+## Ampliación GOT2 inversa y horizonte temporal v0.15.0
+
+El resultado anterior se refiere al control de 200 ms. Una restricción humana
+de Km inverso a OAA finito y controles hasta 1 s permiten distinguir arranque
+y flujo: el perfil produce ATP después de esa ventana corta, hacia 383 ms.
+Capacidad inversa y afinidad por OAA aún no quedan identificadas. Ver
+[GOT2_REVERSE_CALIBRATION.md](GOT2_REVERSE_CALIBRATION.md).
