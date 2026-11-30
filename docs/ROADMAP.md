@@ -1,4 +1,4 @@
-# NeuroGenesis: de los fundamentos al cerebro y la mente
+# Programa Ultron: de los fundamentos al cerebro y la mente
 
 ## Objetivo y método
 
