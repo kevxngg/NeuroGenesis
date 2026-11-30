@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.11.0
+## Estado real después de v0.15.0
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
@@ -23,8 +23,10 @@ y electrofisiología celular. La cadena metabolismo → ATP → bomba → gradie
 voltaje ya se ejecuta y verifica. Sinapsis, microcircuitos y STDP existen como
 experimentos limitados, todavía separados de esa cadena metabólica. No hay
 regiones cerebrales funcionales, tareas cognitivas ni funciones de mente demostradas.
-Un porcentaje global sería engañoso: los apartados no tienen igual tamaño y
-muchos objetivos aún requieren definir y contrastar modelos científicos.
+26 de los 40 apartados (65 %) tienen alguna implementación inicial o parcial.
+Es una medida de cobertura; el porcentaje global de terminación no está definido.
+Los apartados no tienen igual tamaño y muchos objetivos aún requieren definir y
+contrastar modelos científicos. Ver [porcentajes y criterios](PROJECT_STATUS.md).
 
 
 | # | Apartado | Estado | Evidencia actual / trabajo restante |
@@ -91,7 +93,9 @@ muchos objetivos aún requieren definir y contrastar modelos científicos.
    Ver [calibración parcial](ENZYME_CALIBRATION.md).
    GOT1/GOT2 tienen perfiles humanos parciales: faltan afinidades inversas GOT2,
    PLP y conciliación entre condiciones; el perfil conjunto aún queda bajo el
-   umbral de ATP. Ver [flujo y límites de GOT](GOT_CALIBRATION.md).
+   umbral de ATP a 200 ms. La restricción inversa GOT2 mejora con un Km humano;
+   al extender a 1 s aparece ATP hacia 383 ms. Ver
+   [arranque y GOT2 inversa](GOT2_REVERSE_CALIBRATION.md).
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
