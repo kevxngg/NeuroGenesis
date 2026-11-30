@@ -34,6 +34,11 @@ def calibrated_rate(row, metadata, protein):
     if protein == "MDH1":
         values = [row[k]/vc for k in ("NADH_c", "OAA_c", "Mal_c", "NAD_c")]
         fraction = ordered_fraction(values, row["protons"]/vc, profile_from_metadata(metadata, "MDH1"))
+    elif protein == "MDH2" and metadata.get("mdh2_model",0)==1:
+        from validate_mdh2 import mdh2_turnover, parameters_from_metadata, reference_turnover
+        parameters=parameters_from_metadata(metadata)
+        values=[row[k]/vm for k in ("NAD_m","Mal_m","OAA_m","NADH_m")]
+        fraction=mdh2_turnover(values,row["matrix_H"]/vm,parameters)/reference_turnover(parameters)
     elif protein == "MDH2":
         profile = profile_from_metadata(metadata, "MDH1")
         values = [row[k]/vm for k in ("NADH_m", "OAA_m", "Mal_m", "NAD_m")]
