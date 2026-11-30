@@ -115,11 +115,14 @@ actividades cinéticas efectivas; todavía no se resuelven estructuras de prote�
 
 ## Validación y límites
 
-v0.12.0: 138 pruebas Rust (56 de biblioteca y 82 de integración),
+v0.15.0: 188 pruebas Rust (56 de biblioteca y 132 de integración),
 11 pruebas Python y validadores de los CSV multiescala, acoplados, de reciclaje,
-de combustible, quimiosmosis, transporte, lanzaderas redox y sus reacciones enzimáticas.
-Ver [registro](docs/validation.txt) y
-[GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
+de combustible, quimiosmosis, transporte, lanzaderas redox, reacciones enzimáticas
+y calibraciones MDH2, GOT y GOT2 inversa. El CI exige además `cargo fmt --check`
+y `cargo clippy --all-targets -- -D warnings`.
+Ver [registro](docs/validation.txt),
+[GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions) y las
+notas de cada versión en [Releases](https://github.com/kevxngg/NeuroGenesis/releases).
 
 Una simulación clásica de cargas no representa electrones ligados. Una fórmula
 molecular no calcula enlaces. Los eventos químicos prescritos no predicen
@@ -168,3 +171,9 @@ Ver [calibración y controles](docs/GOT2_REVERSE_CALIBRATION.md).
 La hoja de ruta tiene alguna implementación en **26/40 apartados (65 % de cobertura)**;
 esto no estima el porcentaje de cerebro/mente completado. Ver
 [estado, denominador y límites](docs/PROJECT_STATUS.md).
+
+## Versiones y licencia
+
+Cada versión, desde v0.2.0, tiene su etiqueta y sus notas en
+[Releases](https://github.com/kevxngg/NeuroGenesis/releases).
+Código bajo licencia [MIT](LICENSE).
