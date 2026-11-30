@@ -1,5 +1,5 @@
 //! Reduced chemiosmosis with a finite intermembrane proton pool.
-//! Matrix metabolites share the existing intracellular pool (ideal exchange).
+//! Legacy mode shares matrix/cytosol metabolites; mitochondrial_transport separates them.
 use crate::{
     bioenergetics::ProtonBuffer,
     coupled::{FARADAY_C_MOL, TEMPERATURE_K},
@@ -50,6 +50,7 @@ pub struct MitochondrialSnapshot {
     pub protons_mol: f64,
     pub bound_protons_mol: f64,
     pub transferred_protons_mol: f64,
+    pub transferred_charge_mol: f64,
     pub psi_v: f64,
     pub proton_motive_force_v: f64,
     pub atp_mol: f64,
@@ -92,6 +93,19 @@ impl Mitochondria {
         volume: f64,
         e: [f64; 4],
     ) -> Result<MitochondrialSnapshot, &'static str> {
+        let [n, f, s, l] = e;
+        let z = self.transfer(n, f, s, l);
+        self.measure_transfers(p, volume, e, z, z)
+    }
+    /// Distinguish proton movement from charge when ANT and PiC are explicit.
+    pub(crate) fn measure_transfers(
+        self,
+        p: MolarPools,
+        volume: f64,
+        e: [f64; 4],
+        z: f64,
+        charge: f64,
+    ) -> Result<MitochondrialSnapshot, &'static str> {
         self.validate()?;
         p.validate()?;
         if !volume.is_finite()
@@ -102,8 +116,7 @@ impl Mitochondria {
         {
             return Err("invalid chemiosmotic state");
         }
-        let [n, f, s, l] = e;
-        let z = self.transfer(n, f, s, l);
+        let [_, _, s, l] = e;
         let (h, bound) = self.buffer.equilibrate(
             self.initial_protons_mol + z,
             self.initial_protons_mol,
@@ -112,7 +125,7 @@ impl Mitochondria {
         if h <= 0.0 {
             return Err("intermembrane protons depleted");
         }
-        let psi = self.initial_psi_v + FARADAY_C_MOL * z / self.capacitance_f;
+        let psi = self.initial_psi_v + FARADAY_C_MOL * charge / self.capacitance_f;
         let pmf = psi
             + R * TEMPERATURE_K / FARADAY_C_MOL
                 * ((h / self.intermembrane_volume_m3).ln() - (p.protons / volume).ln());
@@ -139,6 +152,7 @@ impl Mitochondria {
             protons_mol: h,
             bound_protons_mol: bound,
             transferred_protons_mol: z,
+            transferred_charge_mol: charge,
             psi_v: psi,
             proton_motive_force_v: pmf,
             atp_mol: s,
