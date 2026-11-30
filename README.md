@@ -1,54 +1,70 @@
-# NeuroGenesis — Atomic Core v0.3.0
+# NeuroGenesis v0.4.0
 
-**From atoms to cognition.** Motor experimental multiescala; no es una simulacion cerebral ni una reproduccion completa de la fisica.
+**From atoms to cognition — de los átomos a la cognición.**
 
-## Inicio rapido (Windows, Linux, macOS)
+Proyecto experimental para investigar mecanismos cerebrales y, a largo plazo,
+funciones cognitivas. Rust ejecuta los modelos; Python comprueba resultados.
+El alcance completo está en [la hoja de ruta](docs/ROADMAP.md).
 
-Instalar Python 3.10+ y Rust estable (https://rustup.rs/). Abrir terminal en esta carpeta.
+La versión actual contiene modelos atómicos, conservación química,
+electroquímica, membrana excitable, sinapsis, circuitos pequeños y plasticidad.
+Son mecanismos con distintos niveles de abstracción: todavía no forman un
+cerebro completo ni una mente. Los modelos neuronales usan parámetros
+publicados; no emergen aún de la simulación de moléculas.
+
+## Ejecutar
+
+Requisitos: Rust estable y Python 3.10+. Sin dependencias de Cargo ni paquetes
+externos de Python. En Windows, Rust MSVC puede necesitar las herramientas C++
+de Visual Studio. Si `python` no se reconoce, probar `py`.
 
 ```sh
+cargo test --all-targets
 python -m unittest discover -s reference -p 'test_*.py' -v
 python reference/validate.py
-python reference/demo.py
-cargo run
-cargo test
 cargo run --example electronic
+cargo run --example multiscale -- output/multiscale
+python reference/validate_multiscale.py output/multiscale
 ```
 
-Python no requiere paquetes externos. La demo genera `output/repulsion.csv` y `output/hydrogen.csv`. Rust tampoco requiere dependencias externas. En Windows se puede necesitar el toolchain de C++ de Visual Studio para enlazar Rust MSVC. Si `python` no se reconoce, probar `py`.
+El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
+acción, circuitos excitatorio/inhibitorio y plasticidad. `output/` se ignora en
+Git; se reproduce con el comando anterior. El validador Python lee los CSV de
+Rust, recalcula corrientes y comprueba el balance de carga integrado.
 
-## Modulos
+## Implementado
 
-- `constants.rs`: constantes SI CODATA 2022 (masas, carga, epsilon0, hbar).
-- `particle.rs`: propiedades efectivas de proton, neutron y electron.
-- `atom.rs`: composicion, numero atomico, numero masico, carga e isotopos; no garantiza estabilidad.
-- `classical.rs`: cuerpos con posicion/velocidad, fuerza y energia de Coulomb, integrador velocity Verlet, energia y momento. Rechaza encuentros demasiado proximos y velocidades >=1% de c.
-- `hydrogen.rs`: modelo previo 1s con nucleo fijo y referencia de ionizacion.
-- `quantum.rs`: hidrogeno no relativista con masa reducida, niveles de energia y evolucion analitica de superposicion 1s/2s.
-- `electronic.rs`: numeros cuanticos, espin, exclusion de Pauli y ocupaciones con Hund para atomos neutros H-Ca y H+/Na+/K+/Mg2+/Ca2+/Cl-. No calcula energias multielectronicas.
-- `reference/`: implementacion matematica Python ejecutable, pruebas y experimentos CSV.
-- `docs/`: limites, interfaces y ruta de desarrollo.
-- `.github/workflows/ci.yml`: pruebas Rust (incluidas las de estructura electronica) y Python en GitHub Actions.
+| Módulo | Función actual |
+|---|---|
+| `constants`, `particle`, `atom` | Constantes SI, propiedades efectivas, composición, isótopos y carga |
+| `classical` | Coulomb y movimiento clásico con velocity Verlet |
+| `hydrogen`, `quantum` | Hidrógeno analítico 1s y superposición 1s/2s aislada |
+| `electronic` | Números cuánticos, Pauli, Hund y ocupaciones H–Ca/iones seleccionados |
+| `screening` | Apantallamiento de Slater para el dominio s/p soportado |
+| `catalog` | Primera ionización de once elementos: datos NIST redondeados |
+| `chemistry` | Composición y eventos prescritos que conservan isótopos y carga |
+| `electrochemistry` | Nernst, GHK monovalente e intercambio de trazador neutro |
+| `membrane` | Hodgkin–Huxley de un compartimento, referencia de calamar a 6,3 °C |
+| `synapse` | Conductancia exponencial con potencial de reversión |
+| `circuit` | Neuronas HH conectadas con retardo |
+| `plasticity` | STDP por pares con trazas exponenciales y límites de peso |
 
-## Estructura electronica: nueva etapa
+Las fuentes, ecuaciones, unidades e interfaces están en
+[MODELS.md](docs/MODELS.md). El módulo de ocupaciones se detalla en
+[ELECTRONIC_STRUCTURE.md](docs/ELECTRONIC_STRUCTURE.md).
 
-La v0.3.0 incorpora la primera entrega del modulo electronico: configuraciones,
-electrones de capa externa y electrones desapareados. Las configuraciones de
-once elementos prioritarios se contrastan con NIST. Ver
-[modelo, fuentes y limites](docs/ELECTRONIC_STRUCTURE.md).
-El calculo de apantallamiento, energias multielectronicas y estabilidad sigue
-pendiente; la etapa completa de estructura electronica continua en desarrollo.
+## Validación y límites
 
-## Estado de validacion
+v0.4.0: 59 pruebas Rust (51 de biblioteca y 8 de integración electrónica),
+11 pruebas Python anteriores y un nuevo chequeo de CSV Rust.
+Ver [registro](docs/validation.txt) y
+[GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
 
-Validacion local v0.3.0 en Windows (2026-11-30): 11 pruebas Python aprobadas,
-normalizacion radial verificada y 27 pruebas Rust aprobadas (19 previas y 8 de
-estructura electronica), con compilacion correcta. La nueva demostracion
-electronica tambien se ejecuto. Ver `docs/validation.txt` para el registro.
-Las suites verifican los casos incluidos; no certifican equivalencia completa
-entre las implementaciones Rust y Python. El nuevo modulo solo tiene
-implementacion y pruebas Rust.
+Una simulación clásica de cargas no representa electrones ligados. Una fórmula
+molecular no calcula enlaces. Los eventos químicos prescritos no predicen
+espontaneidad ni velocidades. Las soluciones son ideales y los gradientes no
+se agotan en HH. La membrana carece de morfología, glía y metabolismo.
+STDP se prueba aislada y aún no modifica automáticamente el circuito.
 
-## Importante
-
-La dinamica clasica de cargas es un experimento de fuerzas, no un modelo valido de electrones ligados. No simula radiacion, spin dinamico, campos magneticos, interacciones nucleares, captura de electrones, colisiones cuanticas, enlaces, solventes ni atomos multielectronicos. El neutron es neutro en el modelo monopolar, no es una particula sin interacciones en la naturaleza. Las dos representaciones no se acoplan todavia. Los estados atomicos por conteo no garantizan que un atomo o ion sea estable. La superposicion 1s/2s es preparada matematicamente, no producida por absorcion de un foton. El paso temporal y el cutoff son parametros del experimento; requieren pruebas de convergencia.
+Se conservan los experimentos originales: `cargo run` y
+`python reference/demo.py`. Cada archivo nuevo o modificado tiene su propio commit.
