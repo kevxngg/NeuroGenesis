@@ -97,6 +97,7 @@ impl Enzyme {
 #[derive(Debug, Clone, Copy)]
 pub struct ShuttleEnzymes {
     pub redox: RedoxShuttles,
+    pub calibration: Option<crate::enzyme_calibration::EnzymeCalibration>,
     pub initial: Intermediates,
     pub proteins: [Enzyme; 8],
     pub substrate_scale_mol_m3: f64,
@@ -113,6 +114,7 @@ impl Default for ShuttleEnzymes {
         proteins[7].amount_mol = 0.0;
         proteins[7].equilibrium_ratio = 1000.0;
         Self {
+            calibration: None,
             redox: RedoxShuttles {
                 mas_max_mol_s: 0.0,
                 glycerol_max_mol_s: 0.0,
@@ -139,6 +141,9 @@ pub struct EnzymeSnapshot {
 impl ShuttleEnzymes {
     pub fn validate(self) -> Result<(), &'static str> {
         self.redox.validate()?;
+        if let Some(profile) = self.calibration {
+            profile.validate()?;
+        }
         self.initial.validate()?;
         for e in self.proteins {
             e.validate()?;
@@ -240,7 +245,7 @@ impl ShuttleEnzymes {
                 a / (1.0 + a)
             }
         };
-        let rates = std::array::from_fn(|i| {
+        let mut rates = std::array::from_fn(|i| {
             let bias =
                 self.proteins[i].equilibrium_ratio.ln() + if i == 4 { electrical } else { 0.0 };
             let scale = 0.0_f64.max(forward[i]).max(reverse[i]);
@@ -251,6 +256,44 @@ impl ShuttleEnzymes {
                 * (sigmoid(bias) * f - sigmoid(-bias) * b)
                 / ((-scale).exp() + f + b)
         });
+        if let Some(profile) = self.calibration {
+            let capacity = |i: usize| self.proteins[i].amount_mol * self.proteins[i].turnover_per_s;
+            let cc = |v: f64| v / vc;
+            let cm = |v: f64| v / vm;
+            rates[0] = capacity(0)
+                * profile.mdh1.fraction(
+                    [
+                        cc(r.cytosol.nadh),
+                        cc(p.cytosol[OAA]),
+                        cc(p.cytosol[MAL]),
+                        cc(r.cytosol.nad),
+                    ],
+                    cc(c.protons),
+                )?;
+            // Inverse MDH1 shape is an explicit MDH2 proxy; normalize to MDH2's
+            // own (unmeasured) forward capacity while preserving equilibrium.
+            rates[2] = -capacity(2)
+                * profile.mdh1.fraction(
+                    [
+                        cm(r.matrix.nadh),
+                        cm(p.matrix[OAA]),
+                        cm(p.matrix[MAL]),
+                        cm(r.matrix.nad),
+                    ],
+                    cm(m.protons),
+                )?
+                / profile.mdh1.reverse_forward_capacity_ratio;
+            rates[6] = capacity(6)
+                * profile.gpd1.fraction(
+                    [
+                        cc(r.cytosol.nadh),
+                        profile.dhap_reactive_fraction * cc(p.dhap_mol),
+                        cc(p.glycerol3p_mol),
+                        cc(r.cytosol.nad),
+                    ],
+                    cc(c.protons),
+                )?;
+        }
         if rates.iter().any(|v| !v.is_finite()) {
             return Err("enzyme rate overflow");
         }
