@@ -29,7 +29,7 @@ por la misma lógica que lo produjo.
 
 ## Estado actual
 
-La versión 0.15.0 integra una neurona en la que el metabolismo y la
+La versión 0.16.0 integra una neurona en la que el metabolismo y la
 electrofisiología están acoplados de extremo a extremo:
 
 ```
@@ -75,14 +75,14 @@ cargo test --all-targets
 python -m unittest discover -s reference -p "test_*.py"
 ```
 
-Cada experimento genera CSV con un ejemplo de Rust y se comprueba con su validador:
+Los experimentos de dinámica generan CSV con un ejemplo de Rust y se comprueban con su validador:
 
 ```sh
 cargo run --example coupled -- output/coupled
 python reference/validate_coupled.py output/coupled
 ```
 
-Hay 18 experimentos en `examples/` con sus validadores en `reference/`. La
+Hay 19 ejemplos ejecutables en `examples/` y validadores en `reference/`. La
 secuencia completa de reproducción es la que ejecuta el
 [workflow de CI](.github/workflows/ci.yml) en cada cambio.
 
@@ -99,12 +99,14 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-Cada versión pasa 188 pruebas de Rust, 11 de Python y la ejecución de todos los
+La versión actual pasa 196 pruebas de Rust, 21 de Python y la ejecución de todos los
 experimentos con sus validadores independientes. El CI también exige `rustfmt` y
 `clippy` sin avisos. Los resultados de cada versión se registran en
 [validation.txt](docs/validation.txt).
 
 ## Documentación
+
+- [REPEATED_ACTIVITY.md](docs/REPEATED_ACTIVITY.md): ATP y recuperación iónica tras cinco pulsos, controles de reposo emparejados y límites de homeostasis
 
 - [MODELS.md](docs/MODELS.md): ecuaciones, unidades, fuentes e interfaces
 - [ROADMAP.md](docs/ROADMAP.md): los 40 apartados del proyecto y su estado
