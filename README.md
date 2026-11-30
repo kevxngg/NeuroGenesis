@@ -1,4 +1,4 @@
-# NeuroGenesis v0.4.0
+# NeuroGenesis v0.4.1
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -25,6 +25,7 @@ python reference/validate.py
 cargo run --example electronic
 cargo run --example multiscale -- output/multiscale
 python reference/validate_multiscale.py output/multiscale
+cargo run --example pump
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -48,14 +49,17 @@ Rust, recalcula corrientes y comprueba el balance de carga integrado.
 | `synapse` | Conductancia exponencial con potencial de reversión |
 | `circuit` | Neuronas HH conectadas con retardo |
 | `plasticity` | STDP por pares con trazas exponenciales y límites de peso |
+| `metabolism` | Ciclos Na/K con inventario explícito de ATP, productos y transferencia de carga |
 
 Las fuentes, ecuaciones, unidades e interfaces están en
 [MODELS.md](docs/MODELS.md). El módulo de ocupaciones se detalla en
 [ELECTRONIC_STRUCTURE.md](docs/ELECTRONIC_STRUCTURE.md).
+El presupuesto de ATP y transporte activo se describe en
+[METABOLISM.md](docs/METABOLISM.md).
 
 ## Validación y límites
 
-v0.4.0: 59 pruebas Rust (51 de biblioteca y 8 de integración electrónica),
+v0.4.1: 64 pruebas Rust (56 de biblioteca y 8 de integración electrónica),
 11 pruebas Python anteriores y un nuevo chequeo de CSV Rust.
 Ver [registro](docs/validation.txt) y
 [GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
