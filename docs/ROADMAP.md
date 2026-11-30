@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.7.0
+## Estado real después de v0.8.0
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
@@ -38,7 +38,7 @@ Ningún apartado equivale a una reproducción biológica completa.
 | 16 | ADN y ARN | Pendiente | Expresión y regulación |
 | 17 | ATP y metabolismo | Parcial | Consumo, reciclaje y producción desde combustible/O2; faltan complejos y calibración |
 | 18 | Membranas | Parcial | Voltaje, canales, gradientes y bomba acoplados; sin bicapa molecular |
-| 19 | Orgánulos | Parcial | Función mitocondrial agregada; sin compartimentos propios ni estructura |
+| 19 | Orgánulos | Parcial | Dos reservas de H+, potencial y ATP sintasa efectivos; sin transporte de metabolitos ni estructura |
 | 20 | Células biológicas | Parcial | Compartimentos iónicos fijos y ATP; faltan homeostasis completa y volumen dinámico |
 | 21 | Neuronas y glía | Parcial | Membrana HH; faltan morfología, tipos y glía |
 | 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K; faltan Ca y canales estocásticos |
@@ -66,8 +66,10 @@ Ningún apartado equivale a una reproducción biológica completa.
 1. Energía, cinética y concentraciones: ionizaciones sucesivas, afinidades,
    reacciones reversibles y transporte con conservación.
 2. Ampliar la bomba Na/K y su presupuesto de ATP con termodinámica, cinética,
-   gradiente protón-motriz, complejos respiratorios y transporte mitocondrial,
+   energía libre reversible, complejos respiratorios y transporte mitocondrial,
    ampliando las rutas efectivas de combustible y las condiciones de compartimentos.
+   El gradiente protón-motriz y la ATP sintasa efectivos ya están conectados;
+   falta separar metabolitos de matriz/citosol y calibrar sus cinéticas.
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
