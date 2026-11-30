@@ -1,4 +1,4 @@
-# NeuroGenesis v0.8.0
+# NeuroGenesis v0.9.0
 
 **From atoms to cognition — de los átomos a la cognición.**
 
@@ -34,6 +34,8 @@ cargo run --example bioenergetics -- output/bioenergetics
 python reference/validate_bioenergetics.py output/bioenergetics
 cargo run --example mitochondria -- output/mitochondria
 python reference/validate_mitochondria.py output/mitochondria
+cargo run --example mitochondrial_transport -- output/mitochondrial_transport
+python reference/validate_mitochondrial_transport.py output/mitochondrial_transport
 ```
 
 El experimento multiescala genera CSV de átomos, gradientes iónicos, potencial de
@@ -60,6 +62,7 @@ Rust, recalcula corrientes y comprueba el balance de carga integrado.
 | `metabolism` | Ciclos Na/K con inventario explícito de ATP, productos y transferencia de carga |
 | `coupled` | Integración conjunta de voltaje, canales, inventarios Na/K/Cl, bomba y consumo de ATP |
 | `regeneration` | Adenilatoquinasa reversible: reciclaje de ADP a ATP+AMP y carga energética adenilada |
+| `mitochondrial_transport` | ATP/ADP/Pi de matriz y citosol separados, ANT reversible y PiC electroneutro |
 | `mitochondria` | Gradiente de H+, capacitor interno, ATP sintasa y fuga con reservas finitas |
 | `bioenergetics` | Glucólisis, PDH/TCA, respiración NADH/FADH2, lactato y tampón de protones efectivos |
 
@@ -81,12 +84,15 @@ oxidativos configurables y siete controles reproducibles.
 El modo [mitocondrial explícito](docs/MITOCHONDRIA.md) reemplaza ese rendimiento
 fijo por bombeo de H+, gradiente electroquímico y ATP sintasa, con otros siete
 controles de respiración, inhibición, fuga y energía almacenada.
+El [transporte mitocondrial](docs/MITOCHONDRIAL_TRANSPORT.md) separa ATP/ADP/Pi
+matriciales y citosólicos: la ATP sintasa produce ATP en matriz y ANT lo exporta
+para abastecer la bomba. PiC repone fosfato con un balance de H+ y carga separado.
 
 ## Validación y límites
 
-v0.8.0: 102 pruebas Rust (56 de biblioteca y 46 de integración),
-11 pruebas Python y validadores de los CSV multiescala, acoplados, de reciclaje
-de producción de ATP desde combustible y de quimiosmosis mitocondrial.
+v0.9.0: 113 pruebas Rust (56 de biblioteca y 57 de integración),
+11 pruebas Python y validadores de los CSV multiescala, acoplados, de reciclaje,
+de producción de ATP desde combustible, quimiosmosis y transporte mitocondrial.
 Ver [registro](docs/validation.txt) y
 [GitHub Actions](https://github.com/kevxngg/NeuroGenesis/actions).
 
@@ -95,7 +101,7 @@ molecular no calcula enlaces. Los eventos químicos prescritos no predicen
 espontaneidad ni velocidades. Las soluciones son ideales. El HH de referencia
 mantiene gradientes fijos; el nuevo modelo acoplado los actualiza con los flujos
 y consume, recicla y produce ATP desde combustible con modelos efectivos.
-Todavía faltan enzimas individuales, transporte mitocondrial explícito, calibración,
+Todavía faltan enzimas individuales, transporte redox y de otros metabolitos, calibración,
 morfología y glía.
 STDP se prueba aislada y aún no modifica automáticamente el circuito.
 
