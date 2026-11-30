@@ -310,3 +310,40 @@ No se afirma calibracion neuronal ni fisiologia completa.
 Suite completa Linux aprobada: 151 pruebas Rust, 11 Python, todos los ejemplos
 y validadores, incluidos ensayos y nueve controles de calibracion parcial:
 https://github.com/kevxngg/NeuroGenesis/actions/runs/46441726189
+
+
+v0.13.0 - 2026-11-30: MDH2 especifica y diagnostico de MAS
+cargo check --all-targets y cargo test --all-targets: aprobados en Windows.
+163 pruebas Rust, incluidas 12 nuevas; 11 pruebas Python y reference/validate.py
+aprobados. Formato de los seis archivos Rust de modelo/ejemplo/pruebas: aprobado.
+36 controles MDH2 bidireccionales/pH verificados independientemente por Python
+con balances de ocupacion y aritmetica decimal de 40 digitos, frente al calculo
+Rust por arboles de matrices. Se mantienen las tolerancias de conservacion.
+Parametros importados del ajuste publicado de MDH mitocondrial de corazon
+porcino, 25 C, I=0.17 M, pH 6.5-9.0; no datos de neurona humana ni nuevo ajuste
+a observaciones crudas. Capacidad oxidativa de referencia pH 7: 27.086953331 s^-1.
+Comparacion explicita con 12 equilibrios experimentales de tabla 2: discrepancia
+maxima 94.836% a pH 7 con la constante de base de datos usada por el articulo.
+No se afirma concordancia dentro de los errores experimentales.
+Once experimentos de 200 ms y dt=10 us con pulso 5-6 ms: proxy previo,
+MDH2 de referencia, MDH2/GOT2/OGC individuales x10, seis etapas MAS x10,
+sin fuga, capacitancia x0.1, MDH2 bloqueada, sin oxigeno y ANT bloqueada.
+Los tres bloqueos se aplican a la condicion de capacidad conjunta x10.
+Todos pasan balances atomicos, reductores, ATP/ADP/Pi, NAD/Q, protones y carga.
+Maximos residuos plasma 1.203e-23 C e interno 4.039e-28 C.
+Referencia: NADH respirado 4.121379e-19 mol; PMF maxima 73.113 mV,
+menor que umbral de sintasa 194.330 mV; ATP sintetizado cero.
+Solo MDH2 x10: PMF 78.133 mV; sin fuga: 80.605 mV, ambos sin ATP.
+MAS x10: PMF 195.586 mV, inicio de sintesis hacia 73.6 ms,
+ATP sintetizado 4.565603e-17 mol y voltaje final -69.080 mV frente a -64.896.
+Capacitancia x0.1: ATP 3.241981e-18 mol; demuestra sensibilidad al coste de carga.
+Sin MDH2 u oxigeno no hay ATP oxidativo; ANT bloqueada retiene ATP matricial.
+AGC neta inversa contribuye a cargar el capacitor desde gradientes iniciales;
+PiC electroneutra afecta protones, no carga. Se conservan signos en el informe.
+Estas intervenciones son hipotesis de sensibilidad, no valores neuronales
+calibrados ni cambios predeterminados para forzar un rescate.
+Ver MDH2_CALIBRATION.md y data/mdh2_calibration.json para limites, unidades,
+polinomios, ecuaciones y la falta de armonizacion termodinamica/termica global.
+Suite completa Linux aprobada: 163 pruebas Rust, 11 Python, todos los ejemplos
+y validadores, incluidos 36 controles cineticos MDH2 y once experimentos MAS:
+https://github.com/kevxngg/NeuroGenesis/actions/runs/46444867497
