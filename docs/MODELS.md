@@ -214,3 +214,11 @@ parámetros de MDH mitocondrial porcina y pH; once intervenciones separan el flu
 de MAS del coste de cargar la membrana mitocondrial. Ver
 [MDH2_CALIBRATION.md](MDH2_CALIBRATION.md), incluidas discrepancias de equilibrio
 y límites de la extrapolación a la neurona.
+
+## Perfiles parciales de GOT1/GOT2 v0.14.0
+
+La opción `with_human_got` incorpora restricciones de ensayos humanos y un cierre
+reversible explícito; GOT2 inversa sigue parcialmente inferida. El perfil conjunto
+no sostiene ATP en el control de referencia de 200 ms. Fuentes, no identificación,
+discrepancias entre ensayos y doce controles están en
+[GOT_CALIBRATION.md](GOT_CALIBRATION.md).
