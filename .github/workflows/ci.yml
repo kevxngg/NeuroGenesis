@@ -29,3 +29,7 @@ jobs:
       - run: python reference/validate_redox_shuttles.py output/redox_shuttles
       - run: cargo run --example shuttle_enzymes -- output/shuttle_enzymes
       - run: python reference/validate_shuttle_enzymes.py output/shuttle_enzymes
+      - run: cargo run --example enzyme_assays -- output/enzyme_assays
+      - run: python reference/calibrate_enzymes.py output/enzyme_assays
+      - run: cargo run --example calibrated_shuttles -- output/calibrated_shuttles
+      - run: python reference/validate_shuttle_enzymes.py output/calibrated_shuttles --calibration
