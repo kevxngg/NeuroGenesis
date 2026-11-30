@@ -1,4 +1,4 @@
-# NeuroGenesis — Atomic Core v0.2.0
+# NeuroGenesis — Atomic Core v0.3.0
 
 **From atoms to cognition.** Motor experimental multiescala; no es una simulacion cerebral ni una reproduccion completa de la fisica.
 
@@ -12,6 +12,7 @@ python reference/validate.py
 python reference/demo.py
 cargo run
 cargo test
+cargo run --example electronic
 ```
 
 Python no requiere paquetes externos. La demo genera `output/repulsion.csv` y `output/hydrogen.csv`. Rust tampoco requiere dependencias externas. En Windows se puede necesitar el toolchain de C++ de Visual Studio para enlazar Rust MSVC. Si `python` no se reconoce, probar `py`.
@@ -24,13 +25,29 @@ Python no requiere paquetes externos. La demo genera `output/repulsion.csv` y `o
 - `classical.rs`: cuerpos con posicion/velocidad, fuerza y energia de Coulomb, integrador velocity Verlet, energia y momento. Rechaza encuentros demasiado proximos y velocidades >=1% de c.
 - `hydrogen.rs`: modelo previo 1s con nucleo fijo y referencia de ionizacion.
 - `quantum.rs`: hidrogeno no relativista con masa reducida, niveles de energia y evolucion analitica de superposicion 1s/2s.
+- `electronic.rs`: numeros cuanticos, espin, exclusion de Pauli y ocupaciones con Hund para atomos neutros H-Ca y H+/Na+/K+/Mg2+/Ca2+/Cl-. No calcula energias multielectronicas.
 - `reference/`: implementacion matematica Python ejecutable, pruebas y experimentos CSV.
 - `docs/`: limites, interfaces y ruta de desarrollo.
-- `.github/workflows/ci.yml`: pruebas en GitHub Actions al subir el proyecto (no ejecutadas aun).
+- `.github/workflows/ci.yml`: pruebas Rust (incluidas las de estructura electronica) y Python en GitHub Actions.
+
+## Estructura electronica: nueva etapa
+
+La v0.3.0 incorpora la primera entrega del modulo electronico: configuraciones,
+electrones de capa externa y electrones desapareados. Las configuraciones de
+once elementos prioritarios se contrastan con NIST. Ver
+[modelo, fuentes y limites](docs/ELECTRONIC_STRUCTURE.md).
+El calculo de apantallamiento, energias multielectronicas y estabilidad sigue
+pendiente; la etapa completa de estructura electronica continua en desarrollo.
 
 ## Estado de validacion
 
-Validacion local en Windows (2026-11-30): 11 pruebas Python aprobadas, normalizacion radial verificada y 19 pruebas Rust aprobadas con compilacion correcta. Ver `docs/validation.txt` para el registro original y la actualizacion local. Las suites verifican los casos incluidos; no certifican equivalencia completa entre las implementaciones Rust y Python.
+Validacion local v0.3.0 en Windows (2026-11-30): 11 pruebas Python aprobadas,
+normalizacion radial verificada y 27 pruebas Rust aprobadas (19 previas y 8 de
+estructura electronica), con compilacion correcta. La nueva demostracion
+electronica tambien se ejecuto. Ver `docs/validation.txt` para el registro.
+Las suites verifican los casos incluidos; no certifican equivalencia completa
+entre las implementaciones Rust y Python. El nuevo modulo solo tiene
+implementacion y pruebas Rust.
 
 ## Importante
 
