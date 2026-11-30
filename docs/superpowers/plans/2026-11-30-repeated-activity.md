@@ -21,7 +21,7 @@ software requirement: an unrecovered model is a valid negative scientific result
   and Na/K electrochemical work signs.
 - [ ] Run RED before adding `src/activity.rs` and exporting it from `src/lib.rs`.
 - [ ] Implement PulseTrain using integer step indices and Recovery from signed
-  matched deviations; work/cycle = F*(3*ENa-2*EK+Vm), J/mol at instantaneous state.
+  matched deviations; work/cycle = F*(3*ENa-2*EK-Vm), J/mol at instantaneous state.
 - [ ] Run GREEN, fmt and Clippy. No kinetic change.
 
 ## Task 2: repeated-activity experiment and independent validation
@@ -51,3 +51,10 @@ Analysis design: deterministic paired intervention; no exclusions, stochastic
 replicates, significance tests or fitted parameters. Raw CSVs remain untracked;
 derived summary is reproducible. The frozen registration defines the decision
 rule. Additional investigations must be labelled exploratory.
+
+Ruling before primary analysis: correct the secondary pump-work sign to -Vm.
+Export 3 Na costs 3F(ENa-Vm); import 2 K costs 2F(Vm-EK). The frozen document
+had +Vm in that secondary diagnostic; it remains unchanged, and this correction
+is a declared deviation. Add a RED-to-GREEN voltage-sign regression. Primary
+trajectories and recovery rule are unaffected; discard the initial partial run
+and regenerate all traces with the corrected diagnostic. This is not calibration.
