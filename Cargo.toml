@@ -2,5 +2,6 @@
 name = "neurogenesis-atomic-core"
 version = "0.15.0"
 edition = "2021"
+license = "MIT"
 
 [dependencies]
