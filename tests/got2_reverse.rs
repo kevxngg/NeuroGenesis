@@ -116,8 +116,8 @@ fn calibrated() -> ShuttleEnzymes {
 }
 fn fast() -> ShuttleEnzymes {
     let mut m = calibrated();
-    for i in 0..6 {
-        m.proteins[i].amount_mol *= 10.0;
+    for protein in m.proteins.iter_mut().take(6) {
+        protein.amount_mol *= 10.0;
     }
     m
 }
