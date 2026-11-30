@@ -79,3 +79,27 @@ Los controles tambien comprueban ausencia de agua, conservacion de recursos,
 limite de reservorios grandes, reduccion de dt de 10 a 5 us y fallos sin cambios.
 La cinetica de saturacion es ilustrativa: no hay regeneracion de ATP ni
 dependencia termodinamica del voltaje, y no se declara calibracion biologica.
+
+v0.6.0 - 2026-11-30: adenilatoquinasa reversible acoplada a bomba y membrana
+cargo check --all-targets: correcto en Windows.
+81 pruebas Rust con casos reales aprobadas localmente: 56 biblioteca,
+8 integracion electronica, 8 acoplamiento y 9 nuevas de regeneracion.
+La verificacion completa del codigo tambien paso en CI de la rama:
+https://github.com/kevxngg/NeuroGenesis/actions/runs/46423134950
+Tras cambiar la version de paquete, Windows bloqueo un harness vacio del
+ejemplo multiscale; las 81 pruebas con casos pasaron. No se altero la proteccion.
+python -m unittest discover -s reference -p 'test_*.py' -v: 11 aprobadas.
+python reference/validate.py: aprobado.
+cargo run --example regeneration -- output/regeneration: correcto, seis controles.
+python reference/validate_regeneration.py output/regeneration: aprobado.
+Maximo residual independiente de carga: 5.369e-24 C.
+Desde ATP cero con ADP disponible, a 50 ms:
+ATP final 6.659923e-16 mol; ADP 6.667323e-16 mol; AMP 6.672754e-16 mol.
+Corriente de bomba 2.540783e-3 A/m2; ciclos de bomba 1.283146e-18 mol.
+Quinasa aislada y reaccion inversa: ATP/ADP/AMP convergen a 2/3 mol/m3.
+Sin sustratos o con quinasa desactivada y ATP cero, no aparece ATP ni bombeo.
+Reserva limitada: corriente final/peak=0.002735923; energia adenilada=0.023940.
+Las pruebas incluyen estequiometria, carga, reversibilidad, reserva finita,
+reinicio de bomba, cambio de gradientes/voltaje, convergencia y fallos sin cambios.
+La via redistribuye nucleotidos: no representa glucolisis ni respiracion y
+no se ha calibrado a metabolismo neuronal experimental.
