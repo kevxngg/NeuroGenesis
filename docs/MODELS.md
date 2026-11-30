@@ -198,3 +198,11 @@ Trece pruebas nuevas y nueve experimentos comprueban química exacta, inhibició
 reservas, conservación y convergencia, con verificación independiente desde CSV.
 Las cinéticas son sintéticas: no se simulan estructura, unión, expresión ni
 regulación de proteínas. Ver [SHUTTLE_ENZYMES.md](SHUTTLE_ENZYMES.md).
+
+## Perfil parcial de ensayos v0.12.0
+
+El modo opcional introduce cinética ordenada MDH1/GPD1 con datos humanos
+de hígado; MDH2 inversa es un proxy. Los demás pasos mantienen parámetros
+sintéticos. Las comprobaciones de ensayo no validan fisiología neuronal:
+el control MAS pierde suministro de ATP con este perfil, GPS sí lo sostiene.
+Ver [procedencia, ecuaciones y límites](ENZYME_CALIBRATION.md).
