@@ -238,3 +238,41 @@ Q compartida por todos los complejos ni termodinamica global/calibracion complet
 Suite completa Linux aprobada: 125 pruebas Rust, 11 Python y todos los
 ejemplos/validadores, incluidos los ocho controles nuevos de lanzaderas:
 https://github.com/kevxngg/NeuroGenesis/actions/runs/46433027920
+
+v0.11.0 - 2026-11-30: intermediarios y enzimas de lanzaderas separados
+cargo check --all-targets: aprobado en Windows.
+13 pruebas nuevas de enzimas/intermediarios aprobadas localmente en v0.11.0,
+mas 12 pruebas de regresion redox_shuttles. La suite completa local aprobo
+74 pruebas existentes antes de que Control de aplicaciones bloqueara electronic;
+no se altero ni eludio esa politica.
+python -m unittest discover -s reference -p 'test_*.py' -v: 11 aprobadas.
+python reference/validate.py: aprobado.
+Ejemplos shuttle_enzymes, redox_shuttles y mitochondrial_transport v0.11.0
+ejecutados con todos sus validadores independientes aprobados.
+Nueve controles nuevos de 400 ms, dt=10 us y muestras cada 100 us: mas,
+mdh2_blocked, ogc_blocked, got2_blocked, glycerol, gpd2_blocked,
+no_intermediates, fuel_mas y ant_blocked. Parametros y trayectorias en output/.
+Se verifican ocho reacciones por atomos/isotopos/carga exactos, doce pools
+de intermediarios, NAD local y Q, ATP/ADP/Pi, pares reductores incluyendo
+malato/G3P, tres tampones y ambos capacitores. Python recalcula ocho tasas
+por cantidad activa/turnover/K, ANT/PiC, sintasa, Qox y Nernst.
+Maximos residuos independientes: plasma 1.225e-23 C; interno 9.694e-27 C.
+Control MAS a 400 ms: MDH1 9.791908e-17 mol, MDH2 7.682422e-17 mol,
+GOT1 1.304795e-16 mol, AGC 4.677886e-17 mol. Los seis pasos tienen
+extension positiva y MDH1 supera el OAA inicial de 1e-17 mol por reciclaje.
+ATP sintasa 1.824348e-16 mol, ATP citosol 3.285464e-17 mol,
+bomba 4.277968e-2 A/m2 y voltaje neuronal -70.515 mV.
+Bloquear MDH2 u OGC deja ATP oxidativo cero y acumula malato en su lado previo.
+Bloquear GOT2 limita OGC a 1.996034e-17 mol frente a 2e-17 mol AKG matricial inicial.
+GPD1/GPD2 activas: GPD2 2.266647e-16 mol y ATP sintasa 3.560366e-16 mol.
+GPD2 bloqueada: G3P acumula 4.533969e-17 mol y no alimenta Qox ni ATP oxidativo.
+Sin intermediarios no hay flujo de lanzaderas; ANT bloqueada retiene ATP matricial.
+Se comprueba reversibilidad/equilibrio, cancelacion de ciclos, escala E*kcat,
+inhibicion individual, conservacion, convergencia y rechazo transaccional.
+Actividad enzimatica efectiva con proteina fija y parametros sinteticos; faltan
+estructura, union, regulacion, PLP/FAD ligados dinamicos, expresion y calibracion.
+La hoja de ruta distingue este prototipo bioenergetico/electrofisiologico
+de circuitos integrados y funciones cognitivas/mentales todavia pendientes.
+Suite completa Linux aprobada: 138 pruebas Rust, 11 Python, todos los ejemplos
+y validadores, incluidos los nueve controles nuevos de enzimas/intermediarios:
+https://github.com/kevxngg/NeuroGenesis/actions/runs/46436045740
