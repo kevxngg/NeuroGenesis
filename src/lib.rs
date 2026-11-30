@@ -24,3 +24,5 @@ pub mod shuttle_enzymes;
 pub mod enzyme_calibration;
 
 pub mod mdh2;
+
+pub mod got;
