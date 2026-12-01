@@ -30,7 +30,7 @@ reduce el riesgo de repetir un error de implementación.
 
 ## Estado actual
 
-La línea de desarrollo v0.21.0 conserva un prototipo neuronal en el que el metabolismo y la
+La versión v0.21.0 conserva un prototipo neuronal en el que el metabolismo y la
 electrofisiología están acoplados de extremo a extremo:
 
 ```
@@ -72,7 +72,8 @@ descomposición aditiva del déficit ni parámetros fisiológicos identificados.
 La recuperación iónica respecto al reposo sigue siendo parcial y hay deriva
 basal. Ver [métodos y resultados](docs/SYNTHASE_FACTORIZATION.md) y
 [auditoría v0.21](docs/AUDIT_V021.md). La versión publicada se consulta en
-el badge Release; la integración del candidato requiere la aprobación del PR.
+el badge Release. El [PR #1](https://github.com/kevxngg/ultron/pull/1) fue
+integrado por autorización del propietario, conservando los commits por archivo.
 
 Sinapsis, microcircuitos y plasticidad STDP existen como experimentos aislados.
 El siguiente avance prioritario es estudiar la sensibilidad de la puerta
