@@ -303,3 +303,16 @@ ni adapta parámetros. No se añaden estados integrados ni dependencias.
 El runner `--factorization` interviene tras 50 ms R comunes y compara las
 cuatro leyes a ambos pasos. Derivación, límites y resultados en
 [SYNTHASE_FACTORIZATION.md](SYNTHASE_FACTORIZATION.md).
+
+## Respiración con potenciales redox reales v0.22.0
+
+`respiration_thermodynamics::RespiratoryPotentials`, seleccionable en
+`Mitochondria.respiratory_potentials` (None por defecto = puertas fijas de
+220/140 kJ/mol), sustituye la puerta de NADH -> O2 por la afinidad real
+A = -[ΔG°' + RT ln Q] - 10 F pmf con [NAD+]/[NADH] matriciales, H+ matricial
+respecto a pH 7, agua y actividad de O2 por la ley de Henry; con
+`real_quinol_gate` aplica lo mismo al quinol de la lanzadera GPS (6 F pmf,
+sin H+ neto). Potenciales de Thauer et al. 1977; FADH2 conserva 140 kJ/mol.
+La puerta sigue siendo sólo directa y la cinética no cambia. Requiere
+transporte matricial explícito y lanzaderas redox; si no, se rechaza.
+Ecuaciones, fuentes, estudios A y B y límites en [RESPIRATION.md](RESPIRATION.md).
