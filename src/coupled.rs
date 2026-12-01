@@ -10,6 +10,7 @@ use crate::{
     },
     mitochondria::{Mitochondria, MitochondrialSnapshot},
     mitochondrial_transport::{MitochondrialTransport, TransportSnapshot},
+    outer_membrane::{OuterMembrane, OuterMembraneSnapshot},
     pump_thermodynamics::PumpModel,
     redox_shuttles::{RedoxShuttles, ShuttleSnapshot},
     regeneration::AdenylateKinase,
@@ -19,8 +20,8 @@ use crate::{
 
 pub const FARADAY_C_MOL: f64 = AVOGADRO_PER_MOL * ELEMENTARY_CHARGE_C;
 pub const TEMPERATURE_K: f64 = 279.45;
-/// Integrated state length; [29] and [30] are glucose and O2 import extents.
-const STATE: usize = 31;
+/// [29..31] glucose/O2 imports; [31] signed outer H influx (K counterflux).
+const STATE: usize = 32;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Geometry {
@@ -95,6 +96,7 @@ pub struct Snapshot {
     pub oxygen_import_mol: f64,
     pub glucose_import_mol_s: f64,
     pub oxygen_import_mol_s: f64,
+    pub outer_membrane: Option<OuterMembraneSnapshot>,
 }
 
 #[derive(Debug, Clone)]
@@ -111,6 +113,7 @@ pub struct CoupledNeuron {
     enzymes: Option<ShuttleEnzymes>,
     pump_model: Option<PumpModel>,
     supply: Option<SubstrateSupply>,
+    outer_membrane: Option<OuterMembrane>,
     // V,m,h,n, Na/K/Cl fluxes, pump, AK, glycolysis, TCA, NAD/FAD respiration,
     // LDH, ATP synthase extent, signed proton leak, ANT/PiC, signed MAS, forward glycerol shuttle/Q oxidation extents.
     // Followed by eight signed MDH/GOT/GPD/OGC/AGC reaction extents, then signed
@@ -327,6 +330,7 @@ impl CoupledNeuron {
             enzymes: None,
             pump_model: None,
             supply: None,
+            outer_membrane: None,
             x: std::array::from_fn(|index| if index == 0 { initial.voltage_v } else { 0.0 }),
             time_s: 0.0,
             injected_charge_c: 0.0,
@@ -356,6 +360,10 @@ impl CoupledNeuron {
         p.sodium_outside += na;
         p.potassium_inside -= k;
         p.potassium_outside += k;
+        if self.outer_membrane.is_some() {
+            p.potassium_inside += x[31];
+            p.protons -= x[31];
+        }
         if self.transport.is_some() {
             // Cytosolic glycolysis and pump; matrix ATP reaches this pool only via ANT.
             p.atp = (initial.pools.atp + x[8] + 2.0 * x[9] + x[16]) - x[7];
@@ -510,7 +518,7 @@ impl CoupledNeuron {
                 matrix.as_molar(),
                 config.matrix_volume_m3,
                 [x[11], x[12], x[14], x[15]],
-                raw_transfer - 2.0 * x[17],
+                raw_transfer - 2.0 * x[17] + x[31],
                 raw_transfer - x[16],
             )?;
             let [ant, phosphate] = config.rates(
@@ -628,6 +636,32 @@ impl CoupledNeuron {
             }
             None => [0.0, 0.0],
         };
+        let outer_membrane = if let Some(config) = self.outer_membrane {
+            let m = mitochondria.ok_or("outer membrane requires mitochondrial transport")?;
+            let volume = self.transport.unwrap().mitochondria.intermembrane_volume_m3;
+            let potassium_mol = config.initial_potassium_mol - x[31];
+            let (proton_mol_s, dimensionless_potential) = if config.proton_conductance_m3_s == 0.0
+                && config.potassium_conductance_m3_s == 0.0
+            {
+                (0.0, 0.0)
+            } else {
+                config.rate_mol_s(
+                    pools.protons / self.geometry.inside_volume_m3,
+                    m.protons_mol / volume,
+                    pools.potassium_inside / self.geometry.inside_volume_m3,
+                    potassium_mol / volume,
+                )?
+            };
+            Some(OuterMembraneSnapshot {
+                configuration: config,
+                potassium_mol,
+                proton_extent_mol: x[31],
+                proton_mol_s,
+                dimensionless_potential,
+            })
+        } else {
+            None
+        };
         Ok(Snapshot {
             time_s: self.time_s,
             membrane,
@@ -660,6 +694,7 @@ impl CoupledNeuron {
             oxygen_import_mol: x[30],
             glucose_import_mol_s,
             oxygen_import_mol_s,
+            outer_membrane,
         })
     }
 
@@ -718,6 +753,7 @@ impl CoupledNeuron {
             observation.enzymes.map_or(0.0, |e| e.rates_mol_s[7]),
             observation.glucose_import_mol_s,
             observation.oxygen_import_mol_s,
+            observation.outer_membrane.map_or(0.0, |o| o.proton_mol_s),
         ];
         if result.iter().all(|v| v.is_finite()) {
             Ok(result)
@@ -754,6 +790,18 @@ impl CoupledNeuron {
     }
     pub fn injected_charge_c(&self) -> f64 {
         self.injected_charge_c
+    }
+
+    /// Optional finite H/K exchange; no imposed pH or implicit counterion.
+    /// Only available with separate matrix/IMS proton reserves, at time zero.
+    pub fn with_outer_membrane(mut self, model: OuterMembrane) -> Result<Self, &'static str> {
+        if self.time_s != 0.0 || self.transport.is_none() {
+            return Err("outer membrane requires transport and selection before advancing");
+        }
+        model.validate()?;
+        self.outer_membrane = Some(model);
+        self.measure_at(self.x)?;
+        Ok(self)
     }
     /// Capacitive charge change minus net charge delivered by channels, pump,
     /// and electrode. Initial background/absolute electroneutrality is not inferred.
