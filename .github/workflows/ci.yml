@@ -51,6 +51,18 @@ jobs:
       - run: python reference/validate_activity.py output/repeated_activity
       - run: cargo run --release --example repeated_activity -- output/basal_pump --basal
       - run: python reference/validate_basal_pump.py output/basal_pump output/repeated_activity
+      - run: cargo run --release --example substrate_supply -- output/substrate_supply
+      - run: python reference/validate_supply.py output/substrate_supply
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: substrate-supply-evidence
+          path: |
+            output/substrate_supply/analysis.json
+            output/substrate_supply/activity.csv
+            output/substrate_supply/pump.csv
+            output/substrate_supply/supply.csv
+            output/substrate_supply/experiments.csv
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
