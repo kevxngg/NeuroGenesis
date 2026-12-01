@@ -255,3 +255,22 @@ en RK4 y se suman a las reservas de combustible; no hay reinicios ni exportació
 de productos. `calibrate_basal_with(..., ChlorideClosure::Intracellular)` equilibra
 Cl bajando Cl_i en vez de elevar Cl_o y preserva la electroneutralidad extracelular.
 Resultados, fuentes y límites en [SUBSTRATE_SUPPLY.md](SUBSTRATE_SUPPLY.md).
+
+## Vía citosol–IMS H/K v0.19.0
+
+`outer_membrane` es una reducción ambipolar de dos vías pasivas:
+L_j=G_j logmean(c_c,j,c_i,j), X_j=ln(c_c,j/c_i,j),
+J_H=L_H L_K/(L_H+L_K)(X_H-X_K)=-J_K. G en m³/s, J en mol/s;
+RT J_H(X_H-X_K)>=0. phi se elimina por corriente cero del subsistema H/K,
+no representa un potencial externo completo con transporte de metabolitos.
+
+La extensión e añade H total al IMS y K al citosol, retirando los mismos de
+citosol e IMS respectivamente. Matriz y carga del capacitor interno excluyen
+e. RK4 actualiza los 32 componentes conjuntamente, sin imponer pH o reiniciar
+reservas. K_IMS inicial es explícito y está presente en todos los controles.
+La opción ausente o totalmente bloqueada conserva los modos anteriores.
+
+`transferred_H` ahora denota el cambio neto de H del IMS; el transporte interno
+se obtiene restando `outer_H`. `transfer_charge` conserva su semántica anterior.
+Ver derivación, fuentes, parámetros condicionales y límites de cierre en
+[OUTER_MEMBRANE.md](OUTER_MEMBRANE.md).
