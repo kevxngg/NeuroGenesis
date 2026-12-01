@@ -18,7 +18,7 @@ from validate_activity import check_pair, check_electrode
 from validate_basal_pump import check_pump
 from validate_outer_membrane import (check_frozen_fixture, check_transport, check_boundary_integral,
                                      expected_outer)
-from validate_synthase import check_initial_state, matrix_state
+from validate_synthase import check_initial_state, matrix_state, DERIVED_RATES
 from validate_redox import sha256, V020_REVERSIBLE_LINUX_SHA256
 
 CONDITIONS = ('gate220', 'real_nadh', 'real_nadh_q', 'real_nadh_no_o2')
@@ -51,6 +51,18 @@ def audit_t(rows, p, pmf_of=None):
             a = real_quinol_affinity(r, p, pmf)
             bad['quinol'] += a is None or a <= 0
     return bad
+
+
+def check_initial_state_except_gate(a, b):
+    """Common initial state; the NADH gate is the intervention itself.
+
+    At t = 0 the matrix NADH is zero, so the real affinity is -inf (gate 0)
+    while the fixed gate reads 1; the flux is zero in both. Every state
+    column must still match exactly.
+    """
+    ignore = DERIVED_RATES | {'nad_drive'}
+    require({k: v for k, v in a.items() if k not in ignore} == {k: v for k, v in b.items() if k not in ignore},
+            'intervention changed initial state')
 
 
 def evaluate(pairs):
@@ -123,7 +135,7 @@ def validate(root, v020_dir=None):
         t_audit[name] = audit_t(rows, p)
     anchor = 'gate220_rest'
     for name, rows in traces.items():
-        check_initial_state(rows[0], traces[anchor][0])
+        check_initial_state_except_gate(rows[0], traces[anchor][0])
         require(pumps[name] == pumps[anchor] and outer[name] == outer[anchor] and synth[name] == synth[anchor],
                 'intervention changed pump/outer/synthase')
         ignore = ('dt_s', 'steps', 'sample_every', 'respiration_real', 'respiration_quinol_real')
