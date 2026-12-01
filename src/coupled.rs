@@ -10,6 +10,7 @@ use crate::{
     },
     mitochondria::{Mitochondria, MitochondrialSnapshot},
     mitochondrial_transport::{MitochondrialTransport, TransportSnapshot},
+    pump_thermodynamics::PumpModel,
     redox_shuttles::{RedoxShuttles, ShuttleSnapshot},
     regeneration::AdenylateKinase,
     shuttle_enzymes::{EnzymeSnapshot, ShuttleEnzymes},
@@ -100,6 +101,7 @@ pub struct CoupledNeuron {
     transport: Option<MitochondrialTransport>,
     shuttles: Option<RedoxShuttles>,
     enzymes: Option<ShuttleEnzymes>,
+    pump_model: Option<PumpModel>,
     // V,m,h,n, Na/K/Cl fluxes, pump, AK, glycolysis, TCA, NAD/FAD respiration,
     // LDH, ATP synthase extent, signed proton leak, ANT/PiC, signed MAS, forward glycerol shuttle/Q oxidation extents.
     // Followed by eight signed MDH/GOT/GPD/OGC/AGC reaction extents.
@@ -313,6 +315,7 @@ impl CoupledNeuron {
             transport,
             shuttles,
             enzymes: None,
+            pump_model: None,
             x: std::array::from_fn(|index| if index == 0 { initial.voltage_v } else { 0.0 }),
             time_s: 0.0,
             injected_charge_c: 0.0,
@@ -328,7 +331,7 @@ impl CoupledNeuron {
 
     fn pools_at(&self, x: [f64; 29]) -> Result<(MolarPools, f64, f64, f64), &'static str> {
         if x.iter().any(|v| !v.is_finite())
-            || x[7] < 0.0
+            || (self.pump_model.is_none() && x[7] < 0.0)
             || x[9..15].iter().any(|v| *v < 0.0)
             || x[19..21].iter().any(|v| *v < 0.0)
         {
@@ -575,12 +578,25 @@ impl CoupledNeuron {
         }
         let membrane = State::from_array([x[0], x[1], x[2], x[3]]);
         membrane.validate()?;
-        let flux = self.parameters.pump.flux_mol_m2_s(
-            pools,
-            self.geometry.inside_volume_m3,
-            self.geometry.outside_volume_m3,
-        )?;
-        let currents = membrane::ionic_currents(parameters, membrane);
+        let flux = if let Some(model) = self.pump_model {
+            model
+                .kinetics
+                .measure(pools, self.geometry, membrane.voltage_v, TEMPERATURE_K)?
+                .net_mol_m2_s
+        } else {
+            self.parameters.pump.flux_mol_m2_s(
+                pools,
+                self.geometry.inside_volume_m3,
+                self.geometry.outside_volume_m3,
+            )?
+        };
+        let mut currents = membrane::ionic_currents(parameters, membrane);
+        if let Some(model) = self.pump_model {
+            currents.sodium_a_m2 +=
+                model.sodium_background_s_m2 * (membrane.voltage_v - parameters.sodium_reversal_v);
+            currents.potassium_a_m2 += model.potassium_background_s_m2
+                * (membrane.voltage_v - parameters.potassium_reversal_v);
+        }
         let pump_a_m2 = FARADAY_C_MOL * flux;
         let amp_mol = self.initial_amp_mol + x[8];
         let regeneration_mol_s =
@@ -631,11 +647,19 @@ impl CoupledNeuron {
     fn derivative(&self, x: [f64; 29], injected_a_m2: f64) -> Result<[f64; 29], &'static str> {
         let observation = self.measure_at(x)?;
         let p = self.parameters_at(x)?;
-        let hh = membrane::membrane_derivative(
+        let mut hh = membrane::membrane_derivative(
             p,
             observation.membrane,
             injected_a_m2 - observation.pump_a_m2,
         )?;
+        if self.pump_model.is_some() {
+            hh[0] = (injected_a_m2
+                - observation.pump_a_m2
+                - observation.currents.sodium_a_m2
+                - observation.currents.potassium_a_m2
+                - observation.currents.leak_a_m2)
+                / p.capacitance_f_m2;
+        }
         let conversion = self.geometry.area_m2 / FARADAY_C_MOL;
         let result = [
             hh[0],
@@ -680,6 +704,17 @@ impl CoupledNeuron {
     pub fn snapshot(&self) -> Snapshot {
         self.measure_at(self.x)
             .expect("committed coupled state was validated")
+    }
+    /// Select a reversible pump and passive backgrounds before simulation only.
+    /// Consumes self; failure cannot partially mutate a caller's committed cell.
+    pub fn with_pump_model(mut self, model: PumpModel) -> Result<Self, &'static str> {
+        if self.time_s != 0.0 {
+            return Err("pump model must be selected before advancing");
+        }
+        model.validate()?;
+        self.pump_model = Some(model);
+        self.measure_at(self.x)?;
+        Ok(self)
     }
     pub fn injected_charge_c(&self) -> f64 {
         self.injected_charge_c
