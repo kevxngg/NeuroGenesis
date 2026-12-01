@@ -72,6 +72,9 @@ pub struct MitochondrialSnapshot {
 impl Mitochondria {
     pub fn validate(self) -> Result<(), &'static str> {
         self.buffer.validate()?;
+        if let Some(model) = self.reversible_synthase {
+            model.validate()?;
+        }
         if ![
             self.intermembrane_volume_m3,
             self.initial_protons_mol,
