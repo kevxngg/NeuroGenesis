@@ -84,6 +84,11 @@ pub fn write_metadata(
         ("synthase_kp", synthase.phosphate_scale_mol_m3),
         ("synthase_kt", synthase.atp_scale_mol_m3),
         ("synthase_kh", synthase.proton_scale_mol_m3),
+        ("synthase_kinetics", mito.synthase_kinetics as u8 as f64),
+        (
+            "synthase_proton_half",
+            neurogenesis_atomic_core::synthase_kinetics::LEGACY_PROTON_HALF_MOL_M3,
+        ),
         ("sample_every", sample_every as f64),
         ("dt_s", dt_s),
         ("area_m2", geometry.area_m2),
