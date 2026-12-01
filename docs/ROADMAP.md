@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.15.0
+## Estado real después de v0.18.0
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
