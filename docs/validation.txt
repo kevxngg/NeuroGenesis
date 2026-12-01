@@ -461,3 +461,21 @@ Estudio registrado (10a9ab7): supported dentro de 10 s; ATP reposo reversible
 1.666 mM (max 1.889) frente a 2.007 fixed; f10 Na 8.22 %, K 17.17 %;
 convergencia 3.1e-11 V y 3.0e-10. fixed identico byte a byte a v0.19 open.
 Pruebas: 237 Rust (12 de la sintasa en CI Linux) y 52 Python. Ver SYNTHASE.md.
+
+
+v0.21.0 candidato - Controles constitutivos de ATP sintasa
+Preregistro inmutable5bca9b4 antes de endpoints; CI46700996918 para ef6fdf5:
+245 Rust /61 Python, fmt/clippy y los cuatro jobs aprobados. CSV nuevos
+revalidados con Python y conclusiones sometidas a revision critica independiente.
+16/16 trayectorias10s completas; refinamiento maxVm3.10375e-11V,
+maxpool9.83429e-9. E=F-G1.026290093e-17mol, K=S-R3.284223218e-16mol,
+ambos supported con resolucion1e-24mol. R/S/G/F ATP reposo1.665938/
+1.994361/1.996990/2.007253mM. No descomposicion causal aditiva.
+12CSV historicos identicos byte a byte a v0.20; cuatroR nuevos tambien.
+8Rust nuevos y61Python local; suite completa Windows56biblioteca aprobadas
+antes de bloqueo4551 del ejecutable principal, sin bypass. Verificacion completa
+Linux, no afirmar suite local aprobada. Cota Gmax muestreada4774.2573s^-1;
+no pasos rechazados. Fcontraafinidad94.5025% muestras definidas conflujo reposo.
+Recuperacion ionica parcial, deriva basal, NAD/pH y respiracion fija pendientes;
+no estado estacionario ni validacion biologica. AUDIT_V021 ySYNTHASE_FACTORIZATION.
+Integracion/publicacion requieren aprobacionPR ychecks del ultimo commit.
