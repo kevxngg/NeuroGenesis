@@ -11,6 +11,7 @@ mod shuttle_csv;
 mod supply_model;
 
 use neurogenesis_atomic_core::activity::PulseTrain;
+use neurogenesis_atomic_core::outer_membrane::OuterMembrane;
 use std::{
     error::Error,
     fs::{self, File},
@@ -28,12 +29,21 @@ fn main() -> Result<(), Box<dyn Error>> {
         .next()
         .unwrap_or_else(|| "output/substrate_supply".into());
     // Optional duration divisor for local smoke runs only; CI uses the full study.
-    let divisor: usize = match args.next() {
-        None => 1,
-        Some(v) => v.parse()?,
-    };
-    if divisor == 0 || args.next().is_some() {
-        return Err("usage: substrate_supply <folder> [duration-divisor]".into());
+    let mut divisor = 1usize;
+    let mut divisor_seen = false;
+    let mut outer_mode = false;
+    for arg in args {
+        if arg == "--outer" && !outer_mode {
+            outer_mode = true;
+        } else if !divisor_seen {
+            divisor = arg.parse()?;
+            divisor_seen = true;
+        } else {
+            return Err("usage: substrate_supply <folder> [duration-divisor] [--outer]".into());
+        }
+    }
+    if divisor == 0 {
+        return Err("duration divisor must be positive".into());
     }
     let root = Path::new(&folder);
     fs::create_dir_all(root)?;
@@ -51,8 +61,24 @@ fn main() -> Result<(), Box<dyn Error>> {
         "scenario,enabled,glc_boundary,o2_boundary,glc_conductance,o2_conductance"
     )?;
     let mut index = 0;
-    for condition in supply_model::CONDITIONS {
-        let refinements = if condition == "supplied" { 2 } else { 1 };
+    let mut outer_csv = if outer_mode {
+        let mut w = BufWriter::new(File::create(root.join("outer.csv"))?);
+        writeln!(w, "scenario,gH,gK,initial_K")?;
+        Some(w)
+    } else {
+        None
+    };
+    let conditions = if outer_mode {
+        ["blocked", "open", "low", "high", "no_o2"]
+    } else {
+        supply_model::CONDITIONS
+    };
+    for condition in conditions {
+        let refinements = if condition == if outer_mode { "open" } else { "supplied" } {
+            2
+        } else {
+            1
+        };
         for refinement in 0..refinements {
             let scale = 1usize << refinement;
             let dt_s = 2.5e-6 / scale as f64;
@@ -62,10 +88,50 @@ fn main() -> Result<(), Box<dyn Error>> {
                 let suffix = if refinement == 0 { "" } else { "_half" };
                 let mode = if stimulate { "train" } else { "rest" };
                 let name = format!("{condition}_{mode}{suffix}");
-                let (setup, pump, supply) = supply_model::setup(condition)?;
+                let (setup, pump, mut supply) = supply_model::setup(if outer_mode {
+                    "supplied_icl"
+                } else {
+                    condition
+                })?;
+                if outer_mode && condition == "no_o2" {
+                    supply.as_mut().unwrap().oxygen_boundary_mol_m3 = 0.0;
+                }
                 let mut cell = setup.build()?.with_pump_model(pump)?;
                 if let Some(s) = supply {
                     cell = cell.with_substrate_supply(s)?;
+                }
+                if let Some(w) = outer_csv.as_mut() {
+                    let volume = setup.carrier.matrix_volume_m3
+                        + setup.carrier.mitochondria.intermembrane_volume_m3;
+                    let area = 4.0
+                        * std::f64::consts::PI
+                        * (3.0 * volume / (4.0 * std::f64::consts::PI)).powf(2.0 / 3.0);
+                    let pores = area * 5000e12;
+                    let geometry = pores * std::f64::consts::PI * 1e-18 / 5e-9;
+                    let scale = 0.6
+                        * (neurogenesis_atomic_core::coupled::TEMPERATURE_K / 298.15)
+                        * (0.8900 / 1.463);
+                    let factor = match condition {
+                        "blocked" => 0.0,
+                        "low" => 0.1,
+                        "high" => 10.0,
+                        _ => 1.0,
+                    };
+                    let outer = OuterMembrane {
+                        proton_conductance_m3_s: 9.3e-9 * scale * geometry * factor,
+                        potassium_conductance_m3_s: 1.95e-9 * scale * geometry * factor,
+                        initial_potassium_mol: setup.initial.pools.potassium_inside
+                            / setup.geometry.inside_volume_m3
+                            * setup.carrier.mitochondria.intermembrane_volume_m3,
+                    };
+                    cell = cell.with_outer_membrane(outer)?;
+                    writeln!(
+                        w,
+                        "{name},{:.17e},{:.17e},{:.17e}",
+                        outer.proton_conductance_m3_s,
+                        outer.potassium_conductance_m3_s,
+                        outer.initial_potassium_mol
+                    )?;
                 }
                 let k = pump.kinetics;
                 writeln!(
@@ -162,6 +228,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     for w in [&mut metadata, &mut pumps, &mut supplies] {
+        w.flush()?;
+    }
+    if let Some(w) = outer_csv.as_mut() {
         w.flush()?;
     }
     Ok(())
