@@ -4,6 +4,7 @@ use crate::{
     bioenergetics::ProtonBuffer,
     coupled::{FARADAY_C_MOL, TEMPERATURE_K},
     metabolism::MolarPools,
+    synthase_kinetics::SynthaseKinetics,
     synthase_thermodynamics::ReversibleSynthase,
 };
 
@@ -11,6 +12,8 @@ const R: f64 = 8.31446261815324;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Mitochondria {
+    /// Optional constitutive control; mode0 preserves v0.20 arithmetic.
+    pub synthase_kinetics: SynthaseKinetics,
     pub intermembrane_volume_m3: f64,
     pub initial_protons_mol: f64,
     pub buffer: ProtonBuffer,
@@ -32,6 +35,7 @@ pub struct Mitochondria {
 impl Default for Mitochondria {
     fn default() -> Self {
         Self {
+            synthase_kinetics: SynthaseKinetics::MassAction,
             intermembrane_volume_m3: 1e-16,
             initial_protons_mol: 1e-20,
             buffer: ProtonBuffer {
@@ -71,6 +75,16 @@ pub struct MitochondrialSnapshot {
 }
 impl Mitochondria {
     pub fn validate(self) -> Result<(), &'static str> {
+        if self.synthase_kinetics != SynthaseKinetics::MassAction
+            && self.reversible_synthase.is_none()
+        {
+            return Err("kinetic controls require explicit matrix thermodynamics");
+        }
+        if self.synthase_kinetics == SynthaseKinetics::LegacyFixedDiagnostic
+            && self.phosphorylation_j_mol != 50000.0
+        {
+            return Err("fixed diagnostic requires the documented 50 kJ/mol load");
+        }
         self.buffer.validate()?;
         if let Some(model) = self.reversible_synthase {
             model.validate()?;
@@ -157,8 +171,9 @@ impl Mitochondria {
         let sat = |amount: f64, half: f64| amount / (amount + half * volume);
         let synth = match self.reversible_synthase {
             Some(model) => {
-                model
+                self.synthase_kinetics
                     .rate(
+                        model,
                         self.synthase_max_mol_s,
                         self.protons_per_atp,
                         p,
