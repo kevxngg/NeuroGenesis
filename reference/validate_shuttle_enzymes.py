@@ -31,6 +31,13 @@ def totals(row):
     return [math.fsum(row[k] * formula[i] for k, formula in SPECIES.items()) for i in range(6)]
 
 
+def check_respiratory_gates(row,p,pmf):
+    for key,energy,n in (('nad_drive',p['nad_energy'],10),('fad_drive',p['fad_energy'],6)):
+        a=energy-n*F*pmf
+        expected=-math.expm1(-a/(R*p['temperature_k'])) if a>0 else 0.0
+        require(math.isclose(row[key],expected,rel_tol=1e-10,abs_tol=1e-12),'respiratory gate '+key)
+
+
 def synthase_affinity(row, p, h_o, h_m, pmf):
     """Independent free energy of synthesis, J/mol: dG_hydrolysis + n F pmf (matrix)."""
     vm = p["matrix_volume"]
@@ -66,15 +73,24 @@ DETAILED_BALANCE = {"checked": 0, "skipped": 0}
 
 
 def check_reversible_synthase(row, p, h_o, h_m, pmf):
-    forward, reverse = reversible_synthase_rate(row, p, h_o, h_m, row["psi"])
+    kind=p.get('synthase_kinetics',0)
+    require(kind in (0,1,2,3),'unknown synthase kinetic selector')
+    if kind==0:
+        forward, reverse = reversible_synthase_rate(row, p, h_o, h_m, row["psi"])
+    else:
+        from synthase_controls import control_rates
+        forward,reverse=control_rates(row,p,h_o,h_m,pmf)
     net = forward - reverse
     scale = max(forward, reverse, 1e-300)
     require(abs(row["synth_rate"] - net) <= 1e-9 * scale + 1e-30, "reversible synthase kinetics")
     require(abs(row["synth_rate"]) <= p["synthase_max"] * (1 + 1e-12), "synthase capacity exceeded")
     a = synthase_affinity(row, p, h_o, h_m, pmf)
+    if kind==3:
+        DETAILED_BALANCE['skipped']+=1
+        return
     if a is not None:
         require(row["synth_rate"] * a >= -1e-30, "synthase dissipation must be non-negative")
-        if forward > 0 and reverse > 0:
+        if kind in (0,1) and forward > 0 and reverse > 0:
             require(abs(math.log(forward / reverse) - a / (R * p["temperature_k"])) < 1e-8,
                     "synthase local detailed balance")
             DETAILED_BALANCE["checked"] += 1
@@ -105,7 +121,9 @@ def validate(root, calibration=False, diagnosis=False):
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
 
-    if diagnosis=="synthase":
+    if diagnosis=="factorization":
+        names={f'{c}_{m}{suffix}' for c in ('fixed_after_warmup','mass_action','proton_saturated','real_gate') for m in ('rest','train') for suffix in ('','_half')}
+    elif diagnosis=="synthase":
         names={f"{condition}_{mode}" for condition in ("fixed","reversible","rev_g0_weak","rev_g0_strong","rev_no_o2") for mode in ("rest","train")}
         names.update({"reversible_rest_half","reversible_train_half"})
     elif diagnosis=="outer_membrane":
@@ -138,9 +156,13 @@ def validate(root, calibration=False, diagnosis=False):
     # A registered run may stop at a rejected step; its trace ends at the last
     # sampled committed step reported in activity.csv (v0.18 supply study only).
     completed = {}
-    if diagnosis in ("substrate_supply","outer_membrane","synthase"):
+    if diagnosis in ("substrate_supply","outer_membrane","synthase","factorization"):
         with (root / "activity.csv").open(encoding="utf-8", newline="") as stream:
             completed = {r["scenario"]: int(r["completed_steps"]) for r in csv.DictReader(stream)}
+    switches={}
+    if diagnosis=='factorization':
+        with (root/'factorization.csv').open(encoding='utf-8',newline='') as stream:
+            switches={r['scenario']:float(r['switch_s']) for r in csv.DictReader(stream)}
     for entry in metadata:
         name = entry["scenario"]
         p = {k: float(v) for k, v in entry.items() if k != "scenario"}
@@ -154,7 +176,7 @@ def validate(root, calibration=False, diagnosis=False):
         max_charge = max_inner = 0.0
         for row in rows:
             require(all(math.isfinite(v) for v in row.values()), "nonfinite output")
-            if diagnosis not in ('outer_membrane','synthase'):
+            if diagnosis not in ('outer_membrane','synthase','factorization'):
                 require(all(row.get(k,0.0)==0.0 for k in ('ims_K','outer_H','outer_H_rate','outer_phi')),'outer transport enabled in a legacy study')
             require(all(row[k] >= 0 for k in SPECIES), "negative compartment inventory")
             current = totals(row)
@@ -210,6 +232,7 @@ def validate(root, calibration=False, diagnosis=False):
             h_o = row["ims_H"] / p["ims_volume"]
             pmf = row["psi"] + R*p["temperature_k"]/F*math.log(h_o/h_m)
             require(abs(pmf - row["pmf"]) < 1e-12, "PMF must use matrix H+")
+            check_respiratory_gates(row,p,pmf)
             u = (row["matrix_ATP"]/p["matrix_volume"])*(row["ADP"]/p["inside_volume_m3"])/p["nucleotide_scale"]**2
             v = (row["ATP"]/p["inside_volume_m3"])*(row["matrix_ADP"]/p["matrix_volume"])/p["nucleotide_scale"]**2
             bias = 1/(1+math.exp(-F*row["psi"]/(R*p["temperature_k"])))
@@ -219,8 +242,12 @@ def validate(root, calibration=False, diagnosis=False):
             v_pi = row["matrix_Pi"]/p["matrix_volume"]/p["phosphate_scale"]*(h_m/p["transport_h_scale"])**2
             require(close(row["PiC_rate"], p["pic_max"]*(u_pi-v_pi)/(1+u_pi+v_pi)), "reversible electroneutral PiC kinetics")
             if p.get("synthase_reversible", 0.0):
-                check_reversible_synthase(row, p, h_o, h_m, pmf)
+                kinetic=p.get('synthase_kinetics',0)
+                if diagnosis=='factorization' and row['time_s']<switches[name]-1e-9:
+                    kinetic=0
+                check_reversible_synthase(row,dict(p,synthase_kinetics=kinetic),h_o,h_m,pmf)
             else:
+                require(p.get('synthase_kinetics',0)==0,'kinetic control without matrix thermodynamics')
                 sat = lambda amount, k: amount/(amount+k*p["matrix_volume"])
                 affinity = p["h_per_atp"]*F*pmf-p["atp_load"]
                 drive = -math.expm1(-affinity/(R*p["temperature_k"])) if affinity > 0 else 0.0
