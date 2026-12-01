@@ -16,11 +16,21 @@ from validate_supply import (records, check_supply, expected_conductances, commo
 from validate_activity import check_pair, check_electrode
 from validate_basal_pump import check_pump
 from validate_outer_membrane import (check_frozen_fixture, check_transport, check_boundary_integral,
-                                     expected_outer, check_initial_state)
+                                     expected_outer)
 
 CONDITIONS = ('fixed', 'reversible', 'rev_g0_weak', 'rev_g0_strong', 'rev_no_o2')
 G0 = {'reversible': -30500.0, 'rev_g0_weak': -27900.0, 'rev_g0_strong': -33500.0, 'rev_no_o2': -30500.0}
 SYNTHASE_KEYS = ('synthase_reversible', 'synthase_g0')
+
+
+# Instantaneous rates that legitimately differ at t=0 between synthase modes (and
+# boundary/transport rates, as in v0.19); every state and extent must be equal.
+DERIVED_RATES = {'glc_import_rate', 'O2_import_rate', 'outer_H_rate', 'outer_phi', 'synth_rate', 'food_rate'}
+
+
+def check_initial_state(a, b):
+    require({k: v for k, v in a.items() if k not in DERIVED_RATES}
+            == {k: v for k, v in b.items() if k not in DERIVED_RATES}, 'intervention changed initial state')
 
 
 def condition_of(name):
@@ -111,7 +121,7 @@ def validate(root):
                 and p['synthase_max'] == 5e-15, 'unregistered synthase stoichiometry/load/capacity')
         require(math.isclose(y['h_per_atp'], p['h_per_atp'], rel_tol=1e-15) and y['capacity'] == p['synthase_max']
                 and y['adp_scale'] == p['synthase_kd'] and y['pi_scale'] == p['synthase_kp']
-                and y['h_scale'] == p['synthase_kh'] and y.get('atp_scale', p['synthase_kt']) == p['synthase_kt'],
+                and y['h_scale'] == p['synthase_kh'] and y['atp_scale'] == p['synthase_kt'],
                 'synthase.csv disagrees with metadata')
         gh, gk = expected_outer(p)
         require(math.isclose(c['gH'], gh, rel_tol=1e-12) and math.isclose(c['gK'], gk, rel_tol=1e-12),
@@ -152,6 +162,11 @@ def validate(root):
             p = params[rn]
             pair['min_synth_rate_rest'] = min(r['synth_rate'] for r in rest)
             pair['hydrolysis_samples_rest'] = sum(r['synth_rate'] < 0 for r in rest)
+            # Exploratory (added after review): the registered M rule ("any sample
+            # < 0") is also met by the initial transient with O2 present; sustained
+            # hydrolysis after the first 50 ms discriminates the O2-free arm.
+            pair['hydrolysis_samples_rest_after_50ms'] = sum(
+                r['synth_rate'] < 0 for r in rest if r['time_s'] > 0.05)
             # Registered T: every arm, rest and train, against the real affinity.
             pair['thermo_audit_g0_-30.5'] = {m: thermodynamic_audit(traces[n], params[n])
                                              for m, n in (('rest', rn), ('train', tn))}
