@@ -28,3 +28,4 @@ pub mod synapse;
 pub mod mdh2;
 
 pub mod got;
+pub mod substrate_supply;
