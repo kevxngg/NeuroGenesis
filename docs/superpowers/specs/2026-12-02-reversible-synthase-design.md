@@ -51,21 +51,31 @@ kJ/mol, las mismas que en v0.17. No se ajustan por resultado.
 ## Cinética (ley reducida, no el mecanismo rotatorio)
 
 ```text
-u  = (ADP/K_D)(Pi/K_P)(H_m/K_H)(H_IMS/K_H)^n       (sustratos de síntesis)
-ln v = ln u - A/RT                                 (calculado por su propia
-       = ln ATP + ln aw + n ln H_m - nFpsi/RT - G0/RT + constantes)
-Df = (1+ADP/K_D)(1+Pi/K_P)(1+H_m/K_H)(1+H_IMS/K_H)^n
-J+ = V u/(Df+v)     J- = V v/(Df+v)     J = J+ - J-
+s = (ADP/K_D)(Pi/K_P)(H_m/K_H)(H_IMS/H_m)^n        (acción de masas de síntesis)
+p = (ATP/K_T) a_w                                  (acción de masas de hidrólisis)
+L = A/RT - ln s + ln p
+  = G0/RT - ln c0 + ln K_D + ln K_P - ln K_T + ln(K_H/H_ref) + n F psi/RT
+J+ = V sigma(L) s/(1+s+p)     J- = V sigma(-L) p/(1+s+p)     sigma(x)=1/(1+e^-x)
 ```
 
-K_D = K_P = 0,1 mol/m³ y K_H = 1e-6 mol/m³ son las semisaturaciones del modo
-legacy; V = `synthase_max_mol_s`. Propiedades: J+/J- = exp(A/RT) (balance
-detallado local); J = 0 en A = 0; J·A >= 0; |J| <= V; ATP = 0 permite sólo
-síntesis; ADP = 0 o Pi = 0 permiten sólo hidrólisis; H_IMS -> 0 deja hidrólisis.
-ln v se calcula con su expresión propia (sin ADP, Pi ni H_IMS) para evitar
-∞ - ∞ cuando un sustrato es cero. Cerca del equilibrio se usa expm1.
-En el límite muy favorable a síntesis se recupera una ley de saturación
-similar a la legacy, con (H_IMS)^n en lugar de H_IMS^1: no se afirma igualdad.
+L no depende de ninguna concentración (se cancelan en la derivación), y es el
+mismo patrón acotado por voltaje que usa ANT en este repositorio. Propiedades:
+J+/J- = exp(A/RT) (balance detallado local); J = 0 en A = 0; J·A >= 0;
+|J| <= V; ATP = 0 permite sólo síntesis; ADP, Pi o H_IMS = 0 permiten sólo
+hidrólisis; H_m = 0 con n > 1 satura la síntesis. K_D = K_P = K_T = 0,1
+mol/m³ y K_H = H_ref = 1e-4 mol/m³ son escalas condicionales no identificadas;
+V = `synthase_max_mol_s`. Con estos valores el cambio de dirección a pH igual
+ocurre hacia psi ≈ 0,20 V; a psi = 0 la síntesis queda suprimida (sigma ≈ e^-22).
+
+### Revisión de la primera ley (detectada por TDD en CI)
+
+La primera versión usaba J = V (u - v)/(Df + v) con toda la termodinámica en v.
+Equivale a una afinidad efectiva por ATP del orden de 1e-11 mM a psi bajo: con
+ATP matricial inicial cero el equilibrio se alcanza con ~1e-29 mol y la tasa de
+relajación (~1e15 s^-1) desborda el RK4 explícito (ATP matricial negativo en la
+primera etapa). Era termodinámicamente correcta pero cinéticamente patológica.
+La ley acotada conserva la misma afinidad y da tasas de relajación del orden de
+V/(K_T V_m) ≈ 250 s^-1. No se añadieron recortes ni reinicios.
 
 Precedente de una sintasa reversible termodinámicamente consistente con psi en
 un modelo de fosforilación oxidativa: Beard 2005. No se importan sus parámetros.
