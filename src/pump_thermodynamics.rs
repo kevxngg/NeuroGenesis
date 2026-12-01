@@ -198,14 +198,45 @@ pub struct BasalFit {
     pub pump_current_a_m2: f64,
 }
 
+/// Which chloride inventory is changed so that the initial ECl equals Vm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChlorideClosure {
+    /// v0.17 behaviour: raise extracellular Cl. With the activity fixture this
+    /// leaves about 180 mM more permeant anions than cations outside.
+    Extracellular,
+    /// Lower intracellular Cl and keep the extracellular composition unchanged;
+    /// the intracellular deficit is attributed to impermeant anions.
+    Intracellular,
+}
+
 /// Conditional species-wise closure; potassium background is a free family parameter.
 /// This solves constraints, not observed kinetic data. No runtime resetting occurs.
+/// Kept for v0.17 reproducibility: equivalent to `ChlorideClosure::Extracellular`.
 pub fn calibrate_basal(
+    p: CoupledParameters,
+    g: Geometry,
+    initial: InitialConditions,
+    kinetics: ReversiblePump,
+    potassium_background_s_m2: f64,
+) -> Result<BasalFit, &'static str> {
+    calibrate_basal_with(
+        p,
+        g,
+        initial,
+        kinetics,
+        potassium_background_s_m2,
+        ChlorideClosure::Extracellular,
+    )
+}
+
+/// Same Na/K closure as `calibrate_basal`, with an explicit chloride choice.
+pub fn calibrate_basal_with(
     p: CoupledParameters,
     g: Geometry,
     mut initial: InitialConditions,
     mut kinetics: ReversiblePump,
     potassium_background_s_m2: f64,
+    chloride: ChlorideClosure,
 ) -> Result<BasalFit, &'static str> {
     initial.pools.validate()?;
     kinetics.validate()?;
@@ -265,10 +296,22 @@ pub fn calibrate_basal(
         return Err("unresolvable fitted pump capacity");
     }
     // Derive chloride equilibrium as initial boundary condition, not a time-dependent clamp.
-    initial.chloride_outside_mol = initial.chloride_inside_mol * g.outside_volume_m3
-        / g.inside_volume_m3
-        * (-FARADAY_C_MOL * vm / (R * TEMPERATURE_K)).exp();
-    if !initial.chloride_outside_mol.is_finite() || initial.chloride_outside_mol <= 0.0 {
+    // For Cl- (z=-1), ECl=Vm requires [Cl]o/[Cl]i = exp(-F Vm/RT).
+    let ratio = (-FARADAY_C_MOL * vm / (R * TEMPERATURE_K)).exp();
+    match chloride {
+        ChlorideClosure::Extracellular => {
+            initial.chloride_outside_mol =
+                initial.chloride_inside_mol * g.outside_volume_m3 / g.inside_volume_m3 * ratio;
+        }
+        ChlorideClosure::Intracellular => {
+            initial.chloride_inside_mol =
+                initial.chloride_outside_mol * g.inside_volume_m3 / g.outside_volume_m3 / ratio;
+        }
+    }
+    if ![initial.chloride_outside_mol, initial.chloride_inside_mol]
+        .iter()
+        .all(|x| x.is_finite() && *x > 0.0)
+    {
         return Err("unresolvable basal chloride reference");
     }
     let model = PumpModel {
