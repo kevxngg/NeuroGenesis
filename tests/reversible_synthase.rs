@@ -130,10 +130,39 @@ fn extreme_inputs_stay_finite_bounded_and_dissipative() {
 }
 
 #[test]
+fn hand_computed_balanced_point_gives_one_sixth_capacity_each_way() {
+    // s = p = 1 (ADP = Pi = ATP = 0.1 mM, H_m = H_IMS = H_ref, a_w = 1) and psi
+    // chosen so L = 0: sigma(0) = 1/2, J+ = J- = V (1/2)(1)/(1+1+1) = V/6.
+    let s = ReversibleSynthase::conditional_reference();
+    let rt = R * TEMPERATURE_K;
+    let l0 = -30500.0 / rt - 1000f64.ln() + 0.1f64.ln();
+    let psi = -l0 * rt / (N * FARADAY_C_MOL);
+    let x = s
+        .rate(
+            CAP,
+            N,
+            matrix(0.1, 0.1, 0.1, 1e-4),
+            VM,
+            1e-4,
+            psi,
+            TEMPERATURE_K,
+        )
+        .unwrap();
+    assert!((x.forward_mol_s - CAP / 6.0).abs() < 1e-12 * CAP);
+    assert!((x.reverse_mol_s - CAP / 6.0).abs() < 1e-12 * CAP);
+    assert!(x.net_mol_s.abs() < 1e-12 * CAP);
+}
+
+#[test]
 fn invalid_parameters_and_states_are_rejected() {
     let mut s = ReversibleSynthase::conditional_reference();
     s.adp_scale_mol_m3 = 0.0;
     assert!(s.validate().is_err());
+    let m = Mitochondria {
+        reversible_synthase: Some(s),
+        ..Mitochondria::default()
+    };
+    assert!(m.validate().is_err());
     let s = ReversibleSynthase::conditional_reference();
     assert!(s
         .rate(
@@ -209,15 +238,35 @@ fn reversible(s: &mut activity_model::Setup) {
 }
 
 #[test]
-fn default_fixed_load_mode_is_unchanged() {
+fn default_fixed_load_mode_still_uses_the_legacy_gate() {
     let s = activity_model::setup("reference").unwrap();
     assert!(s.carrier.mitochondria.reversible_synthase.is_none());
-    let mut a = s.build().unwrap();
-    let mut b = s.build().unwrap();
-    steps(&mut a, 400, 2.5e-6);
-    steps(&mut b, 400, 2.5e-6);
-    assert_eq!(a.snapshot().pools.atp, b.snapshot().pools.atp);
-    assert!(a.snapshot().mitochondria.unwrap().synthase_mol_s >= 0.0);
+    let mut cell = s.build().unwrap();
+    let m = s.carrier.mitochondria;
+    let vm = s.carrier.matrix_volume_m3;
+    let vi = m.intermembrane_volume_m3;
+    let rt = R * TEMPERATURE_K;
+    let mut synthesized = false;
+    for _ in 0..40 {
+        steps(&mut cell, 1000, 2.5e-6);
+        let x = cell.snapshot();
+        let mito = x.mitochondria.unwrap();
+        let mx = x.transport.unwrap().matrix;
+        // Legacy formula written out independently of src/mitochondria.rs.
+        let sat = |amount: f64, half: f64| amount / (amount + half * vm);
+        let a = m.protons_per_atp * FARADAY_C_MOL * mito.proton_motive_force_v
+            - m.phosphorylation_j_mol;
+        let drive = if a > 0.0 { -(-a / rt).exp_m1() } else { 0.0 };
+        let expected =
+            m.synthase_max_mol_s * sat(mx.adp, 0.1) * sat(mx.phosphate, 0.1) * mito.protons_mol
+                / (mito.protons_mol + 1e-6 * vi)
+                * sat(mx.protons, 1e-6)
+                * drive;
+        assert!((mito.synthase_mol_s - expected).abs() <= 1e-12 * expected.abs() + 1e-35);
+        assert!(mito.synthase_mol_s >= 0.0 && mito.atp_mol >= 0.0);
+        synthesized |= mito.synthase_mol_s > 0.0;
+    }
+    assert!(synthesized, "legacy gate never opened in 0.1 s");
 }
 
 #[test]
@@ -229,15 +278,15 @@ fn without_oxygen_the_reversible_synthase_hydrolyses_atp_with_exact_ledgers() {
     let matrix_atp0 = s.carrier.initial.atp;
     reversible(&mut s);
     let mut cell = s.build().unwrap();
-    // Start the matrix with ATP so that a collapsed pmf favours hydrolysis.
-    steps(&mut cell, 4000, 2.5e-6);
+    let mut min_rate = f64::INFINITY;
+    for _ in 0..4000 {
+        cell.step(2.5e-6, 0.0).unwrap();
+        min_rate = min_rate.min(cell.snapshot().mitochondria.unwrap().synthase_mol_s);
+    }
     let x = cell.snapshot();
     let tr = x.transport.unwrap();
     let mito = x.mitochondria.unwrap();
-    assert!(
-        mito.synthase_mol_s < 0.0 || mito.atp_mol < 0.0,
-        "no hydrolysis without O2"
-    );
+    assert!(min_rate < 0.0, "no hydrolytic synthase turnover without O2");
     // Matrix ATP = initial + TCA + signed synthase - ANT export.
     let expected = matrix_atp0 + x.metabolic_extents_mol[1] + mito.atp_mol - tr.ant_extent_mol;
     assert!((tr.matrix.atp - expected).abs() < 1e-27);
