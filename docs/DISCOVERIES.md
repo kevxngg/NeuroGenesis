@@ -1,0 +1,117 @@
+# Registro de descubrimientos del Programa Ultron
+
+Registro permanente y sólo de adición. Las entradas no se borran ni se
+reescriben: si un hallazgo cae, se añade una línea que lo explica y cambia su
+nivel. Incluye resultados negativos, predicciones refutadas y anomalías que
+resultaron ser errores, porque también enseñan.
+
+Todo lo aquí registrado es un resultado **del modelo**. Que sea cierto en la
+naturaleza exige el nivel 7.
+
+## Escalera de evidencia
+
+| Nivel | Nombre | Criterio para alcanzarlo |
+|---:|---|---|
+| 0 | Observación | Registrada con commit, configuración y semilla; la repetición determinista coincide byte a byte o dentro de la tolerancia documentada |
+| 1 | Anomalía | Difiere de una expectativa o modelo nulo fijado antes; se registra antes de intentar explicarla |
+| 2 | Reproducida | Aparece en ejecuciones independientes (≥ 20 semillas si hay azar; en dinámica determinista, en las variaciones de estado inicial registradas) con su tamaño de efecto |
+| 3 | Robusta | Supera las ocho comprobaciones de artefactos (abajo); se mapea la región de parámetros donde existe |
+| 4 | Explicada | Un modelo reducido la reproduce; intervenir el mecanismo propuesto la elimina como se predijo; alternativas descartadas |
+| 5 | Replicada | Una implementación independiente (validador Python escrito desde la especificación, u otro código) la reproduce cuantitativamente |
+| 6 | Candidata a contribución original | Búsqueda documentada de antecedentes sin equivalente; una predicción nueva prerregistrada y confirmada; revisión experta externa. Se formula como novedad del modelo |
+| 7 | Corroborada en la naturaleza | Una predicción del modelo se confirma en datos físicos o biológicos no usados para ajustarlo |
+
+## Ocho comprobaciones de artefactos (nivel 3)
+
+1. Paso de integración a la mitad: orden de convergencia observado cercano al
+   teórico.
+2. Precisión numérica distinta (f32 frente a f64, o mayor precisión).
+3. Al menos dos integradores de tipo distinto.
+4. Invariancia frente a semillas y orden de reducciones; repetición determinista.
+5. Cambio de condiciones de contorno y tamaño del sistema.
+6. Sensibilidad global de parámetros; región de existencia.
+7. Auditorías de conservación (energía, masa, carga, probabilidad).
+8. Reproducción por el validador independiente dentro de la tolerancia declarada.
+
+## Protocolo ante un fenómeno potencialmente nuevo
+
+1. Registrarlo aquí como observación o anomalía, sin interpretarlo.
+2. Descartar errores de programación, integración, precisión y parámetros
+   (comprobaciones 1–8).
+3. Buscar antecedentes en la literatura: bases (Web of Science o Scopus,
+   PubMed, arXiv, bioRxiv), sinónimos, grupos adimensionales equivalentes y
+   citas hacia atrás y hacia delante. Anotar consultas y fechas.
+4. Formular hipótesis sobre su origen.
+5. Diseñar experimentos independientes y prerregistrarlos.
+6. Controles, sensibilidad y estabilidad.
+7. Condiciones necesarias para que aparezca y desaparezca.
+8. Implicaciones físicas, químicas, biológicas o cognitivas, separando hecho
+   de especulación.
+9. Documentar ecuaciones, datos, resultados y límites, con código para
+   reproducirlo.
+10. Ampliar la hoja de ruta si abre una línea nueva.
+
+## Formato de entrada
+
+```
+### U-AAAA-NNN  Título breve
+Tipo: observación | anomalía | hipótesis original | fenómeno reproducido |
+      resultado negativo | predicción refutada | artefacto descartado
+Nivel: 0–7            Versión y commit: …        Fecha: …
+Qué se vio: …
+Antecedentes conocidos: … (o «búsqueda pendiente»)
+Comprobaciones superadas: …
+Siguiente paso: …
+Historial: fecha — cambio de nivel y motivo
+```
+
+## Entradas
+
+### U-2026-001  El O2 de la célula cerrada se agota en unos 2 s
+Tipo: resultado negativo · Nivel: 2 · Versión: v0.18.0
+Qué se vio: sin borde de aporte, el O2 intracelular se agota dentro de la
+ventana de 2 s y el ATP cae (de 1,15 a 0,83 mM en el escenario de
+referencia).
+Antecedentes conocidos: esperado por balance de masas; no es novedad.
+Consecuencia: se añadió el borde opcional de O2 y glucosa
+([SUBSTRATE_SUPPLY.md](SUBSTRATE_SUPPLY.md)).
+
+### U-2026-002  Con aporte de O2 el ATP no se sostiene a 10 s
+Tipo: resultado negativo · Nivel: 2 · Versión: v0.18.0
+Qué se vio: el estudio registrado no apoya ATP sostenido; el límite propuesto
+(análisis exploratorio, no registrado) era el compartimento intermembrana
+cerrado a protones y la saturación redox citosólica. Antecedentes: limitación propia del modelo, no novedad.
+Consecuencia: vía H/K citosol–IMS en v0.19
+([OUTER_MEMBRANE.md](OUTER_MEMBRANE.md)).
+
+### U-2026-003  La sintasa de carga fija gira contra su afinidad real
+Tipo: artefacto descartado · Nivel: 4 · Versión: v0.20.0
+Qué se vio: con la química del ATP de la bomba, la sintasa legacy sintetizaba
+contra su afinidad en 17–94 % de las muestras según G0. Era una inconsistencia
+termodinámica del modelo, no un fenómeno. Consecuencia: sintasa reversible
+([SYNTHASE.md](SYNTHASE.md)).
+
+### U-2026-004  El ATP no depende de la energía de la puerta respiratoria
+Tipo: predicción refutada · Nivel: 2 (explicación en nivel 1) · Versión: v0.22.0
+Qué se vio: mover la puerta fija de 210 a 230 kJ/mol cambia el ATP a 10 s un
+0,31 %; la predicción registrada esperaba dependencia. Con potenciales redox
+reales, +0,007 %. Reproducido en Windows y Linux (diferencia ≤ 3e-15) y a
+medio paso. Hipótesis de mecanismo (no probada): el ATP sigue al aporte de
+NADH matricial; el flujo respiratorio cambia sólo +0,29 %.
+Antecedentes conocidos: la limitación de la respiración por el aporte de
+sustrato, frente al control por ADP y pmf, está estudiada en mitocondrias
+aisladas; búsqueda específica pendiente. Faltan las comprobaciones de
+precisión, integrador y sensibilidad global para el nivel 3. No es
+candidata a novedad. Ver [RESPIRATION.md](RESPIRATION.md).
+
+### U-2026-005  El ATP a 10 s no es estacionario
+Tipo: observación · Nivel: 2 · Versión: v0.22.0
+Qué se vio: en todos los brazos el ATP alcanza ≈ 1,89 mM hacia 1,66 s y luego
+deriva -0,0255 mM/s a 10 s, con glucólisis casi detenida. Siguiente paso:
+explicar la deriva antes de usar endpoints a 10 s como estados del sistema.
+
+### U-2026-006  La puerta real del quinol no se pudo evaluar
+Tipo: resultado negativo · Nivel: 0 · Versión: v0.22.0
+Qué se vio: en el fixture usado la lanzadera glicerol-fosfato no lleva flujo,
+así que la puerta real del quinol nunca actuó (B3 vacío). Siguiente paso:
+un fixture con flujo GPS.
