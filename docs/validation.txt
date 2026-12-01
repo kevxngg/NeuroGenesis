@@ -485,3 +485,21 @@ delpropietario sinrevisionadicional; proteccionmain sin cambios. Ocho checks
 previos verdes,245Rust/61Python porCI;28commits individuales conservados.
 Cambios de cierre posteriores: solo documentos, uncommitporarchivo. Verificar
 CI de main antes de tag/Release; enlaces finales adjuntos a la publicacion.
+
+
+v0.22.0 candidato - Puerta redox fija y respiracion con potenciales reales
+Registros congelados e8706ba (A) y 50d60e2 (B) antes de endpoints.
+A: ATP reposo 10 s 1.662693/1.665938/1.667864 mM con 210/220/230 kJ/mol;
+monotono, amplitud 0.31 % < 1 %: gate_insensitive, prediccion refutada.
+Brazos limitados por su puerta; control 220 identico a v0.20 reversible.
+B: puerta real NADH (Thauer 1977, Henry Sander 2023). ATP real_nadh 1.666062
+frente a 1.665938 (+7.4e-5): B1 supported. pmf 0.228958 > 0.227920 V y a
+0.094 mV de su techo real: B2 supported, signo dentro de la incertidumbre
+de parametros. B1 de baja severidad (A predecia 1.2e-4). B3 no evaluable:
+GPS sin flujo en el fixture (real_nadh_q identico a real_nadh). T sin
+violaciones (puertas y flujos vn/Qox_rate): coherencia de implementacion.
+Red-team: ATP a 10 s no estacionario (-0.0255 mM/s); el brazo 230 viola los
+potenciales reales (afinidad -8.9 kJ/mol); ATP sigue al aporte de NADH. Convergencia max Vm 3.10e-11 V,
+pools 2.89e-10. Sin O2: ATP 0.063 mM, pmf 54 mV.
+Local Windows (App Control desactivado por el propietario, sin elusion):
+258 Rust, 72 Python, fmt y clippy limpios. Linux CI es la referencia.
