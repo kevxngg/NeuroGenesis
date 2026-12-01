@@ -57,6 +57,13 @@ class RealGates(unittest.TestCase):
         qbad = audit_t([dict(r, vn=0.0, Qox_rate=1e-20)], P, pmf_of=lambda _r: 1.0)
         self.assertEqual(qbad['quinol'], 1)
 
+    def test_initial_state_check_ignores_only_the_intervened_gate(self):
+        from validate_respiration import check_initial_state_except_gate
+        a = dict(row(), nad_drive=1.0, vn=0.0)
+        check_initial_state_except_gate(dict(a, nad_drive=0.0), a)
+        with self.assertRaises(ValueError):
+            check_initial_state_except_gate(dict(a, NADH_m=1e-20), a)
+
     def test_static_head_and_depletion_close_the_gate(self):
         head = real_nadh_affinity(row(), P, 0.0) / (10 * F)
         self.assertEqual(quinol_gate(row(qh2=0.0), P, 0.1), 0.0)
