@@ -121,7 +121,10 @@ def validate(root, calibration=False, diagnosis=False):
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
 
-    if diagnosis=="factorization":
+    if diagnosis=="redox":
+        names={f"redox_{e}_{mode}" for e in (210,220,230) for mode in ("rest","train")}
+        names.update({"redox_220_rest_half","redox_220_train_half"})
+    elif diagnosis=="factorization":
         names={f'{c}_{m}{suffix}' for c in ('fixed_after_warmup','mass_action','proton_saturated','real_gate') for m in ('rest','train') for suffix in ('','_half')}
     elif diagnosis=="synthase":
         names={f"{condition}_{mode}" for condition in ("fixed","reversible","rev_g0_weak","rev_g0_strong","rev_no_o2") for mode in ("rest","train")}
@@ -156,7 +159,7 @@ def validate(root, calibration=False, diagnosis=False):
     # A registered run may stop at a rejected step; its trace ends at the last
     # sampled committed step reported in activity.csv (v0.18 supply study only).
     completed = {}
-    if diagnosis in ("substrate_supply","outer_membrane","synthase","factorization"):
+    if diagnosis in ("substrate_supply","outer_membrane","synthase","factorization","redox"):
         with (root / "activity.csv").open(encoding="utf-8", newline="") as stream:
             completed = {r["scenario"]: int(r["completed_steps"]) for r in csv.DictReader(stream)}
     switches={}
@@ -176,7 +179,7 @@ def validate(root, calibration=False, diagnosis=False):
         max_charge = max_inner = 0.0
         for row in rows:
             require(all(math.isfinite(v) for v in row.values()), "nonfinite output")
-            if diagnosis not in ('outer_membrane','synthase','factorization'):
+            if diagnosis not in ('outer_membrane','synthase','factorization','redox'):
                 require(all(row.get(k,0.0)==0.0 for k in ('ims_K','outer_H','outer_H_rate','outer_phi')),'outer transport enabled in a legacy study')
             require(all(row[k] >= 0 for k in SPECIES), "negative compartment inventory")
             current = totals(row)
