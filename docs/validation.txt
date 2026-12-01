@@ -479,3 +479,9 @@ no pasos rechazados. Fcontraafinidad94.5025% muestras definidas conflujo reposo.
 Recuperacion ionica parcial, deriva basal, NAD/pH y respiracion fija pendientes;
 no estado estacionario ni validacion biologica. AUDIT_V021 ySYNTHASE_FACTORIZATION.
 Integracion/publicacion requieren aprobacionPR ychecks del ultimo commit.
+
+Integracion v0.21: PR1 integrado conmerge ef09648 porautorizacion explicita
+delpropietario sinrevisionadicional; proteccionmain sin cambios. Ocho checks
+previos verdes,245Rust/61Python porCI;28commits individuales conservados.
+Cambios de cierre posteriores: solo documentos, uncommitporarchivo. Verificar
+CI de main antes de tag/Release; enlaces finales adjuntos a la publicacion.
