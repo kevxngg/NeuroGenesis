@@ -347,7 +347,11 @@ impl CoupledNeuron {
     fn pools_at(&self, x: [f64; STATE]) -> Result<(MolarPools, f64, f64, f64), &'static str> {
         if x.iter().any(|v| !v.is_finite())
             || (self.pump_model.is_none() && x[7] < 0.0)
-            || x[9..15].iter().any(|v| *v < 0.0)
+            || x[9..14].iter().any(|v| *v < 0.0)
+            || (x[14] < 0.0
+                && self
+                    .transport
+                    .is_none_or(|t| t.mitochondria.reversible_synthase.is_none()))
             || x[19..21].iter().any(|v| *v < 0.0)
         {
             return Err("invalid integrated fluxes");
