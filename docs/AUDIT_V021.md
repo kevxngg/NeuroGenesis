@@ -106,3 +106,22 @@ La cobertura temática inicial sigue siendo 26/40 (65%), sin avance porcentual
 cuantificable de un cerebro o una mente completados. No hay funciones cognitivas
 nuevas demostradas. Integrar y publicar v0.21 sólo después del PR aprobado y
 checks vigentes; este documento no confirma una Release existente.
+
+
+## Integración autorizada por el propietario
+
+El estado pendiente de aprobación descrito arriba corresponde al cierre inicial
+del candidato. Posteriormente el propietario autorizó explícitamente integrar
+sin la revisión del otro colaborador. El PR #1 se integró con un merge normal
+`ef0964801a2580cbe49e39a77175a1981854d73c`, mediante los permisos de administrador
+que permite la configuración existente. No se modificó la protección de main.
+Los 28 commits individuales originales se conservan, sin squash ni rebase.
+
+Antes de esa integración los ocho checks del candidato e486a3b estaban verdes:
+245 Rust y 61 Python por ejecución, todos los ejemplos y validadores. Los dos
+contrastes registrados se reprodujeron exactamente en ambos CI finales.
+La actualización posterior de publicación modifica sólo documentación, cada
+archivo en su propio commit. No cambia código, parámetros, registro o resultados.
+Se verifica el CI de main antes del tag; la Release enlaza la evidencia final.
+La autorización nueva sustituye únicamente la restricción operativa de esperar
+otra aprobación; no cambia el protocolo ni la interpretación científica.
