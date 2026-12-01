@@ -36,8 +36,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut outer_mode = false;
     let mut synthase_mode = false;
     let mut factorization = false;
+    let mut redox = false;
     for arg in args {
-        if arg == "--factorization" && !outer_mode && !synthase_mode && !factorization {
+        let free = !outer_mode && !synthase_mode && !factorization && !redox;
+        if arg == "--redox" && free {
+            // v0.22 study: reversible synthase R; only nad_redox_j_mol varies.
+            redox = true;
+        } else if arg == "--factorization" && !outer_mode && !synthase_mode && !factorization {
             factorization = true;
         } else if arg == "--outer" && !outer_mode && !synthase_mode && !factorization {
             outer_mode = true;
@@ -49,7 +54,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             divisor_seen = true;
         } else {
             return Err(
-                "usage: substrate_supply <folder> [duration-divisor] [--outer|--synthase]".into(),
+                "usage: substrate_supply <folder> [duration-divisor] [--outer|--synthase|--factorization|--redox]"
+                    .into(),
             );
         }
     }
@@ -82,7 +88,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     } else {
         None
     };
-    let mut synthase_csv = if synthase_mode || factorization {
+    let mut synthase_csv = if synthase_mode || factorization || redox {
         let mut w = BufWriter::new(File::create(root.join("synthase.csv"))?);
         writeln!(
             w,
@@ -92,7 +98,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     } else {
         None
     };
-    let outer_mode_any = outer_mode || synthase_mode || factorization;
+    let outer_mode_any = outer_mode || synthase_mode || factorization || redox;
     let mut outer_csv = if outer_mode_any {
         let mut w = BufWriter::new(File::create(root.join("outer.csv"))?);
         writeln!(w, "scenario,gH,gK,initial_K")?;
@@ -100,7 +106,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     } else {
         None
     };
-    let conditions: &[&str] = if factorization {
+    let conditions: &[&str] = if redox {
+        &["redox_210", "redox_220", "redox_230"]
+    } else if factorization {
         &[
             "fixed_after_warmup",
             "mass_action",
@@ -121,7 +129,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         &supply_model::CONDITIONS
     };
     for &condition in conditions {
-        let refined = if synthase_mode {
+        let refined = if redox {
+            "redox_220"
+        } else if synthase_mode {
             "reversible"
         } else if outer_mode {
             "open"
@@ -160,6 +170,17 @@ fn main() -> Result<(), Box<dyn Error>> {
                         _ => -30500.0,
                     };
                     setup.carrier.mitochondria.reversible_synthase = Some(model);
+                }
+                if redox {
+                    // Same R law as the v0.20 `reversible` arm; the fixed redox gate
+                    // energy of NADH respiration is the only change between arms.
+                    setup.carrier.mitochondria.reversible_synthase =
+                        Some(ReversibleSynthase::conditional_reference());
+                    setup.carrier.mitochondria.nad_redox_j_mol = match condition {
+                        "redox_210" => 210000.0,
+                        "redox_230" => 230000.0,
+                        _ => 220000.0,
+                    };
                 }
                 let selected = match condition {
                     "fixed_after_warmup" => SynthaseKinetics::LegacyFixedDiagnostic,
