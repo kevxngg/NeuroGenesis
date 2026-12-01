@@ -26,7 +26,7 @@ class RedoxRules(unittest.TestCase):
     def test_non_monotone_is_not_supported_and_missing_is_indeterminate(self):
         c = evaluate(pairs(1.70, 1.66, 1.72))
         self.assertFalse(c['P1_monotone_increasing'])
-        self.assertEqual(status(c, True, None), 'not_supported')
+        self.assertEqual(status(c, True, True), 'not_supported')
         c = evaluate(pairs(None, 1.66, 1.72))
         self.assertEqual(status(c, True, True), 'indeterminate')
 
@@ -34,6 +34,8 @@ class RedoxRules(unittest.TestCase):
         c = evaluate(pairs(1.60, 1.66, 1.72))
         self.assertEqual(status(c, False, True), 'unverified')
         self.assertEqual(status(c, True, False), 'unverified')
+        # A control that was never run cannot support an interpretation.
+        self.assertEqual(status(c, True, None), 'unverified')
 
     def test_gate_bound_requires_every_arm(self):
         c = evaluate(pairs(1.60, 1.66, 1.72, bound=(True, False, True)))
