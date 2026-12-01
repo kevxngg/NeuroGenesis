@@ -14,10 +14,13 @@ use crate::{
     redox_shuttles::{RedoxShuttles, ShuttleSnapshot},
     regeneration::AdenylateKinase,
     shuttle_enzymes::{EnzymeSnapshot, ShuttleEnzymes},
+    substrate_supply::SubstrateSupply,
 };
 
 pub const FARADAY_C_MOL: f64 = AVOGADRO_PER_MOL * ELEMENTARY_CHARGE_C;
 pub const TEMPERATURE_K: f64 = 279.45;
+/// Integrated state length; [29] and [30] are glucose and O2 import extents.
+const STATE: usize = 31;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Geometry {
@@ -87,6 +90,11 @@ pub struct Snapshot {
     pub sodium_channel_outward_mol: f64,
     pub potassium_channel_outward_mol: f64,
     pub chloride_channel_outward_mol: f64,
+    /// Signed cumulative boundary imports and their current rates (zero when closed).
+    pub glucose_import_mol: f64,
+    pub oxygen_import_mol: f64,
+    pub glucose_import_mol_s: f64,
+    pub oxygen_import_mol_s: f64,
 }
 
 #[derive(Debug, Clone)]
@@ -102,10 +110,12 @@ pub struct CoupledNeuron {
     shuttles: Option<RedoxShuttles>,
     enzymes: Option<ShuttleEnzymes>,
     pump_model: Option<PumpModel>,
+    supply: Option<SubstrateSupply>,
     // V,m,h,n, Na/K/Cl fluxes, pump, AK, glycolysis, TCA, NAD/FAD respiration,
     // LDH, ATP synthase extent, signed proton leak, ANT/PiC, signed MAS, forward glycerol shuttle/Q oxidation extents.
-    // Followed by eight signed MDH/GOT/GPD/OGC/AGC reaction extents.
-    x: [f64; 29],
+    // Followed by eight signed MDH/GOT/GPD/OGC/AGC reaction extents, then signed
+    // glucose and O2 import extents from an optional fixed-concentration boundary.
+    x: [f64; STATE],
     time_s: f64,
     injected_charge_c: f64,
 }
@@ -316,6 +326,7 @@ impl CoupledNeuron {
             shuttles,
             enzymes: None,
             pump_model: None,
+            supply: None,
             x: std::array::from_fn(|index| if index == 0 { initial.voltage_v } else { 0.0 }),
             time_s: 0.0,
             injected_charge_c: 0.0,
@@ -329,7 +340,7 @@ impl CoupledNeuron {
         Ok(result)
     }
 
-    fn pools_at(&self, x: [f64; 29]) -> Result<(MolarPools, f64, f64, f64), &'static str> {
+    fn pools_at(&self, x: [f64; STATE]) -> Result<(MolarPools, f64, f64, f64), &'static str> {
         if x.iter().any(|v| !v.is_finite())
             || (self.pump_model.is_none() && x[7] < 0.0)
             || x[9..15].iter().any(|v| *v < 0.0)
@@ -404,7 +415,7 @@ impl CoupledNeuron {
         Ok((p, cl_inside, cl_outside, bound))
     }
 
-    fn parameters_at(&self, x: [f64; 29]) -> Result<Parameters, &'static str> {
+    fn parameters_at(&self, x: [f64; STATE]) -> Result<Parameters, &'static str> {
         let (p, cl_inside, cl_outside, _) = self.pools_at(x)?;
         let g = self.geometry;
         let reversal = |valence, inside: f64, outside: f64| {
@@ -428,7 +439,7 @@ impl CoupledNeuron {
         Ok(parameters)
     }
 
-    fn measure_at(&self, x: [f64; 29]) -> Result<Snapshot, &'static str> {
+    fn measure_at(&self, x: [f64; STATE]) -> Result<Snapshot, &'static str> {
         let parameters = self.parameters_at(x)?;
         let (pools, chloride_inside_mol, chloride_outside_mol, buffer_bound_protons_mol) =
             self.pools_at(x)?;
@@ -443,26 +454,24 @@ impl CoupledNeuron {
         } else {
             None
         };
+        // Boundary imports add to the finite initial fuel pools; consumption is unchanged.
+        let mut supplied = self.bioenergetics.initial;
+        supplied.glucose += x[29];
+        supplied.oxygen += x[30];
         let (fuels, mut shuttles) = if let Some(config) = self.enzymes {
             let (fuel, state) = config.redox.after_sources(
-                self.bioenergetics.initial,
+                supplied,
                 metabolic_extents_mol,
                 [x[21], x[27], x[23], x[28]],
                 x[20],
             )?;
             (fuel, Some(state))
         } else if let Some(config) = self.shuttles {
-            let (fuel, state) = config.after(
-                self.bioenergetics.initial,
-                metabolic_extents_mol,
-                [x[18], x[19], x[20]],
-            )?;
+            let (fuel, state) =
+                config.after(supplied, metabolic_extents_mol, [x[18], x[19], x[20]])?;
             (fuel, Some(state))
         } else {
-            (
-                self.bioenergetics.initial.after(metabolic_extents_mol)?,
-                None,
-            )
+            (supplied.after(metabolic_extents_mol)?, None)
         };
         let mut cytosol_fuels = fuels;
         let mut matrix_fuels = fuels;
@@ -613,6 +622,12 @@ impl CoupledNeuron {
         {
             return Err("coupled current overflow");
         }
+        let [glucose_import_mol_s, oxygen_import_mol_s] = match self.supply {
+            Some(supply) => {
+                supply.rates_mol_s(fuels.glucose, fuels.oxygen, self.geometry.inside_volume_m3)?
+            }
+            None => [0.0, 0.0],
+        };
         Ok(Snapshot {
             time_s: self.time_s,
             membrane,
@@ -641,10 +656,18 @@ impl CoupledNeuron {
             sodium_channel_outward_mol: x[4],
             potassium_channel_outward_mol: x[5],
             chloride_channel_outward_mol: x[6],
+            glucose_import_mol: x[29],
+            oxygen_import_mol: x[30],
+            glucose_import_mol_s,
+            oxygen_import_mol_s,
         })
     }
 
-    fn derivative(&self, x: [f64; 29], injected_a_m2: f64) -> Result<[f64; 29], &'static str> {
+    fn derivative(
+        &self,
+        x: [f64; STATE],
+        injected_a_m2: f64,
+    ) -> Result<[f64; STATE], &'static str> {
         let observation = self.measure_at(x)?;
         let p = self.parameters_at(x)?;
         let mut hh = membrane::membrane_derivative(
@@ -693,6 +716,8 @@ impl CoupledNeuron {
             observation.enzymes.map_or(0.0, |e| e.rates_mol_s[5]),
             observation.enzymes.map_or(0.0, |e| e.rates_mol_s[6]),
             observation.enzymes.map_or(0.0, |e| e.rates_mol_s[7]),
+            observation.glucose_import_mol_s,
+            observation.oxygen_import_mol_s,
         ];
         if result.iter().all(|v| v.is_finite()) {
             Ok(result)
@@ -713,6 +738,17 @@ impl CoupledNeuron {
         }
         model.validate()?;
         self.pump_model = Some(model);
+        self.measure_at(self.x)?;
+        Ok(self)
+    }
+    /// Open the cell to a fixed glucose/O2 boundary before simulation only.
+    /// Consumes self; failure cannot partially mutate a caller's committed cell.
+    pub fn with_substrate_supply(mut self, supply: SubstrateSupply) -> Result<Self, &'static str> {
+        if self.time_s != 0.0 {
+            return Err("substrate supply must be selected before advancing");
+        }
+        supply.validate()?;
+        self.supply = Some(supply);
         self.measure_at(self.x)?;
         Ok(self)
     }
@@ -743,7 +779,7 @@ impl CoupledNeuron {
             return Err("invalid coupled timestep (must be <=10 us) or injection");
         }
         let x = self.x;
-        let add = |k: [f64; 29], scale: f64| std::array::from_fn(|i| x[i] + k[i] * scale);
+        let add = |k: [f64; STATE], scale: f64| std::array::from_fn(|i| x[i] + k[i] * scale);
         let k1 = self.derivative(x, injected_a_m2)?;
         let k2 = self.derivative(add(k1, dt_s / 2.0), injected_a_m2)?;
         let k3 = self.derivative(add(k2, dt_s / 2.0), injected_a_m2)?;
