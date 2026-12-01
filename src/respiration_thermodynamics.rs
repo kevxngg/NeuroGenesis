@@ -132,10 +132,11 @@ impl RespiratoryPotentials {
             return Some(f64::INFINITY);
         }
         let rt = R * temperature_k;
-        let ln_q = (nad_mol_m3 / nadh_mol_m3).ln()
-            - (matrix_h_mol_m3 / self.reference_h_mol_m3).ln()
-            + (water_mol_m3 / WATER).ln()
-            - 0.5 * self.ln_o2_activity(o2_mol_m3, temperature_k);
+        // Difference of logarithms: the NAD+/NADH ratio itself cannot underflow.
+        let ln_q =
+            nad_mol_m3.ln() - nadh_mol_m3.ln() - (matrix_h_mol_m3 / self.reference_h_mol_m3).ln()
+                + (water_mol_m3 / WATER).ln()
+                - 0.5 * self.ln_o2_activity(o2_mol_m3, temperature_k);
         let a = -(self.nadh_standard_j_mol() + rt * ln_q) - 10.0 * FARADAY_C_MOL * pmf_v;
         a.is_finite().then_some(a)
     }
@@ -167,7 +168,7 @@ impl RespiratoryPotentials {
             return Some(f64::INFINITY);
         }
         let rt = R * temperature_k;
-        let ln_q = (q_mol_m3 / qh2_mol_m3).ln() + (water_mol_m3 / WATER).ln()
+        let ln_q = q_mol_m3.ln() - qh2_mol_m3.ln() + (water_mol_m3 / WATER).ln()
             - 0.5 * self.ln_o2_activity(o2_mol_m3, temperature_k);
         let a = -(self.quinol_standard_j_mol() + rt * ln_q) - 6.0 * FARADAY_C_MOL * pmf_v;
         a.is_finite().then_some(a)
