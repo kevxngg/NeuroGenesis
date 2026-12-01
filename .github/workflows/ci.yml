@@ -72,3 +72,28 @@ jobs:
             output/basal_pump/pump.csv
             output/basal_pump/activity.csv
             output/basal_pump/experiments.csv
+  outer-membrane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example substrate_supply -- output/outer_membrane --outer
+      - run: python reference/validate_outer_membrane.py output/outer_membrane
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: outer-membrane-evidence
+          retention-days: 7
+          path: |
+            output/outer_membrane/analysis.json
+            output/outer_membrane/activity.csv
+            output/outer_membrane/pump.csv
+            output/outer_membrane/supply.csv
+            output/outer_membrane/outer.csv
+            output/outer_membrane/experiments.csv
+            output/outer_membrane/*_rest*.csv
+            output/outer_membrane/*_train*.csv
