@@ -3,7 +3,7 @@ import unittest
 import json
 from pathlib import Path
 from validate_shuttle_enzymes import check_outer_ledgers
-from validate_outer_membrane import passive_rate, evaluate, check_initial_state, check_frozen_fixture, check_transport
+from validate_outer_membrane import passive_rate, evaluate, check_initial_state, check_frozen_fixture, check_transport, check_boundary_integral, classify
 
 
 def fixture():
@@ -59,6 +59,8 @@ class OuterMembraneChecks(unittest.TestCase):
         self.assertFalse(evaluate({'open':small,'blocked':closed})['P2_recovery_Na_i'])
         absent=p({.35:1e-17,10.0:None})
         self.assertIsNone(evaluate({'open':absent,'blocked':closed})['P2_recovery_Na_i'])
+        small_missing=p({.35:1e-24,10.0:None})
+        self.assertFalse(evaluate({'open':small_missing,'blocked':closed})['P2_recovery_Na_i'])
 
     def test_equal_initial_states_allow_boundary_rates_but_reject_changed_atp(self):
         a=dict(ATP=8e-16,O2=2e-16,outer_H=0.0,outer_H_rate=0.0,outer_phi=0.0,O2_import_rate=0.0,glc_import_rate=0.0)
@@ -70,11 +72,14 @@ class OuterMembraneChecks(unittest.TestCase):
     def test_frozen_fixture_rejects_shared_parameter_drift(self):
         f=json.loads(Path(__file__).with_name('outer_membrane_v018_fixture.json').read_text())
         p=f['parameters'];v=p['inside_volume_m3']
-        first={k:c*v for k,c in (('ATP',.8),('ADP',1.22),('Pi',4.22),('Na_i',50),('K_i',400),('glucose',1),('O2',.2),('protons',1e-4))}
+        first=dict(f['initial_state'])
+        first.update({k:c*v for k,c in (('ATP',.8),('ADP',1.22),('Pi',4.22),('Na_i',50),('K_i',400),('glucose',1),('O2',.2),('protons',1e-4))})
         first.update(lactate=0,INa=-.03,IK=.02,ICl=0,Ipump=.01)
         check_frozen_fixture(p,f['pump'],first)
         with self.assertRaises(ValueError):
             check_frozen_fixture(dict(p,temperature_k=310.0),f['pump'],first)
+        with self.assertRaises(ValueError):
+            check_frozen_fixture(p,f['pump'],dict(first,NAD_c=2*first['NAD_c']))
 
     def test_observed_potential_must_cancel_observed_current(self):
         p=dict(inside_volume_m3=1,ims_volume=1)
@@ -84,6 +89,20 @@ class OuterMembraneChecks(unittest.TestCase):
         check_transport('known',[r],p,c)
         with self.assertRaises(ValueError):
             check_transport('corrupt',[dict(r,outer_phi=5e-13)],p,c)
+
+    def test_incomplete_refinement_cannot_support_primary_but_retains_observed_failure(self):
+        self.assertEqual(classify({'p':True},True,False),'indeterminate')
+        self.assertEqual(classify({'p':False},True,False),'not_supported')
+        self.assertEqual(classify({'p':True},False,False),'unverified_convergence')
+
+    def test_quadrature_covers_curved_prefix_but_rejects_halved_constant_extent(self):
+        # Known j=k*t², integral k*t³/3; one underresolved bin, no model outcome.
+        dt,k=.001,1e-12
+        rows=[dict(time_s=t,glc_import=0,glc_import_rate=0,O2_import=k*t**3/3,O2_import_rate=k*t*t) for t in (0,dt)]
+        check_boundary_integral('quadratic',rows)
+        rows=[dict(time_s=i*dt,glc_import=0,glc_import_rate=0,O2_import=.5e-15*i*dt,O2_import_rate=1e-15) for i in range(10)]
+        with self.assertRaises(ValueError):
+            check_boundary_integral('halved',rows)
 
 if __name__=='__main__':
     unittest.main()
