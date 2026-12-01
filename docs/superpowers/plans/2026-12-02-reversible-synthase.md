@@ -13,7 +13,9 @@ Bibliotecas estándar de Rust/Python. Un archivo por commit; sin force push.
 - [x] RED: `tests/reversible_synthase.rs` (falla por API ausente).
 - [x] GREEN en CI Linux de la termodinámica; integración falló por rigidez
   de la primera ley; ley acotada documentada.
-- [ ] CI de la ley acotada; modo `--synthase`; viabilidad de 0,05 s.
-- [ ] Congelar registro; ejecutar estudio de 10 s; validar.
-- [ ] Revisión independiente de código y crítica de resultados.
-- [ ] Documentación, versión 0.20.0, integración y publicación.
+- [x] CI de la ley acotada; modo `--synthase`; viabilidad de 0,05 s.
+- [x] Congelar registro (`10a9ab7`); estudio de 10 s; validar.
+- [x] Revisión independiente de código (8 hallazgos) y red-team de resultados
+  (atribución a cinética y puerta respiratoria; M débil; T según G0).
+- [x] Documentación y versión 0.20.0.
+- [ ] CI del commit final, integración y publicación.
