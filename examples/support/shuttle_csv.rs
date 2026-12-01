@@ -6,6 +6,7 @@ use neurogenesis_atomic_core::{
     mitochondrial_transport::MitochondrialTransport,
     regeneration::AdenylateKinase,
     shuttle_enzymes::ShuttleEnzymes,
+    synthase_thermodynamics::ReversibleSynthase,
 };
 use std::io::{self, Write};
 
@@ -26,6 +27,10 @@ pub fn write_metadata(
     let v = geometry.inside_volume_m3;
     let redox = model.redox;
     let mito = carrier.mitochondria;
+    // Legacy rows export the reference values with synthase_reversible = 0.
+    let synthase = mito
+        .reversible_synthase
+        .unwrap_or(ReversibleSynthase::conditional_reference());
     let kinase = AdenylateKinase::default();
     let k = bio.kinetics;
     let pp = p.pump;
@@ -65,6 +70,20 @@ pub fn write_metadata(
         ("fad_energy", mito.fad_redox_j_mol),
         ("synthase_max", mito.synthase_max_mol_s),
         ("leak_conductance", mito.leak_mol_s_v),
+        (
+            "synthase_reversible",
+            if mito.reversible_synthase.is_some() {
+                1.0
+            } else {
+                0.0
+            },
+        ),
+        ("synthase_g0", synthase.standard_hydrolysis_j_mol),
+        ("synthase_href", synthase.reference_h_mol_m3),
+        ("synthase_kd", synthase.adp_scale_mol_m3),
+        ("synthase_kp", synthase.phosphate_scale_mol_m3),
+        ("synthase_kt", synthase.atp_scale_mol_m3),
+        ("synthase_kh", synthase.proton_scale_mol_m3),
         ("sample_every", sample_every as f64),
         ("dt_s", dt_s),
         ("area_m2", geometry.area_m2),
