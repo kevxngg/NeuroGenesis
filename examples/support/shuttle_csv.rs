@@ -238,7 +238,7 @@ pub fn write_metadata(
 }
 
 pub fn write_header(csv: &mut impl Write) -> io::Result<()> {
-    writeln!(csv,"time_s,voltage_v,m,h,n,Na_i,Na_o,K_i,K_o,Cl_i,Cl_o,ATP,ADP,Pi,water,protons,ENa,EK,ECl,INa,IK,ICl,Ipump,cycles,Na_out,K_out,Cl_out,injected_charge_c,charge_residual_c,AMP,ak_extent,ak_rate,glucose,pyruvate,lactate,O2,CO2,NAD,NADH,FAD,FADH2,G,T,NR,FR,L,vg,vt,vn,vf,vl,food_ATP,food_rate,buffer_H,ims_H,ims_bound,transferred_H,psi,pmf,synth_ATP,synth_rate,leak_extent,leak_rate,nad_drive,fad_drive,matrix_ATP,matrix_ADP,matrix_Pi,matrix_water,matrix_H,matrix_bound,ANT,PiC,ANT_rate,PiC_rate,transfer_charge,NAD_c,NADH_c,NAD_m,NADH_m,Q,QH2,MAS,GPS,Qox,MAS_rate,GPS_rate,Qox_rate,OAA_c,Mal_c,Asp_c,Glu_c,AKG_c,OAA_m,Mal_m,Asp_m,Glu_m,AKG_m,DHAP,G3P,MDH1_e,OGC_e,MDH2_e,GOT2_e,AGC_e,GOT1_e,GPD1_e,GPD2_e,MDH1_v,OGC_v,MDH2_v,GOT2_v,AGC_v,GOT1_v,GPD1_v,GPD2_v,glc_import,O2_import,glc_import_rate,O2_import_rate")?;
+    writeln!(csv,"time_s,voltage_v,m,h,n,Na_i,Na_o,K_i,K_o,Cl_i,Cl_o,ATP,ADP,Pi,water,protons,ENa,EK,ECl,INa,IK,ICl,Ipump,cycles,Na_out,K_out,Cl_out,injected_charge_c,charge_residual_c,AMP,ak_extent,ak_rate,glucose,pyruvate,lactate,O2,CO2,NAD,NADH,FAD,FADH2,G,T,NR,FR,L,vg,vt,vn,vf,vl,food_ATP,food_rate,buffer_H,ims_H,ims_bound,transferred_H,psi,pmf,synth_ATP,synth_rate,leak_extent,leak_rate,nad_drive,fad_drive,matrix_ATP,matrix_ADP,matrix_Pi,matrix_water,matrix_H,matrix_bound,ANT,PiC,ANT_rate,PiC_rate,transfer_charge,NAD_c,NADH_c,NAD_m,NADH_m,Q,QH2,MAS,GPS,Qox,MAS_rate,GPS_rate,Qox_rate,OAA_c,Mal_c,Asp_c,Glu_c,AKG_c,OAA_m,Mal_m,Asp_m,Glu_m,AKG_m,DHAP,G3P,MDH1_e,OGC_e,MDH2_e,GOT2_e,AGC_e,GOT1_e,GPD1_e,GPD2_e,MDH1_v,OGC_v,MDH2_v,GOT2_v,AGC_v,GOT1_v,GPD1_v,GPD2_v,glc_import,O2_import,glc_import_rate,O2_import_rate,ims_K,outer_H,outer_H_rate,outer_phi")?;
     Ok(())
 }
 
@@ -351,6 +351,10 @@ pub fn write_snapshot(csv: &mut impl Write, cell: &CoupledNeuron) -> io::Result<
         s.oxygen_import_mol,
         s.glucose_import_mol_s,
         s.oxygen_import_mol_s,
+        s.outer_membrane.map_or(0.0, |o| o.potassium_mol),
+        s.outer_membrane.map_or(0.0, |o| o.proton_extent_mol),
+        s.outer_membrane.map_or(0.0, |o| o.proton_mol_s),
+        s.outer_membrane.map_or(0.0, |o| o.dimensionless_potential),
     ]);
     writeln!(
         csv,
