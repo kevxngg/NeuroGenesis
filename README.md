@@ -1,7 +1,7 @@
 # Ultron
 
 [![CI](https://github.com/kevxngg/ultron/actions/workflows/ci.yml/badge.svg)](https://github.com/kevxngg/ultron/actions/workflows/ci.yml)
-[![Release: v0.19.0](https://img.shields.io/badge/release-v0.19.0-blue.svg)](https://github.com/kevxngg/ultron/releases/tag/v0.19.0)
+[![Release: v0.20.0](https://img.shields.io/badge/release-v0.20.0-blue.svg)](https://github.com/kevxngg/ultron/releases/tag/v0.20.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 El Programa Ultron tiene un objetivo: construir un cerebro, y con él una mente,
@@ -54,9 +54,19 @@ fuera de una interpretación fisiológica validada. Ver
 [OUTER_MEMBRANE.md](docs/OUTER_MEMBRANE.md), [auditoría v0.19](docs/AUDIT_V019.md)
 y el [estudio previo](docs/SUBSTRATE_SUPPLY.md).
 
+v0.20 audita esa versión: con la química del ATP que usa la bomba, la sintasa
+de carga fija giraba contra su afinidad real en 17-94 % del tiempo según G0.
+Un modo opcional de sintasa reversible usa el potencial de fosforilación real
+de la matriz (síntesis, equilibrio e hidrólisis). Con él el ATP de reposo a
+10 s baja un 17 % (1,666 frente a 2,007 mM), por la cinética de protones con
+un espacio intermembrana alcalino y la puerta redox fija de la respiración,
+no por el potencial. Ver [SYNTHASE.md](docs/SYNTHASE.md) y
+[auditoría v0.20](docs/AUDIT_V020.md).
+
 Sinapsis, microcircuitos y plasticidad STDP existen como experimentos aislados.
-El siguiente avance prioritario es el cierre termodinámico de la ATP sintasa;
-la integración de circuitos debe conservar esa base energética. La
+El siguiente avance prioritario es separar energética y cinética de la
+sintasa y sustituir la puerta redox fija de la respiración; la integración de
+circuitos debe conservar esa base energética. La
 [hoja de ruta](docs/ROADMAP.md) divide el
 camino hasta la mente en 40 apartados, de los que 26 tienen ya una
 implementación inicial o parcial. Las funciones mentales siguen siendo objetivos
@@ -111,13 +121,15 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería actual contiene 225 pruebas de Rust, 44 de Python y la ejecución de todos los
+La batería actual contiene 237 pruebas de Rust, 52 de Python y la ejecución de todos los
 experimentos con sus validadores independientes. El CI también exige `rustfmt` y
 `clippy` sin avisos. Los resultados de cada versión se registran en
 [validation.txt](docs/validation.txt).
 
 ## Documentación
 
+- [SYNTHASE.md](docs/SYNTHASE.md): sintasa reversible con potencial matricial real, estudio registrado y atribución de la caída de ATP
+- [AUDIT_V020.md](docs/AUDIT_V020.md): revisión de v0.19, hallazgos y traspaso a Codex/v0.21
 - [OUTER_MEMBRANE.md](docs/OUTER_MEMBRANE.md): transporte H/K, balances, estudio registrado y límites de la retención de ATP
 - [AUDIT_V019.md](docs/AUDIT_V019.md): revisión de v0.18, errores corregidos y traspaso a Claude/v0.20
 - [SUBSTRATE_SUPPLY.md](docs/SUBSTRATE_SUPPLY.md): borde de O2/glucosa, estudio registrado de 10 s y causa del declive de ATP
