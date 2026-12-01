@@ -31,6 +31,22 @@ def totals(row):
     return [math.fsum(row[k] * formula[i] for k, formula in SPECIES.items()) for i in range(6)]
 
 
+def check_outer_ledgers(first, row, h_per_atp):
+    """Independent three-H and K ledgers, including an optional finite IMS K."""
+    g,t,n,f,s,a,pic=(row[k] for k in ('G','T','NR','FR','synth_ATP','ANT','PiC'))
+    e=row.get('outer_H',0.0)
+    raw=10*n+6*f+6*row['Qox']-h_per_atp*s-row['leak_extent']-row['AGC_e']
+    internal_h,charge=raw-2*pic,raw-a
+    require(close(row['transferred_H'],internal_h+e),'inner/outer H conflated')
+    require(close(row['transfer_charge'],charge),'outer exchange charged inner capacitor')
+    dh=lambda free,bound:row[free]+row[bound]-first[free]-first[bound]
+    require(close(dh('ims_H','ims_bound'),internal_h+e),'finite IMS proton reserve')
+    require(close(dh('matrix_H','matrix_bound'),2*t-n-s+row['MDH2_e']-internal_h),'matrix proton ledger')
+    require(close(dh('protons','buffer_H'),row['cycles']+2*g-row['L']-row['MDH1_e']-row['GPD1_e']-e),'cytosolic proton ledger')
+    require(close(row.get('ims_K',0.0)-first.get('ims_K',0.0),-e),'IMS counterion ledger')
+    require(close(row['K_i']+row['K_o']+row.get('ims_K',0.0),first['K_i']+first['K_o']+first.get('ims_K',0.0)),'total K including IMS')
+
+
 def validate(root, calibration=False, diagnosis=False):
     with (root / "experiments.csv").open(encoding="utf-8", newline="") as stream:
         metadata = list(csv.DictReader(stream))
@@ -38,7 +54,10 @@ def validate(root, calibration=False, diagnosis=False):
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
 
-    if diagnosis=="basal_pump":
+    if diagnosis=="outer_membrane":
+        names={f"{condition}_{mode}" for condition in ("blocked","open","low","high","no_o2") for mode in ("rest","train")}
+        names.update({"open_rest_half","open_train_half"})
+    elif diagnosis=="basal_pump":
         names={f"{condition}_{mode}" for condition in
                ("legacy","thermo_low","healthy_unbalanced","basal_healthy","basal_no_oxygen")
                for mode in ("rest","train")}
@@ -65,7 +84,7 @@ def validate(root, calibration=False, diagnosis=False):
     # A registered run may stop at a rejected step; its trace ends at the last
     # sampled committed step reported in activity.csv (v0.18 supply study only).
     completed = {}
-    if diagnosis=="substrate_supply":
+    if diagnosis in ("substrate_supply","outer_membrane"):
         with (root / "activity.csv").open(encoding="utf-8", newline="") as stream:
             completed = {r["scenario"]: int(r["completed_steps"]) for r in csv.DictReader(stream)}
     for entry in metadata:
@@ -77,10 +96,12 @@ def validate(root, calibration=False, diagnosis=False):
         require(0 <= last <= p["steps"], "invalid completed step count")
         require(len(rows) == last // int(p["sample_every"]) + 1, "incomplete trace")
         first = rows[0]; original = totals(first)
-        original_q = original[5] + first["Na_i"] + first["K_i"] - first["Cl_i"]
+        original_q = original[5] + first["Na_i"] + first["K_i"] + first.get('ims_K',0.0) - first["Cl_i"]
         max_charge = max_inner = 0.0
         for row in rows:
             require(all(math.isfinite(v) for v in row.values()), "nonfinite output")
+            if diagnosis!='outer_membrane':
+                require(all(row.get(k,0.0)==0.0 for k in ('ims_K','outer_H','outer_H_rate','outer_phi')),'outer transport enabled in a legacy study')
             require(all(row[k] >= 0 for k in SPECIES), "negative compartment inventory")
             current = totals(row)
             # Open boundary (v0.18): only glucose and O2 may enter or leave.
@@ -90,7 +111,9 @@ def validate(root, calibration=False, diagnosis=False):
                 require(close(amount, initial + extra), f"{name}: {element} conservation")
             for ion, valence in (("Na", 1), ("K", 1), ("Cl", -1)):
                 require(row[f"{ion}_i"] > 0 and row[f"{ion}_o"] > 0, "ionic positivity")
-                require(close(row[f"{ion}_i"] + row[f"{ion}_o"], first[f"{ion}_i"] + first[f"{ion}_o"]), "ion conservation")
+                extra = row.get('ims_K',0.0) if ion=='K' else 0.0
+                extra0 = first.get('ims_K',0.0) if ion=='K' else 0.0
+                require(close(row[f"{ion}_i"] + row[f"{ion}_o"] + extra, first[f"{ion}_i"] + first[f"{ion}_o"] + extra0), "ion conservation")
                 ratio = (row[f"{ion}_o"] / p["outside_volume_m3"]) / (row[f"{ion}_i"] / p["inside_volume_m3"])
                 require(abs(row[f"E{ion}"] - 1.380649e-23 * p["temperature_k"] / (valence * 1.602176634e-19) * math.log(ratio)) < 1e-12, "Nernst feedback")
             for pair in (("NAD_c", "NADH_c"), ("NAD_m", "NADH_m"), ("Q","QH2"), ("FAD", "FADH2"), ("ATP", "ADP", "AMP"), ("matrix_ATP", "matrix_ADP")):
@@ -121,11 +144,7 @@ def validate(root, calibration=False, diagnosis=False):
             require(close(row["CO2"] - first["CO2"], 3*t), "TCA carbon")
             raw = 10*n + 6*f + 6*qox - p["h_per_atp"]*s - row["leak_extent"] - agc
             z_h, z_q = raw - 2*pic, raw - a
-            require(close(row["transferred_H"], z_h) and close(row["transfer_charge"], z_q), "protons conflated with charge")
-            dh = lambda free, bound: row[free] + row[bound] - first[free] - first[bound]
-            require(close(dh("ims_H", "ims_bound"), z_h), "finite IMS proton reserve")
-            require(close(dh("matrix_H", "matrix_bound"), 2*t - n - s + mdh2 - z_h), "matrix proton ledger")
-            require(close(dh("protons", "buffer_H"), row["cycles"] + 2*g - row["L"] - mdh1 - gpd1), "cytosolic proton ledger")
+            check_outer_ledgers(first,row,p['h_per_atp'])
             for free, bound, capacity, kd, volume in (
                 ("protons", "buffer_H", "buffer_total", "buffer_kd", "inside_volume_m3"),
                 ("matrix_H", "matrix_bound", "matrix_buffer", "matrix_kd", "matrix_volume"),
@@ -179,7 +198,7 @@ def validate(root, calibration=False, diagnosis=False):
             require(close(row["Qox_rate"],q_rate),"Q respiratory coupling")
             inner = p["mito_capacitance"]*(row["psi"]-first["psi"])-F*z_q
             max_inner = max(max_inner, abs(inner))
-            current_q = current[5]+row["Na_i"]+row["K_i"]-row["Cl_i"]
+            current_q = current[5]+row["Na_i"]+row["K_i"]+row.get('ims_K',0.0)-row["Cl_i"]
             plasma = p["capacitance_f_m2"]*p["area_m2"]*(row["voltage_v"]-first["voltage_v"])-row["injected_charge_c"]-F*(current_q-original_q)
             max_charge = max(max_charge, abs(plasma))
         require(max_charge < 1e-21 and max_inner < 1e-23, "compartmental capacitor imbalance")
