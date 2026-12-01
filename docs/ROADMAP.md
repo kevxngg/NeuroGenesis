@@ -12,14 +12,18 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real de v0.21.0
+## Estado real de v0.22.0
 
-La sintasa reversible y los controles registrados separan dos intervenciones
-de cinética/energética: S-R = 0,328422 mM y F-G = 0,010263 mM a 10 s.
+v0.22 muestra con dos estudios registrados que la energía de la respiración
+no limita el ATP del modelo: puerta fija 210–230 kJ/mol, 0,31 %; puerta con
+potenciales redox reales, +0,007 % ([RESPIRATION.md](RESPIRATION.md)). En v0.21
+la sintasa reversible y sus controles separaron dos intervenciones de
+cinética/energética: S-R = 0,328422 mM y F-G = 0,010263 mM a 10 s.
 La recuperación Na/K sigue siendo parcial y el reposo deriva; no hay
-homeostasis sostenida demostrada ni cierre termodinámico global. Priorizar
-sensibilidad de la puerta redox fija y respiración reversible con potencial
-real NADH/NAD/Q. Resultados y límites en
+homeostasis sostenida demostrada ni cierre termodinámico global. Desde v0.23
+la prioridad es la neurona y la sinapsis (puntos 4 a 6 del orden de
+continuación), con un modelo efectivo de ATP derivado del metabolismo
+detallado. Resultados y límites en
 [SYNTHASE_FACTORIZATION.md](SYNTHASE_FACTORIZATION.md).
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.

@@ -31,11 +31,60 @@ def totals(row):
     return [math.fsum(row[k] * formula[i] for k, formula in SPECIES.items()) for i in range(6)]
 
 
+def gate(a, temperature_k):
+    return -math.expm1(-a/(R*temperature_k)) if a is not None and a > 0 else 0.0
+
+
+def o2_activity(row, p):
+    """Dissolved O2 (cytosolic volume) -> equivalent partial pressure / p0 (Henry)."""
+    henry = p['resp_henry']*math.exp(p['resp_henry_t']*(1/p['temperature_k']-1/298.15))
+    return (row['O2']/p['inside_volume_m3'])/(henry*p['resp_p0'])
+
+
+def real_nadh_affinity(row, p, pmf):
+    """Independent A = -dG - 10 F pmf of NADH + H+ + 1/2 O2 -> NAD+ + H2O (J/mol)."""
+    vm = p['matrix_volume']
+    nad, nadh, h, w = (row[k]/vm for k in ('NAD_m', 'NADH_m', 'matrix_H', 'matrix_water'))
+    a_o2 = o2_activity(row, p)
+    if min(nadh, a_o2, h) <= 0:
+        return None
+    if nad <= 0:
+        return float('inf')
+    dg0 = -2*F*(p['resp_o2_e0']-p['resp_nad_e0'])
+    dg = dg0 + R*p['temperature_k']*math.log((nad/nadh)*(w/55000)/((h/p['resp_href'])*math.sqrt(a_o2)))
+    return -dg - 10*F*pmf
+
+
+def real_quinol_affinity(row, p, pmf):
+    """Independent A = -dG - 6 F pmf of QH2 + 1/2 O2 -> Q + H2O (J/mol)."""
+    vm = p['matrix_volume']
+    q, qh2, w = row['Q']/vm, row['QH2']/vm, row['matrix_water']/vm
+    a_o2 = o2_activity(row, p)
+    if min(qh2, a_o2) <= 0:
+        return None
+    if q <= 0:
+        return float('inf')
+    dg0 = -2*F*(p['resp_o2_e0']-p['resp_q_e0'])
+    dg = dg0 + R*p['temperature_k']*math.log((q/qh2)*(w/55000)/math.sqrt(a_o2))
+    return -dg - 6*F*pmf
+
+
+def quinol_gate(row, p, pmf):
+    if p.get('respiration_quinol_real', 0):
+        return gate(real_quinol_affinity(row, p, pmf), p['temperature_k'])
+    return gate(p['fad_energy']-6*F*pmf, p['temperature_k'])
+
+
 def check_respiratory_gates(row,p,pmf):
-    for key,energy,n in (('nad_drive',p['nad_energy'],10),('fad_drive',p['fad_energy'],6)):
-        a=energy-n*F*pmf
-        expected=-math.expm1(-a/(R*p['temperature_k'])) if a>0 else 0.0
+    tk = p['temperature_k']
+    nad = (gate(real_nadh_affinity(row, p, pmf), tk) if p.get('respiration_real', 0)
+           else gate(p['nad_energy']-10*F*pmf, tk))
+    fad = gate(p['fad_energy']-6*F*pmf, tk)   # FADH2 keeps the fixed gate in every mode
+    for key, expected in (('nad_drive', nad), ('fad_drive', fad)):
         require(math.isclose(row[key],expected,rel_tol=1e-10,abs_tol=1e-12),'respiratory gate '+key)
+    if p.get('respiration_real', 0):
+        a = real_nadh_affinity(row, p, pmf)
+        require(row['nad_drive'] == 0 or (a is not None and a > 0), 'respiration against its real affinity')
 
 
 def synthase_affinity(row, p, h_o, h_m, pmf):
@@ -121,7 +170,13 @@ def validate(root, calibration=False, diagnosis=False):
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
 
-    if diagnosis=="factorization":
+    if diagnosis=="respiration":
+        names={f"{c}_{mode}" for c in ("gate220","real_nadh","real_nadh_q","real_nadh_no_o2") for mode in ("rest","train")}
+        names.update({"real_nadh_rest_half","real_nadh_train_half"})
+    elif diagnosis=="redox":
+        names={f"redox_{e}_{mode}" for e in (210,220,230) for mode in ("rest","train")}
+        names.update({"redox_220_rest_half","redox_220_train_half"})
+    elif diagnosis=="factorization":
         names={f'{c}_{m}{suffix}' for c in ('fixed_after_warmup','mass_action','proton_saturated','real_gate') for m in ('rest','train') for suffix in ('','_half')}
     elif diagnosis=="synthase":
         names={f"{condition}_{mode}" for condition in ("fixed","reversible","rev_g0_weak","rev_g0_strong","rev_no_o2") for mode in ("rest","train")}
@@ -156,7 +211,7 @@ def validate(root, calibration=False, diagnosis=False):
     # A registered run may stop at a rejected step; its trace ends at the last
     # sampled committed step reported in activity.csv (v0.18 supply study only).
     completed = {}
-    if diagnosis in ("substrate_supply","outer_membrane","synthase","factorization"):
+    if diagnosis in ("substrate_supply","outer_membrane","synthase","factorization","redox","respiration"):
         with (root / "activity.csv").open(encoding="utf-8", newline="") as stream:
             completed = {r["scenario"]: int(r["completed_steps"]) for r in csv.DictReader(stream)}
     switches={}
@@ -176,7 +231,7 @@ def validate(root, calibration=False, diagnosis=False):
         max_charge = max_inner = 0.0
         for row in rows:
             require(all(math.isfinite(v) for v in row.values()), "nonfinite output")
-            if diagnosis not in ('outer_membrane','synthase','factorization'):
+            if diagnosis not in ('outer_membrane','synthase','factorization','redox','respiration'):
                 require(all(row.get(k,0.0)==0.0 for k in ('ims_K','outer_H','outer_H_rate','outer_phi')),'outer transport enabled in a legacy study')
             require(all(row[k] >= 0 for k in SPECIES), "negative compartment inventory")
             current = totals(row)
@@ -276,8 +331,7 @@ def validate(root, calibration=False, diagnosis=False):
                     from validate_got import calibrated_rate
                     expected=calibrated_rate(row,p,protein)
                 require(close(row[f"{protein}_v"],expected),f"{protein}: amount/turnover/reversible kinetics")
-            q_affinity=p["fad_energy"]-6*F*pmf
-            qdrive=-math.expm1(-q_affinity/(R*p["temperature_k"])) if q_affinity>0 else 0.0
+            qdrive=quinol_gate(row,p,pmf)
             satc=lambda amount,vol,half:amount/(amount+vol*half)
             q_rate=p["qox_max"]*satc(row["QH2"],vm,p["redox_scale"])*satc(row["O2"],vm,p["q_oxygen_half"])*qdrive
             require(close(row["Qox_rate"],q_rate),"Q respiratory coupling")

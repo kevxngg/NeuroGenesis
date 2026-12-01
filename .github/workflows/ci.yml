@@ -142,3 +142,41 @@ jobs:
           path: |
             output/factorization/*.csv
             output/factorization/analysis.json
+  redox-gate-sensitivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example substrate_supply -- output/redox --redox
+      - run: python reference/validate_redox.py output/redox
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: redox-gate-evidence
+          retention-days: 7
+          path: |
+            output/redox/*.csv
+            output/redox/analysis.json
+  real-potential-respiration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example substrate_supply -- output/respiration --respiration
+      - run: python reference/validate_respiration.py output/respiration
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: real-potential-respiration-evidence
+          retention-days: 7
+          path: |
+            output/respiration/*.csv
+            output/respiration/analysis.json

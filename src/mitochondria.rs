@@ -4,6 +4,7 @@ use crate::{
     bioenergetics::ProtonBuffer,
     coupled::{FARADAY_C_MOL, TEMPERATURE_K},
     metabolism::MolarPools,
+    respiration_thermodynamics::RespiratoryPotentials,
     synthase_kinetics::SynthaseKinetics,
     synthase_thermodynamics::ReversibleSynthase,
 };
@@ -31,6 +32,9 @@ pub struct Mitochondria {
     /// Optional v0.20 mode: matrix phosphorylation potential replaces the fixed
     /// load and the synthase may run backwards. None keeps the legacy gate.
     pub reversible_synthase: Option<ReversibleSynthase>,
+    /// Optional v0.22 mode: NADH (and optionally GPS quinol) respiration gated by
+    /// real redox potentials of matrix NAD, O2 and H+; None keeps fixed energies.
+    pub respiratory_potentials: Option<RespiratoryPotentials>,
 }
 impl Default for Mitochondria {
     fn default() -> Self {
@@ -51,6 +55,7 @@ impl Default for Mitochondria {
             nad_redox_j_mol: 220000.0,
             fad_redox_j_mol: 140000.0,
             reversible_synthase: None,
+            respiratory_potentials: None,
         }
     }
 }
@@ -72,6 +77,9 @@ pub struct MitochondrialSnapshot {
     pub leak_extent_mol: f64,
     pub nad_drive: f64,
     pub fad_drive: f64,
+    /// Gate of glycerol-phosphate quinol oxidation; equals fad_drive unless the
+    /// optional real Q/QH2 gate is selected.
+    pub quinol_drive: f64,
 }
 impl Mitochondria {
     pub fn validate(self) -> Result<(), &'static str> {
@@ -87,6 +95,9 @@ impl Mitochondria {
         }
         self.buffer.validate()?;
         if let Some(model) = self.reversible_synthase {
+            model.validate()?;
+        }
+        if let Some(model) = self.respiratory_potentials {
             model.validate()?;
         }
         if ![
@@ -122,6 +133,10 @@ impl Mitochondria {
             // Shared cytosol/matrix pools cannot supply a matrix phosphorylation
             // potential, and n=4 there includes unresolved transport cost.
             return Err("reversible synthase requires explicit matrix transport");
+        }
+        if self.respiratory_potentials.is_some() {
+            // Real NAD redox potentials need the separate matrix NAD/NADH pools.
+            return Err("respiratory potentials require explicit matrix transport");
         }
         let [n, f, s, l] = e;
         let z = self.transfer(n, f, s, l);
@@ -210,6 +225,7 @@ impl Mitochondria {
             leak_extent_mol: l,
             nad_drive: drive(self.nad_redox_j_mol - 10.0 * FARADAY_C_MOL * pmf),
             fad_drive: drive(self.fad_redox_j_mol - 6.0 * FARADAY_C_MOL * pmf),
+            quinol_drive: drive(self.fad_redox_j_mol - 6.0 * FARADAY_C_MOL * pmf),
         };
         if ![
             z,

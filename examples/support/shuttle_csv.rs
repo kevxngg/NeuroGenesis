@@ -5,6 +5,7 @@ use neurogenesis_atomic_core::{
     enzyme_calibration::EnzymeCalibration,
     mitochondrial_transport::MitochondrialTransport,
     regeneration::AdenylateKinase,
+    respiration_thermodynamics::RespiratoryPotentials,
     shuttle_enzymes::ShuttleEnzymes,
     synthase_thermodynamics::ReversibleSynthase,
 };
@@ -31,6 +32,10 @@ pub fn write_metadata(
     let synthase = mito
         .reversible_synthase
         .unwrap_or(ReversibleSynthase::conditional_reference());
+    // Legacy rows export the reference potentials with respiration_real = 0.
+    let potentials = mito
+        .respiratory_potentials
+        .unwrap_or(RespiratoryPotentials::thauer_reference());
     let kinase = AdenylateKinase::default();
     let k = bio.kinetics;
     let pp = p.pump;
@@ -83,6 +88,24 @@ pub fn write_metadata(
         ("synthase_kd", synthase.adp_scale_mol_m3),
         ("synthase_kp", synthase.phosphate_scale_mol_m3),
         ("synthase_kt", synthase.atp_scale_mol_m3),
+        (
+            "respiration_real",
+            f64::from(u8::from(mito.respiratory_potentials.is_some())),
+        ),
+        (
+            "respiration_quinol_real",
+            f64::from(u8::from(
+                mito.respiratory_potentials
+                    .is_some_and(|r| r.real_quinol_gate),
+            )),
+        ),
+        ("resp_nad_e0", potentials.nad_e0_v),
+        ("resp_o2_e0", potentials.o2_e0_v),
+        ("resp_q_e0", potentials.ubiquinone_e0_v),
+        ("resp_href", potentials.reference_h_mol_m3),
+        ("resp_henry", potentials.o2_henry_298_mol_m3_pa),
+        ("resp_henry_t", potentials.o2_henry_temperature_k),
+        ("resp_p0", potentials.standard_pressure_pa),
         ("synthase_kh", synthase.proton_scale_mol_m3),
         ("synthase_kinetics", mito.synthase_kinetics as u8 as f64),
         (

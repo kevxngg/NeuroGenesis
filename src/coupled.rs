@@ -522,13 +522,53 @@ impl CoupledNeuron {
             pathway_rates_mol_s[3] = matrix_rates[3];
             let raw_transfer =
                 config.mitochondria.transfer(x[11], x[12], x[14], x[15]) - agc + 6.0 * x[20];
-            let mito = config.mitochondria.measure_transfers(
+            let mut mito = config.mitochondria.measure_transfers(
                 matrix.as_molar(),
                 config.matrix_volume_m3,
                 [x[11], x[12], x[14], x[15]],
                 raw_transfer - 2.0 * x[17] + x[31],
                 raw_transfer - x[16],
             )?;
+            if let Some(potentials) = config.mitochondria.respiratory_potentials {
+                if shuttles.is_none() {
+                    // Without redox shuttles there are no separate matrix NAD/NADH
+                    // or Q pools; the cell-wide NAD must not be read as matrix NAD.
+                    return Err("respiratory potentials require matrix redox shuttles");
+                }
+                // Real-potential gates from the same matrix NAD, H+, water and the
+                // cell O2 pool (concentration in the cytosolic volume used by the
+                // O2 boundary); evaluated at every RK4 stage like the fixed gates.
+                let vm = config.matrix_volume_m3;
+                let o2 = fuels.oxygen / self.geometry.inside_volume_m3;
+                let pmf = mito.proton_motive_force_v;
+                mito.nad_drive = potentials.drive(
+                    potentials.nadh_affinity_j_mol(
+                        matrix_fuels.nad / vm,
+                        matrix_fuels.nadh / vm,
+                        o2,
+                        matrix.protons / vm,
+                        matrix.water / vm,
+                        pmf,
+                        TEMPERATURE_K,
+                    ),
+                    TEMPERATURE_K,
+                );
+                if potentials.real_quinol_gate {
+                    if let Some(state) = shuttles {
+                        mito.quinol_drive = potentials.drive(
+                            potentials.quinol_affinity_j_mol(
+                                state.quinone_mol / vm,
+                                state.quinol_mol / vm,
+                                o2,
+                                matrix.water / vm,
+                                pmf,
+                                TEMPERATURE_K,
+                            ),
+                            TEMPERATURE_K,
+                        );
+                    }
+                }
+            }
             let [ant, phosphate] = config.rates(
                 pools,
                 matrix,
@@ -545,7 +585,7 @@ impl CoupledNeuron {
                     mito.protons_mol / config.mitochondria.intermembrane_volume_m3,
                     mito.psi_v,
                     fuels.oxygen,
-                    mito.fad_drive,
+                    mito.quinol_drive,
                 )?;
                 state.mas_mol_s = rates[0];
                 state.glycerol_mol_s = rates[1];
