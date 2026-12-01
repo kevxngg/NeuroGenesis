@@ -29,6 +29,7 @@ pub mod mdh2;
 
 pub mod got;
 pub mod outer_membrane;
+pub mod respiration_thermodynamics;
 pub mod substrate_supply;
 pub mod synthase_kinetics;
 pub mod synthase_thermodynamics;
