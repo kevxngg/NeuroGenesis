@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real del candidato v0.21.0
+## Estado real de v0.21.0
 
 La sintasa reversible y los controles registrados separan dos intervenciones
 de cinética/energética: S-R = 0,328422 mM y F-G = 0,010263 mM a 10 s.
