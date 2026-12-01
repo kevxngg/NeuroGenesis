@@ -118,7 +118,9 @@ def validate(root, v020_dir=None):
         for i, row in enumerate(rows):
             check_electrode(row, i, p, amp)
             check_pump(row, p, dict(pumps[name], enabled=1))
-        check_frozen_fixture(p, pumps[name], rows[0])
+        # The fixture is the frozen v0.18/v0.19 one except for the registered
+        # intervention, nad_energy, which is checked against ENERGY above.
+        check_frozen_fixture(dict(p, nad_energy=220000.0), pumps[name], rows[0])
     anchor = 'redox_220_rest'
     for name, rows in traces.items():
         check_initial_state(rows[0], traces[anchor][0])
