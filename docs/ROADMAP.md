@@ -1,12 +1,16 @@
-# Programa Ultron: de los fundamentos al cerebro y la mente
+# Programa Ultron: de los fundamentos a la vida, el cerebro, la mente y más allá
 
 ## Objetivo y método
 
-Construir y estudiar mecanismos físicos, químicos, celulares y neuronales para
-experimentar con funciones cognitivas y conducta. El alcance incluye percepción,
-atención, memoria, aprendizaje, emoción, motivación, razonamiento, lenguaje,
-identidad y metacognición. Una función en esta lista es un objetivo de
-investigación, no una capacidad ya implementada.
+Reproducir procesos naturales desde las escalas físicas más pequeñas para
+investigar cómo pueden emerger la vida, un cerebro, una mente, la conciencia
+y fenómenos que todavía no conocemos. El alcance incluye el origen de la vida,
+el desarrollo, la percepción, la memoria, el aprendizaje, la emoción, la
+identidad, la metacognición y la experiencia. Una función en esta lista es un
+objetivo de investigación, no una capacidad ya implementada. No hay techo:
+la tabla crece cuando la ciencia o un hallazgo propio lo justifican. Propósito,
+principios y criterios por nivel en [VISION.md](VISION.md); hallazgos propios y
+resultados negativos en [DISCOVERIES.md](DISCOVERIES.md).
 
 El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
@@ -35,7 +39,9 @@ y electrofisiología celular. La cadena metabolismo → ATP → bomba → gradie
 voltaje ya se ejecuta y verifica. Sinapsis, microcircuitos y STDP existen como
 experimentos limitados, todavía separados de esa cadena metabólica. No hay
 regiones cerebrales funcionales, tareas cognitivas ni funciones de mente demostradas.
-26 de los 40 apartados (65 %) tienen alguna implementación inicial o parcial.
+27 de los 47 apartados (57 %) tienen alguna implementación inicial o parcial.
+Tras v0.22.0 la tabla pasó de 40 a 47 apartados; el porcentaje no es comparable
+con el 65 % anterior.
 Es una medida de cobertura; el porcentaje global de terminación no está definido.
 Los apartados no tienen igual tamaño y muchos objetivos aún requieren definir y
 contrastar modelos científicos. Ver [porcentajes y criterios](PROJECT_STATUS.md).
@@ -83,6 +89,17 @@ contrastar modelos científicos. Ver [porcentajes y criterios](PROJECT_STATUS.md
 | 38 | Identidad y metacognición | Pendiente | Seguimiento del estado propio e incertidumbre |
 | 39 | Conducta autónoma y social | Pendiente | Entorno, acción, consecuencias y adaptación |
 | 40 | Investigación de conciencia | Pendiente | Hipótesis y mediciones; no inferir experiencia por complejidad |
+| 41 | Autoorganización y química prebiótica | Pendiente | Conjuntos autocatalíticos desde la química del motor; homoquiralidad |
+| 42 | Termodinámica de no equilibrio | Parcial | Balance detallado local en sintasa y bomba basal; J·A ≥ 0 en sintasa, bomba, H/K externa y puerta respiratoria real (sólo directa); faltan producción de entropía global, relación de incertidumbre y teoría de redes de reacción |
+| 43 | Protocélulas | Pendiente | Metabolismo, plantilla y membrana acoplados con división espontánea |
+| 44 | Bioelectricidad tisular y morfogénesis | Pendiente | Tejido con uniones gap y dominios de Vmem |
+| 45 | Neurodesarrollo | Pendiente | Gradientes de morfógenos, redes génicas de destino, guía axonal, ondas espontáneas y periodos críticos |
+| 46 | Energética de la computación neural | Pendiente | Coste de codificar, de la plasticidad y de consolidar memoria |
+| 47 | Medidas de integración y complejidad | Pendiente | Análogo de PCI, descomposición de información y criticalidad con sus nulos |
+
+Fila abierta, sin número: **fenómenos emergentes no anticipados**. Cuando un
+hallazgo del [registro](DISCOVERIES.md) llegue al nivel 4, se le asigna un
+apartado propio.
 
 ## Orden de continuación
 
@@ -111,10 +128,21 @@ contrastar modelos científicos. Ver [porcentajes y criterios](PROJECT_STATUS.md
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
-4. Calcio, receptores y liberación; conectar STDP al circuito especificando
-   retardos y eventos simultáneos.
+4. Calcio, receptores y liberación en nanodominio; **plasticidad derivada del
+   calcio** (Graupner-Brunel), no STDP de pares: a calcio extracelular
+   fisiológico los pares aislados no producen plasticidad en CA3–CA1
+   (Inglebert et al. 2020); las ráfagas o una frecuencia mayor la restauran. Conectarla al circuito especificando retardos y eventos simultáneos.
+   Ver [revisión](research/PLASTICIDAD_A_COGNICION.md).
 5. Plasticidad corta, homeostasis, glía y compartimentos neuronales.
 6. Tareas de circuitos antes de nombrar las capacidades memoria o atención.
+7. En paralelo, sin depender de lo anterior: validadores de redes de reacción
+   y termodinámica de no equilibrio (filas 41–42), y después protocélulas,
+   bioelectricidad tisular y neurodesarrollo (filas 43–45). Ver
+   [revisión](research/ORIGEN_Y_DESARROLLO.md).
+8. Medidas de integración, complejidad y criticalidad con sus nulos antes de
+   cualquier afirmación sobre conciencia (fila 47). Ver
+   [revisión](research/CONCIENCIA_Y_EMERGENCIA.md) y
+   [puentes causales](research/PUENTES_CAUSALES.md).
 
 En paralelo, evaluar herramientas científicas existentes para estudios
 moleculares localizados antes de desarrollar un solver propio. Disponer de

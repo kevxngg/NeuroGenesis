@@ -1,17 +1,21 @@
 # Estado y porcentajes del Programa Ultron
 
 Revisión técnica: v0.22.0.
-La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
+La base es la tabla de 47 apartados de [ROADMAP.md](ROADMAP.md) (40 en v0.22.0;
+ampliada después con siete apartados de origen de la vida, desarrollo, energética y medidas).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
-| Estado de un apartado | Cantidad | Porcentaje de los 40 |
+| Estado de un apartado | Cantidad | Porcentaje de los 47 |
 |---|---:|---:|
-| Inicial: mecanismo ejecutable y probado en dominio limitado | 5 | 12,5 % |
-| Parcial: existe una parte del mecanismo | 21 | 52,5 % |
-| Pendiente: sin implementación | 14 | 35,0 % |
-| Con alguna implementación: inicial + parcial | 26 | **65,0 %** |
+| Inicial: mecanismo ejecutable y probado en dominio limitado | 5 | 10,6 % |
+| Parcial: existe una parte del mecanismo | 22 | 46,8 % |
+| Pendiente: sin implementación | 20 | 42,6 % |
+| Con alguna implementación: inicial + parcial | 27 | **57,4 %** |
 
-**65 % mide cobertura inicial de temas.** No mide cuánto del cerebro o de la
+Con la tabla anterior de 40 apartados la cobertura era 26/40 = 65 %. La caída
+no es un retroceso: el denominador creció al ampliar el horizonte.
+
+**57 % mide cobertura inicial de temas.** No mide cuánto del cerebro o de la
 mente está completado. Los apartados tienen alcances y dificultades distintos,
 y ninguno se considera una reproducción biológica completa. No existe todavía
 una estimación defendible del porcentaje global de terminación ni del tiempo
@@ -76,10 +80,12 @@ redox reales NAD+/NADH, ubiquinona y O2 lo deja igual (+0,007 %, prueba de
 baja severidad), con pmf ≈ 1 mV mayor (signo dependiente de parámetros). La
 energía respiratoria no limita el ATP a 10 s, que no es estacionario. La
 puerta real del quinol no es evaluable: la lanzadera GPS no lleva flujo en
-el fixture. Las 40 filas y la cobertura del 65 % no cambian.
+el fixture. En v0.22.0 las 40 filas y la cobertura del 65 % no cambian; después la tabla
+se amplía a 47 filas (57,4 %) con el horizonte de [VISION.md](VISION.md).
 
 Decisión de rumbo: la etapa de energía celular (filas 17–20) se considera
-suficiente como base. Se conserva como módulo validado y, desde v0.23, la
+suficiente como base. Se conserva como módulo verificado internamente
+(no validado fisiológicamente) y, desde v0.23, la
 prioridad pasa a calcio, liberación de transmisor, STDP en el circuito y un
 microcircuito con una tarea medible, usando un modelo efectivo de ATP derivado
 del detallado.
@@ -100,5 +106,5 @@ avance debe medirse con datos compatibles, criterios de validación por mecanism
 y tareas observables antes de afirmar funciones cognitivas.
 
 Para actualizar el porcentaje, contar los estados de las 40 filas y calcular
-`100*(Inicial+Parcial)/40`. Si cambia el alcance o el número de filas, informar el
+`100*(Inicial+Parcial)/47`. Si cambia el alcance o el número de filas, informar el
 nuevo denominador; no comparar porcentajes como si representaran la misma tarea.

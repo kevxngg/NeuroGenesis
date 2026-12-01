@@ -4,35 +4,45 @@
 [![Release](https://img.shields.io/github/v/release/kevxngg/ultron)](https://github.com/kevxngg/ultron/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-El Programa Ultron tiene un objetivo: construir un cerebro, y con él una mente,
-partiendo de lo más pequeño. No empieza por redes neuronales abstractas, sino
-por las partículas, los átomos y la química que hacen posible una neurona, y
-desde ahí sube, nivel a nivel, hasta el circuito, la región cerebral, el cerebro
-completo y las funciones mentales que emergen de él.
+El Programa Ultron investiga cómo la materia, mediante sus propias leyes e
+interacciones, podría llegar a vivir, pensar, experimentar y reconocerse a sí
+misma, y cómo. No es una inteligencia artificial ni un modelo entrenado:
+pretende reproducir procesos naturales desde las partículas, los átomos y la
+química, y subir nivel a nivel por la vida, la neurona, el circuito y el
+cerebro hasta la mente. La
+mente y la conciencia no son el techo: si se alcanzan, el programa sigue
+investigando qué más puede emerger.
 
-La regla es que cada nivel se apoye en el anterior y nada se dé por hecho. Cada
-mecanismo usa ecuaciones y parámetros publicados con unidades SI, y se valida de
-forma independiente antes de construir encima. El motor está escrito en Rust;
+La regla es que cada nivel se apoye en el anterior y nada se dé por hecho.
+No se programan la inteligencia, las emociones, la identidad ni la conciencia:
+se implementan mecanismos naturales y se mide lo que producen, separando hechos,
+hipótesis y especulación ([propósito y criterios](docs/VISION.md)). Cada
+mecanismo parte de ecuaciones y parámetros publicados con unidades SI (los que
+faltan se declaran como hipótesis) y se verifica de forma independiente antes
+de construir encima. El motor está escrito en Rust;
 validadores en Python sin dependencias vuelven a leer los datos que produce y
 recalculan balances de masa, carga, ATP y energía.
 
 ## Dónde está el programa
 
-El camino hasta la mente se divide en 40 apartados agrupados en siete etapas.
+El camino se divide en 47 apartados agrupados en siete etapas, más una fila
+abierta para fenómenos que todavía no conocemos.
 **Inicial**: mecanismo ejecutable y probado en un dominio limitado.
 **Parcial**: existe una parte. **Pendiente**: sin implementar.
 
 | Etapa | Apartados | Estado | Contenido |
 |---|---|---|---|
 | 1. Física | 1–8 | 3 iniciales, 5 parciales | Constantes CODATA, Coulomb, dinámica Verlet, hidrógeno, configuraciones electrónicas, ionización |
-| 2. Química y moléculas | 9–16 | 5 parciales, 3 pendientes | Composición, electrolitos, aminoácidos y enzimas efectivas; faltan enlaces, lípidos y ADN/ARN |
-| 3. Energía celular | 17–20 | 4 parciales | Glucólisis, TCA, lanzaderas redox, respiración, ATP sintasa, transporte mitocondrial y bomba Na/K acoplados |
-| 4. Neurona | 21–23 | 1 inicial, 2 parciales | Membrana Hodgkin-Huxley con iones dinámicos y disparo; faltan calcio, morfología y glía |
+| 2. Química y origen de la vida | 9–16, 41–43 | 6 parciales, 5 pendientes | Composición, electrolitos, enzimas efectivas y termodinámica local; faltan enlaces, lípidos, ADN/ARN, autoorganización y protocélulas |
+| 3. Energía celular y tejido | 17–20, 44 | 4 parciales, 1 pendiente | Glucólisis, TCA, lanzaderas redox, respiración, ATP sintasa, transporte mitocondrial y bomba Na/K acoplados |
+| 4. Neurona y desarrollo | 21–23, 45–46 | 1 inicial, 2 parciales, 2 pendientes | Membrana Hodgkin-Huxley con iones dinámicos y disparo; faltan calcio, morfología, glía, desarrollo y energética del código |
 | 5. Sinapsis y plasticidad | 24–27 | 3 parciales, 1 pendiente | Sinapsis por conductancia y STDP aislada; faltan neurotransmisores, vesículas y calcio |
 | 6. Circuitos y regiones | 28–31 | 1 inicial, 1 parcial, 2 pendientes | Microcircuitos con retardo, excitación e inhibición; sin regiones cerebrales |
-| 7. Mente | 32–40 | 1 parcial, 8 pendientes | Percepción, memoria, aprendizaje, emoción, razonamiento, identidad y conciencia como objetivos de investigación |
+| 7. Mente y conciencia | 32–40, 47 | 1 parcial, 9 pendientes | Percepción, memoria, aprendizaje, emoción, razonamiento, identidad, conciencia y sus medidas como objetivos de investigación |
+| Más allá | abierta | — | Fenómenos emergentes no anticipados, registrados en [DISCOVERIES.md](docs/DISCOVERIES.md) |
 
-26 de los 40 apartados tienen alguna implementación. Es una medida de
+27 de los 47 apartados tienen alguna implementación (en v0.22.0 eran 26 de
+40). Es una medida de
 cobertura, no de terminación: los apartados no pesan lo mismo y los de la
 etapa 7 son los más difíciles. El detalle fila por fila está en la
 [hoja de ruta](docs/ROADMAP.md) y en [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
@@ -54,8 +64,8 @@ reales (NAD+/NADH, ubiquinona y O2) en lugar de una energía fija, y la sintasa
 usa el potencial de fosforilación real de la matriz. Dos estudios
 registrados de v0.22 muestran que, en este modelo, la energía de la
 respiración no es lo que limita el ATP: mover la puerta fija ±10 kJ/mol o usar
-los potenciales reales cambia el ATP a 10 s menos de un 0,31 %. El ATP sigue
-al aporte de NADH, no a la energía de la puerta
+los potenciales reales cambia el ATP a 10 s menos de un 0,31 %. La hipótesis,
+no probada, es que el ATP sigue al aporte de NADH
 ([RESPIRATION.md](docs/RESPIRATION.md)).
 
 Sinapsis, microcircuitos y STDP existen como experimentos aislados, todavía
@@ -63,14 +73,15 @@ separados de esa cadena energética.
 
 ## Qué sigue
 
-La etapa 3 ya ofrece una fuente de ATP verificada. A partir de v0.23 la
+La etapa 3 ya ofrece una fuente de ATP verificada internamente (no validada fisiológicamente). A partir de v0.23 la
 prioridad pasa a la neurona y la sinapsis:
 
 1. Canales de calcio y liberación de transmisor dependiente de calcio.
-2. STDP conectada al motor de circuitos, con retardos y eventos simultáneos.
+2. Plasticidad derivada del calcio conectada al circuito: a calcio
+   fisiológico, en CA3–CA1 la STDP de pares no basta (Inglebert et al. 2020).
 3. Un microcircuito que aprenda una tarea medible, con controles.
 
-El metabolismo detallado queda como módulo validado; los circuitos usarán un
+El metabolismo detallado queda como módulo verificado internamente; los circuitos usarán un
 modelo efectivo de ATP derivado de él para poder escalar.
 
 ## Uso
@@ -112,8 +123,11 @@ negativos se publican igual. El historial está en
 
 ## Documentación
 
+- [VISION.md](docs/VISION.md): propósito, principios y criterios por nivel, sin techo
+- [DISCOVERIES.md](docs/DISCOVERIES.md): registro de hallazgos propios, anomalías y resultados negativos
+- [research/](docs/research): revisiones de literatura y [puentes causales entre escalas](docs/research/PUENTES_CAUSALES.md)
 - [MODELS.md](docs/MODELS.md): ecuaciones, unidades, fuentes e interfaces
-- [ROADMAP.md](docs/ROADMAP.md) y [PROJECT_STATUS.md](docs/PROJECT_STATUS.md): los 40 apartados y su estado
+- [ROADMAP.md](docs/ROADMAP.md) y [PROJECT_STATUS.md](docs/PROJECT_STATUS.md): los 47 apartados y su estado
 - Energía celular: [RESPIRATION.md](docs/RESPIRATION.md), [SYNTHASE.md](docs/SYNTHASE.md),
   [SYNTHASE_FACTORIZATION.md](docs/SYNTHASE_FACTORIZATION.md), [MITOCHONDRIA.md](docs/MITOCHONDRIA.md),
   [MITOCHONDRIAL_TRANSPORT.md](docs/MITOCHONDRIAL_TRANSPORT.md), [OUTER_MEMBRANE.md](docs/OUTER_MEMBRANE.md),
