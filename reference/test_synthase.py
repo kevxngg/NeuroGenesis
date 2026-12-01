@@ -90,5 +90,14 @@ class StudyRules(unittest.TestCase):
         self.assertIsNone(sec['H1_reversible_below_fixed'])
 
 
+class InitialState(unittest.TestCase):
+    def test_only_derived_rates_may_differ_at_time_zero(self):
+        from validate_synthase import check_initial_state
+        a = dict(ATP=1.0, synth_rate=0.0, food_rate=2.0, matrix_ATP=0.0)
+        check_initial_state(a, dict(a, synth_rate=1e-24, food_rate=2.0000001))
+        with self.assertRaises(ValueError):
+            check_initial_state(a, dict(a, matrix_ATP=1e-30))
+
+
 if __name__ == '__main__':
     unittest.main()
