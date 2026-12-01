@@ -12,7 +12,7 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.19.0
+## Estado real después de v0.20.0
 
 La vía H/K citosol–IMS sostiene ATP a 10 s en el fixture nominal, con
 recuperación iónica parcial respecto al reposo y sensibilidad importante a G.
