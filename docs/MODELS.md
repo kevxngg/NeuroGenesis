@@ -274,3 +274,13 @@ La opción ausente o totalmente bloqueada conserva los modos anteriores.
 se obtiene restando `outer_H`. `transfer_charge` conserva su semántica anterior.
 Ver derivación, fuentes, parámetros condicionales y límites de cierre en
 [OUTER_MEMBRANE.md](OUTER_MEMBRANE.md).
+
+## Sintasa reversible con potencial matricial v0.20.0
+
+`synthase_thermodynamics::ReversibleSynthase`, seleccionable en
+`Mitochondria.reversible_synthase` (None por defecto = carga fija legacy),
+calcula A = ΔG_h + n F pmf con ATP/ADP/Pi/agua/H de la matriz y la misma G0
+condicional de la bomba, y aplica J = V (σ(L) s - σ(-L) p)/(1 + s + p), con
+J+/J- = exp(A/RT). La extensión de la sintasa es firmada sólo en ese modo y
+requiere transporte matricial explícito. Derivación, ley rígida descartada,
+resultados y límites en [SYNTHASE.md](SYNTHASE.md).
