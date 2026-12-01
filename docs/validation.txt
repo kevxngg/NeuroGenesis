@@ -436,3 +436,17 @@ not_supported; O2 sostenido, ATP de reposo 1.99 -> 0.357 mM; f10 Na_i 7.84 %
 y K_o 17.42 %; tau efectiva 118 s y 50 s; convergencia 3.1e-11 V y 2.9e-8.
 Las primeras 2 s de la celula cerrada son identicas bit a bit a v0.17.
 Local: 217 pruebas Rust y 34 Python. Ver AUDIT_V018.md y SUBSTRATE_SUPPLY.md.
+
+v0.19.0 - Via externa H/K citosol-IMS y ATP a 10 s
+Baseline local 217 Rust / 34 Python; ocho nuevas pruebas Rust y diez Python.
+Bateria de publicacion: 225 Rust, 44 Python, fmt, clippy y todos los ejemplos
+y validadores; evidencia del commit final en el CI enlazado por la Release.
+Registro congelado 5968b0c; enmienda de verificacion 07168d2 sin cambiar H1/G/dt.
+Doce trayectorias completas: nominal supported, ATP reposo final 2.007251 mM
+vs blocked 0.356696 mM; retencion 99.727%; f10 Na_i 8.0542%, K_o 17.0048%.
+Convergencia dVm tren 3.104e-11 V; maxima discrepancia normalizada 4.726e-9.
+G x0.1 falla retencion ATP; borde O2=0 es un sumidero y empeora cargas ionicas.
+No homeostasis: reposo nominal Na_i -0.632458 / K_o -0.551613 mM al final,
+IMS pH 8.123 / matriz 7.091 y psi 282 mV. Sintasa fija sin cierre global.
+Revalidacion local de los CSV CI aprobada; ejecutable Rust recompilado bloqueado
+por App Control 4551, sin bypass. Ver OUTER_MEMBRANE.md y AUDIT_V019.md.
