@@ -180,3 +180,26 @@ jobs:
           path: |
             output/respiration/*.csv
             output/respiration/analysis.json
+  calcium-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example presynaptic_release -- output/release
+      - run: python reference/validate_release.py output/release
+      - run: cargo run --release --example presynaptic_release -- output/release_24c --celsius 24
+      - run: python reference/validate_release.py output/release_24c
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: calcium-release-evidence
+          retention-days: 7
+          path: |
+            output/release/*.csv
+            output/release/analysis.json
+            output/release_24c/*.csv
+            output/release_24c/analysis.json
