@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Fecha de revisión: 2026-12-01, v0.18.0.
+Fecha de revisión: 2026-12-01, v0.19.0.
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
@@ -40,6 +40,15 @@ extracelular. Añade un borde opcional de O2/glucosa y una clausura de Cl
 intracelular. El estudio registrado de 10 s ([SUBSTRATE_SUPPLY.md](SUBSTRATE_SUPPLY.md))
 no apoya un ATP sostenido: el límite es el compartimento intermembrana cerrado a
 protones y la saturación redox del citosol. Las 40 filas no cambian de estado.
+
+v0.19 añade una vía pasiva H/K citosol–IMS con K finito y balances de tres
+reservas H. El criterio registrado nominal se cumple a 10 s: ATP 2,007 mM,
+99,73% de su máximo, y recuperación parcial Na/K respecto al reposo. No
+demuestra homeostasis sostenida: hay deriva de reposo, dependencia de G,
+gradiente químico de pH invertido y psi alto. El NAD nominal ya no colapsa.
+Prioridad: sintasa reversible y potencial de fosforilación matricial real.
+Ver [OUTER_MEMBRANE.md](OUTER_MEMBRANE.md) y [AUDIT_V019.md](AUDIT_V019.md).
+Los estados de las 40 filas y la cobertura inicial del 65% permanecen iguales.
 
 Sinapsis, circuitos pequeños y STDP existen como experimentos limitados separados
 de parte de la cadena metabólica. No hay regiones cerebrales funcionales,
