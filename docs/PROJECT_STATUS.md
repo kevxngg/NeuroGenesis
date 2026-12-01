@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Fecha de revisión: 2026-11-30, v0.16.0.
+Fecha de revisión: 2026-11-30, v0.17.0.
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
@@ -28,6 +28,11 @@ presupuestos adicionales de ATP/Na/K y controles de recursos hasta 2 s. El
 protocolo y sus resultados están en [REPEATED_ACTIVITY.md](REPEATED_ACTIVITY.md).
 No cambia los estados de las 40 filas: medir recuperación parcial no completa
 la homeostasis ni valida fisiología neuronal.
+
+v0.17 añade un modo opcional de bomba reversible ATP/ADP/Pi/H y clausura basal
+por especie. La calibración es condicional y no identifica datos biológicos
+faltantes. Se documenta en [BASAL_PUMP.md](BASAL_PUMP.md); los porcentajes de
+cobertura y el estado parcial de homeostasis permanecen iguales.
 
 Sinapsis, circuitos pequeños y STDP existen como experimentos limitados separados
 de parte de la cadena metabólica. No hay regiones cerebrales funcionales,
