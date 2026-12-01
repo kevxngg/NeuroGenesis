@@ -65,7 +65,8 @@ def evaluate(pairs):
 
 
 def status(components, converged, control_identical):
-    if not converged or control_identical is False:
+    # A control that was not run (None) cannot support an interpretation.
+    if not converged or control_identical is not True:
         return 'unverified'
     if components['P1_monotone_increasing'] is None:
         return 'indeterminate'
