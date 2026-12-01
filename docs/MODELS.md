@@ -238,3 +238,10 @@ a reposo emparejado y trabajo electroquímico 3Na/2K con signo de voltaje explí
 No cambia las cinéticas existentes ni fuerza homeostasis. Doce trayectorias de 2 s
 con controles de combustible, oxígeno, ATP y bomba, y un segundo paso temporal,
 se describen en [REPEATED_ACTIVITY.md](REPEATED_ACTIVITY.md).
+
+## Na/K reversible y clausura basal v0.17.0
+
+`pump_thermodynamics` calcula afinidad ATP/ADP/Pi/H y trabajo electrogénico,
+permite inversión con inventarios firmados y calibra flujos basales condicionados.
+Los parámetros y estados iniciales siguen siendo hipótesis parcialmente
+restringidas, no una neurona validada. Ver [BASAL_PUMP.md](BASAL_PUMP.md).
