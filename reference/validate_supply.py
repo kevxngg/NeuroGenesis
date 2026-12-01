@@ -39,7 +39,7 @@ def deltas(train, rest, key):
     return out
 
 
-def check_supply(name, rows, p, s):
+def check_supply(name, rows, p, s, check_integral=True):
     vol = p['inside_volume_m3']
     for row in rows:
         if s['enabled']:
@@ -55,7 +55,8 @@ def check_supply(name, rows, p, s):
         else:
             require(all(row[k] == 0 for k in ('glc_import', 'O2_import', 'glc_import_rate', 'O2_import_rate')),
                     f'{name}: closed cell exchanged substrate')
-    check_import_integral(name, rows)
+    if check_integral:
+        check_import_integral(name, rows)
 
 
 def check_import_integral(name, rows):
