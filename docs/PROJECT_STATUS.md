@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Fecha de revisión: 2026-12-02, v0.20.0.
+Revisión técnica: v0.21.0 (candidato; publicación sujeta a protección de main).
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
@@ -57,6 +57,16 @@ recuperación parcial) se cumple, con ATP 17 % menor que con carga fija; la
 caída la fijan la cinética de protones (IMS alcalino) y la puerta redox fija
 de la respiración. No hay cierre termodinámico global ni estado estacionario a
 10 s. Los estados de las 40 filas y la cobertura del 65 % no cambian.
+
+v0.21 añade controles opcionales para separar energética y cinética de la
+sintasa sin cambiar respiración ni ajustar parámetros por el resultado.
+Los dos contrastes registrados a 10 s son supported: F-G = 0,010263 mM y
+S-R = 0,328422 mM de ATP citosólico en reposo. Las 16 trayectorias completan
+y cumplen el criterio de refinamiento. Son intervenciones condicionales,
+no una descomposición causal aditiva ni una identificación biológica de
+las leyes. La recuperación Na/K sigue siendo parcial, con deriva de reposo;
+no se demuestra estado estacionario. Ver [SYNTHASE_FACTORIZATION.md](SYNTHASE_FACTORIZATION.md)
+y [AUDIT_V021.md](AUDIT_V021.md). Las 40 filas y la cobertura del 65 % no cambian.
 
 Sinapsis, circuitos pequeños y STDP existen como experimentos limitados separados
 de parte de la cadena metabólica. No hay regiones cerebrales funcionales,
