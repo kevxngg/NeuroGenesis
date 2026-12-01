@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Fecha de revisión: 2026-12-01, v0.19.0.
+Fecha de revisión: 2026-12-02, v0.20.0.
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
@@ -49,6 +49,14 @@ gradiente químico de pH invertido y psi alto. El NAD nominal ya no colapsa.
 Prioridad: sintasa reversible y potencial de fosforilación matricial real.
 Ver [OUTER_MEMBRANE.md](OUTER_MEMBRANE.md) y [AUDIT_V019.md](AUDIT_V019.md).
 Los estados de las 40 filas y la cobertura inicial del 65% permanecen iguales.
+
+v0.20 audita v0.19 ([AUDIT_V020.md](AUDIT_V020.md)) y añade una sintasa
+reversible opcional con el potencial de fosforilación real de la matriz
+([SYNTHASE.md](SYNTHASE.md)). El criterio registrado (ATP dentro de 10 s y
+recuperación parcial) se cumple, con ATP 17 % menor que con carga fija; la
+caída la fijan la cinética de protones (IMS alcalino) y la puerta redox fija
+de la respiración. No hay cierre termodinámico global ni estado estacionario a
+10 s. Los estados de las 40 filas y la cobertura del 65 % no cambian.
 
 Sinapsis, circuitos pequeños y STDP existen como experimentos limitados separados
 de parte de la cadena metabólica. No hay regiones cerebrales funcionales,
