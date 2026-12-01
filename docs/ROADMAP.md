@@ -12,7 +12,12 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real después de v0.18.0
+## Estado real después de v0.19.0
+
+La vía H/K citosol–IMS sostiene ATP a 10 s en el fixture nominal, con
+recuperación iónica parcial respecto al reposo y sensibilidad importante a G.
+No completa homeostasis: priorizar sintasa reversible y cierre energético
+matricial. Resultados y límites en [OUTER_MEMBRANE.md](OUTER_MEMBRANE.md).
 
 **Inicial**: mecanismo ejecutable con pruebas en un dominio limitado.
 **Parcial**: sólo existe una parte del apartado. **Pendiente**: sin implementación.
