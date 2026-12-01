@@ -1,0 +1,21 @@
+{
+  "status": "conditional reduced model and algebraic inverse calibration; not measured neuronal parameters",
+  "standard_concentration_mol_m3": 1000,
+  "reference_proton_mol_m3": 0.0001,
+  "conditional_standard_hydrolysis_j_mol": -30500,
+  "unfitted_sensitivity_j_mol": [-27900, -33500],
+  "temperature_k": 279.45,
+  "temperature_limitation": "G0 reference is extrapolated without entropy correction; no compatible 6.3 C measurement imported",
+  "species_limitation": "representative ATP4-, ADP3-, HPO4^2-, one explicit H+ per hydrolysis; fixed pH-reference convention, no Mg binding or activity-coefficient model",
+  "law": "J+ = capacity*u/(Df+v); J- = capacity*v/(Df+v); log(u/v) = affinity/(RT)",
+  "denominator": "Df preserves legacy Na_i^3/K_o^2/ATP/water forward saturations; v is reverse mass action. Not a full Post-Albers or a measured convenience-law mechanism.",
+  "basal_calibration": "Given Vm, ionic gradients, HH equilibrium gates and free gK_background>=0, solve Ip=(IK_HH+gK_background*(Vm-EK))/2 and gNa_background=(-3Ip-INa_HH)/(Vm-ENa). Set initial ECl=Vm and fit capacity to Ip. Family is not identifiable from Vm alone.",
+  "healthy_reference_mM": {"ATP":0.8,"ADP":1.22,"Pi":4.22},
+  "healthy_reference_provenance": "conditional initial-state hypothesis near the v0.16 reference trajectory, not a measurement. Preserves adenylates/P versus v0.16 but not H/O inventory. No in-run conversion or reset is simulated.",
+  "sources": [
+    {"doi":"10.1021/acs.jpcb.5c04069","role":"primary theoretical multistate pump work and detailed balance; our reduced kinetics are not that model"},
+    {"doi":"10.1351/pac199466081641","role":"IUPAC biochemical transformed thermodynamic conventions"},
+    {"doi":"10.1016/0005-2728(72)90116-8","role":"primary ATP hydrolysis environmental dependence; no raw values/velocities fitted here"},
+    {"doi":"10.1113/jphysiol.1952.sp004764","role":"HH baseline; separate ionic closure added conditionally"}
+  ]
+}
