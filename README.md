@@ -10,117 +10,87 @@ por las partículas, los átomos y la química que hacen posible una neurona, y
 desde ahí sube, nivel a nivel, hasta el circuito, la región cerebral, el cerebro
 completo y las funciones mentales que emergen de él.
 
+La regla es que cada nivel se apoye en el anterior y nada se dé por hecho. Cada
+mecanismo usa ecuaciones y parámetros publicados con unidades SI, y se valida de
+forma independiente antes de construir encima. El motor está escrito en Rust;
+validadores en Python sin dependencias vuelven a leer los datos que produce y
+recalculan balances de masa, carga, ATP y energía.
+
+## Dónde está el programa
+
+El camino hasta la mente se divide en 40 apartados agrupados en siete etapas.
+**Inicial**: mecanismo ejecutable y probado en un dominio limitado.
+**Parcial**: existe una parte. **Pendiente**: sin implementar.
+
+| Etapa | Apartados | Estado | Contenido |
+|---|---|---|---|
+| 1. Física | 1–8 | 3 iniciales, 5 parciales | Constantes CODATA, Coulomb, dinámica Verlet, hidrógeno, configuraciones electrónicas, ionización |
+| 2. Química y moléculas | 9–16 | 5 parciales, 3 pendientes | Composición, electrolitos, aminoácidos y enzimas efectivas; faltan enlaces, lípidos y ADN/ARN |
+| 3. Energía celular | 17–20 | 4 parciales | Glucólisis, TCA, lanzaderas redox, respiración, ATP sintasa, transporte mitocondrial y bomba Na/K acoplados |
+| 4. Neurona | 21–23 | 1 inicial, 2 parciales | Membrana Hodgkin-Huxley con iones dinámicos y disparo; faltan calcio, morfología y glía |
+| 5. Sinapsis y plasticidad | 24–27 | 3 parciales, 1 pendiente | Sinapsis por conductancia y STDP aislada; faltan neurotransmisores, vesículas y calcio |
+| 6. Circuitos y regiones | 28–31 | 1 inicial, 1 parcial, 2 pendientes | Microcircuitos con retardo, excitación e inhibición; sin regiones cerebrales |
+| 7. Mente | 32–40 | 1 parcial, 8 pendientes | Percepción, memoria, aprendizaje, emoción, razonamiento, identidad y conciencia como objetivos de investigación |
+
+26 de los 40 apartados tienen alguna implementación. Es una medida de
+cobertura, no de terminación: los apartados no pesan lo mismo y los de la
+etapa 7 son los más difíciles. El detalle fila por fila está en la
+[hoja de ruta](docs/ROADMAP.md) y en [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
+## Qué funciona hoy
+
+Un prototipo de neurona en el que el metabolismo y la electricidad están
+acoplados de extremo a extremo, con inventarios finitos de átomos, carga y
+nucleótidos:
+
 ```
-partículas → átomos → moléculas → metabolismo → células → neuronas
-→ sinapsis → circuitos → regiones → cerebro → percepción, memoria,
-aprendizaje, emoción, razonamiento, lenguaje, identidad y conciencia
-```
-
-La regla del programa es que cada nivel se apoye en el anterior y nada se dé por
-hecho. Cada mecanismo se implementa con ecuaciones y parámetros publicados y
-unidades SI explícitas, y se valida de forma independiente antes de construir
-encima de él. Así, cuando el modelo produzca un comportamiento, se podrá
-rastrear su origen hasta la física que lo sostiene.
-
-El motor de simulación está escrito en Rust. Un conjunto de validadores en Python,
-sin dependencias externas, vuelve a leer los datos que genera Rust y recalcula
-balances de masa, carga, inventarios de ATP y restricciones energéticas locales.
-El cierre global de energía libre sigue pendiente. La comprobación independiente
-reduce el riesgo de repetir un error de implementación.
-
-## Estado actual
-
-La versión v0.21.0 conserva un prototipo neuronal en el que el metabolismo y la
-electrofisiología están acoplados de extremo a extremo:
-
-```
-glucosa y O2 → glucólisis, TCA y lanzaderas redox → gradiente de H+ mitocondrial
+glucosa y O2 → glucólisis, TCA y lanzaderas redox → respiración → gradiente de H+
 → ATP sintasa → transporte ANT/PiC → bomba Na/K → gradientes iónicos → voltaje
 ```
 
-Cada paso conserva inventarios finitos de átomos, carga y nucleótidos, y puede
-bloquearse o alterarse para estudiar su efecto sobre el potencial de membrana.
-Las enzimas de las lanzaderas (MDH1/2, GOT1/2, GPD1/2) incorporan restricciones
-de ensayos humanos y animales donde existen datos, y documentan qué parámetros
-siguen sin medir.
+Cada eslabón puede bloquearse o alterarse para medir su efecto sobre el
+potencial de membrana. Desde v0.22 la respiración puede usar potenciales redox
+reales (NAD+/NADH, ubiquinona y O2) en lugar de una energía fija, y la sintasa
+usa el potencial de fosforilación real de la matriz. Dos estudios
+registrados de v0.22 muestran que, en este modelo, la energía de la
+respiración no es lo que limita el ATP: mover la puerta fija ±10 kJ/mol o usar
+los potenciales reales cambia el ATP a 10 s menos de un 0,31 %. El ATP sigue
+al aporte de NADH, no a la energía de la puerta
+([RESPIRATION.md](docs/RESPIRATION.md)).
 
-La auditoría de v0.18 mostró que la célula cerrada agota su O2 en unos 2 s. Un
-borde opcional de O2 y glucosa mantiene O2, pero no bastó para sostener ATP
-a 10 s. v0.19 añade una vía pasiva reducida H/K entre citosol y espacio
-intermembrana: la nominal sostiene ATP de reposo en 2,007 mM frente a 0,357
-con la vía bloqueada y permite recuperación parcial respecto al reposo.
-El resultado depende de la conductancia y el reposo deriva; pH y psi siguen
-fuera de una interpretación fisiológica validada. Ver
-[OUTER_MEMBRANE.md](docs/OUTER_MEMBRANE.md), [auditoría v0.19](docs/AUDIT_V019.md)
-y el [estudio previo](docs/SUBSTRATE_SUPPLY.md).
+Sinapsis, microcircuitos y STDP existen como experimentos aislados, todavía
+separados de esa cadena energética.
 
-v0.20 audita esa versión: con la química del ATP que usa la bomba, la sintasa
-de carga fija giraba contra su afinidad real en 17-94 % del tiempo según G0.
-Un modo opcional de sintasa reversible usa el potencial de fosforilación real
-de la matriz (síntesis, equilibrio e hidrólisis). Con él el ATP de reposo a
-10 s baja un 17 % (1,666 frente a 2,007 mM), por la cinética de protones con
-un espacio intermembrana alcalino y la puerta redox fija de la respiración,
-no por el potencial. Ver [SYNTHASE.md](docs/SYNTHASE.md) y
-[auditoría v0.20](docs/AUDIT_V020.md).
+## Qué sigue
 
-v0.21 separa dos intervenciones constitutivas con un estudio registrado de
-16 trayectorias completas. A 10 s, ATP de reposo: R reversible 1,665938,
-S saturación protónica reversible 1,994361, G prefactor legacy con afinidad real
-1,996990 y F carga fija tras arranque común 2,007253 mM. Ambos contrastes
-registrados se apoyan: S-R = 0,328422 mM y F-G = 0,010263 mM. No son una
-descomposición aditiva del déficit ni parámetros fisiológicos identificados.
-La recuperación iónica respecto al reposo sigue siendo parcial y hay deriva
-basal. Ver [métodos y resultados](docs/SYNTHASE_FACTORIZATION.md) y
-[auditoría v0.21](docs/AUDIT_V021.md). La versión publicada se consulta en
-el badge Release. El [PR #1](https://github.com/kevxngg/ultron/pull/1) fue
-integrado por autorización del propietario, conservando los commits por archivo.
+La etapa 3 ya ofrece una fuente de ATP verificada. A partir de v0.23 la
+prioridad pasa a la neurona y la sinapsis:
 
-Sinapsis, microcircuitos y plasticidad STDP existen como experimentos aislados.
-El siguiente avance prioritario es estudiar la sensibilidad de la puerta
-redox fija y después implementar respiración reversible con potencial real; la integración de
-circuitos debe conservar esa base energética. La
-[hoja de ruta](docs/ROADMAP.md) divide el
-camino hasta la mente en 40 apartados, de los que 26 tienen ya una
-implementación inicial o parcial. Las funciones mentales siguen siendo objetivos
-de investigación, no capacidades demostradas. El detalle está en
-[PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+1. Canales de calcio y liberación de transmisor dependiente de calcio.
+2. STDP conectada al motor de circuitos, con retardos y eventos simultáneos.
+3. Un microcircuito que aprenda una tarea medible, con controles.
 
-## Niveles del modelo
-
-| Nivel | Contenido |
-|---|---|
-| Física atómica | Constantes CODATA, partículas, Coulomb, dinámica Verlet, hidrógeno 1s/2s |
-| Estructura electrónica | Pauli, Hund, apantallamiento de Slater, ionización NIST |
-| Química | Composición, isótopos y eventos que conservan carga |
-| Electroquímica | Nernst, Goldman-Hodgkin-Katz, gradientes iónicos |
-| Membrana | Hodgkin-Huxley con iones Na/K/Cl dinámicos y bomba Na/K dependiente de ATP |
-| Bioenergética | Glucólisis, TCA, respiración, adenilato quinasa, tampón de protones, aporte difusivo de O2 y glucosa |
-| Mitocondria | Fuerza protón-motriz, ATP sintasa, fuga, ANT/PiC y vía externa H/K reducida con contraión finito |
-| Lanzaderas redox | Malato-aspartato y glicerol-fosfato con enzimas e intermediarios finitos |
-| Red neuronal | Sinapsis por conductancia, circuitos con retardo y STDP |
+El metabolismo detallado queda como módulo validado; los circuitos usarán un
+modelo efectivo de ATP derivado de él para poder escalar.
 
 ## Uso
 
-Requisitos: Rust estable y Python 3.10 o superior. No hay dependencias de Cargo
-ni paquetes de Python que instalar.
+Requisitos: Rust estable y Python 3.10 o superior, sin dependencias externas.
 
 ```sh
 cargo test --all-targets
 python -m unittest discover -s reference -p "test_*.py"
 ```
 
-Los experimentos de dinámica generan CSV con un ejemplo de Rust y se comprueban con su validador:
+Cada experimento genera CSV con un ejemplo de Rust y se comprueba con su validador:
 
 ```sh
-cargo run --example coupled -- output/coupled
-python reference/validate_coupled.py output/coupled
+cargo run --release --example substrate_supply -- output/respiration --respiration
+python reference/validate_respiration.py output/respiration
 ```
 
-Hay 20 ejemplos ejecutables en `examples/` y validadores en `reference/`. La
-secuencia completa de reproducción es la que ejecuta el
-[workflow de CI](.github/workflows/ci.yml) en cada cambio.
-
-## Estructura
+Hay 20 ejemplos en `examples/` y sus validadores en `reference/`. La secuencia
+completa de reproducción es la del [workflow de CI](.github/workflows/ci.yml).
 
 ```
 src/         modelos en Rust, un módulo por mecanismo
@@ -133,41 +103,40 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería actual contiene 237 pruebas de Rust, 52 de Python y la ejecución de todos los
-experimentos con sus validadores independientes. El CI también exige `rustfmt` y
-`clippy` sin avisos. Los resultados de cada versión se registran en
+La batería contiene 258 pruebas de Rust, 72 de Python y la ejecución de
+todos los experimentos con sus validadores independientes. El CI exige además `rustfmt` y `clippy` sin avisos y ejecuta
+los estudios registrados con sus validadores. Las hipótesis de cada estudio se
+congelan en un prerregistro antes de mirar los resultados, y los resultados
+negativos se publican igual. El historial está en
 [validation.txt](docs/validation.txt).
 
 ## Documentación
 
-- [SYNTHASE.md](docs/SYNTHASE.md): sintasa reversible con potencial matricial real, estudio registrado y atribución de la caída de ATP
-- [AUDIT_V020.md](docs/AUDIT_V020.md): revisión de v0.19, hallazgos y traspaso a Codex/v0.21
-- [OUTER_MEMBRANE.md](docs/OUTER_MEMBRANE.md): transporte H/K, balances, estudio registrado y límites de la retención de ATP
-- [AUDIT_V019.md](docs/AUDIT_V019.md): revisión de v0.18, errores corregidos y traspaso a Claude/v0.20
-- [SUBSTRATE_SUPPLY.md](docs/SUBSTRATE_SUPPLY.md): borde de O2/glucosa, estudio registrado de 10 s y causa del declive de ATP
-- [AUDIT_V018.md](docs/AUDIT_V018.md): errores y aproximaciones encontrados en v0.16-v0.17
-- [BASAL_PUMP.md](docs/BASAL_PUMP.md): modo reversible ATP/ADP/Pi/H, calibración basal condicional y límites de identificación
-
-- [REPEATED_ACTIVITY.md](docs/REPEATED_ACTIVITY.md): ATP y recuperación iónica tras cinco pulsos, controles de reposo emparejados y límites de homeostasis
-
 - [MODELS.md](docs/MODELS.md): ecuaciones, unidades, fuentes e interfaces
-- [ROADMAP.md](docs/ROADMAP.md): los 40 apartados del proyecto y su estado
-- [COUPLED_MEMBRANE.md](docs/COUPLED_MEMBRANE.md): integración de membrana, iones y ATP
-- [MITOCHONDRIA.md](docs/MITOCHONDRIA.md) y [MITOCHONDRIAL_TRANSPORT.md](docs/MITOCHONDRIAL_TRANSPORT.md): quimiosmosis y transporte
-- [REDOX_SHUTTLES.md](docs/REDOX_SHUTTLES.md) y [SHUTTLE_ENZYMES.md](docs/SHUTTLE_ENZYMES.md): lanzaderas y enzimas
-- [ENZYME_CALIBRATION.md](docs/ENZYME_CALIBRATION.md), [MDH2_CALIBRATION.md](docs/MDH2_CALIBRATION.md), [GOT_CALIBRATION.md](docs/GOT_CALIBRATION.md) y [GOT2_REVERSE_CALIBRATION.md](docs/GOT2_REVERSE_CALIBRATION.md): calibración con datos de ensayo
+- [ROADMAP.md](docs/ROADMAP.md) y [PROJECT_STATUS.md](docs/PROJECT_STATUS.md): los 40 apartados y su estado
+- Energía celular: [RESPIRATION.md](docs/RESPIRATION.md), [SYNTHASE.md](docs/SYNTHASE.md),
+  [SYNTHASE_FACTORIZATION.md](docs/SYNTHASE_FACTORIZATION.md), [MITOCHONDRIA.md](docs/MITOCHONDRIA.md),
+  [MITOCHONDRIAL_TRANSPORT.md](docs/MITOCHONDRIAL_TRANSPORT.md), [OUTER_MEMBRANE.md](docs/OUTER_MEMBRANE.md),
+  [SUBSTRATE_SUPPLY.md](docs/SUBSTRATE_SUPPLY.md), [FUEL_METABOLISM.md](docs/FUEL_METABOLISM.md)
+- Lanzaderas y enzimas: [REDOX_SHUTTLES.md](docs/REDOX_SHUTTLES.md), [SHUTTLE_ENZYMES.md](docs/SHUTTLE_ENZYMES.md),
+  [ENZYME_CALIBRATION.md](docs/ENZYME_CALIBRATION.md), [MDH2_CALIBRATION.md](docs/MDH2_CALIBRATION.md),
+  [GOT_CALIBRATION.md](docs/GOT_CALIBRATION.md), [GOT2_REVERSE_CALIBRATION.md](docs/GOT2_REVERSE_CALIBRATION.md)
+- Membrana y actividad: [COUPLED_MEMBRANE.md](docs/COUPLED_MEMBRANE.md), [BASAL_PUMP.md](docs/BASAL_PUMP.md),
+  [REPEATED_ACTIVITY.md](docs/REPEATED_ACTIVITY.md)
+- Auditorías entre versiones: [v0.18](docs/AUDIT_V018.md), [v0.19](docs/AUDIT_V019.md),
+  [v0.20](docs/AUDIT_V020.md), [v0.21](docs/AUDIT_V021.md), [v0.22](docs/AUDIT_V022.md)
+- Notas de cada versión: [docs/releases](docs/releases) y [Releases](https://github.com/kevxngg/ultron/releases)
 
 ## Limitaciones
 
-Los modelos son efectivos: describen tasas y balances, no estructuras moleculares.
-La simulación clásica de cargas no representa electrones ligados, una fórmula
-molecular no calcula enlaces y las soluciones se tratan como ideales. Varios
-parámetros cinéticos son hipótesis documentadas a falta de medidas, y reproducir
-un ensayo enzimático no equivale a validar fisiología neuronal. El cerebro
-y la mente son el destino del programa: hasta que esos niveles se construyan y
-se validen, ningún resultado actual debe presentarse como uno de ellos.
+Los modelos son efectivos: describen tasas y balances, no estructuras
+moleculares. Las soluciones se tratan como ideales, varios parámetros cinéticos
+son hipótesis documentadas a falta de medidas y reproducir un ensayo enzimático
+no valida fisiología neuronal. La recuperación iónica tras actividad es parcial
+y no hay cierre termodinámico global. El cerebro y la mente son el destino del
+programa: hasta que esos niveles se construyan y se validen, ningún resultado
+actual debe presentarse como uno de ellos.
 
 ## Licencia
 
-[MIT](LICENSE). El historial de versiones y sus notas están en
-[Releases](https://github.com/kevxngg/ultron/releases).
+[MIT](LICENSE).
