@@ -245,3 +245,13 @@ se describen en [REPEATED_ACTIVITY.md](REPEATED_ACTIVITY.md).
 permite inversión con inventarios firmados y calibra flujos basales condicionados.
 Los parámetros y estados iniciales siguen siendo hipótesis parcialmente
 restringidas, no una neurona validada. Ver [BASAL_PUMP.md](BASAL_PUMP.md).
+
+## Borde de O2/glucosa y clausura de cloruro v0.18.0
+
+`substrate_supply` añade J = G (C_borde - C_celda) para glucosa y O2, con
+G = D_eff A / L derivado de difusividades a 25 °C escaladas a 279,45 K, distancia
+soma-capilar y tortuosidad extracelular. Dos extensiones firmadas se integran
+en RK4 y se suman a las reservas de combustible; no hay reinicios ni exportación
+de productos. `calibrate_basal_with(..., ChlorideClosure::Intracellular)` equilibra
+Cl bajando Cl_i en vez de elevar Cl_o y preserva la electroneutralidad extracelular.
+Resultados, fuentes y límites en [SUBSTRATE_SUPPLY.md](SUBSTRATE_SUPPLY.md).
