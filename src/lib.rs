@@ -28,4 +28,5 @@ pub mod synapse;
 pub mod mdh2;
 
 pub mod got;
+pub mod outer_membrane;
 pub mod substrate_supply;
