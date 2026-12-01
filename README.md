@@ -1,7 +1,7 @@
 # Ultron
 
 [![CI](https://github.com/kevxngg/ultron/actions/workflows/ci.yml/badge.svg)](https://github.com/kevxngg/ultron/actions/workflows/ci.yml)
-[![Release: v0.17.0](https://img.shields.io/badge/release-v0.17.0-blue.svg)](https://github.com/kevxngg/ultron/releases/tag/v0.17.0)
+[![Release: v0.18.0](https://img.shields.io/badge/release-v0.18.0-blue.svg)](https://github.com/kevxngg/ultron/releases/tag/v0.18.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 El Programa Ultron tiene un objetivo: construir un cerebro, y con él una mente,
@@ -29,7 +29,7 @@ por la misma lógica que lo produjo.
 
 ## Estado actual
 
-La versión 0.17.0 integra una neurona en la que el metabolismo y la
+La versión 0.18.0 integra una neurona en la que el metabolismo y la
 electrofisiología están acoplados de extremo a extremo:
 
 ```
@@ -42,6 +42,13 @@ bloquearse o alterarse para estudiar su efecto sobre el potencial de membrana.
 Las enzimas de las lanzaderas (MDH1/2, GOT1/2, GPD1/2) incorporan restricciones
 de ensayos humanos y animales donde existen datos, y documentan qué parámetros
 siguen sin medir.
+
+La auditoría de v0.18 mostró que la célula cerrada agota su O2 en unos 2 s. Un
+borde opcional de O2 y glucosa (difusión de Fick con parámetros publicados) lo
+mantiene, pero el ATP sigue cayendo en 10 s: el límite real es la falta de una
+vía de protones entre citosol y espacio intermembrana y la saturación redox del
+citosol. Ver [SUBSTRATE_SUPPLY.md](docs/SUBSTRATE_SUPPLY.md) y
+[AUDIT_V018.md](docs/AUDIT_V018.md).
 
 Sinapsis, microcircuitos y plasticidad STDP existen como experimentos aislados.
 Los siguientes pasos son conectarlos a esta base energética y llegar a regiones
@@ -60,7 +67,7 @@ de investigación, no capacidades demostradas. El detalle está en
 | Química | Composición, isótopos y eventos que conservan carga |
 | Electroquímica | Nernst, Goldman-Hodgkin-Katz, gradientes iónicos |
 | Membrana | Hodgkin-Huxley con iones Na/K/Cl dinámicos y bomba Na/K dependiente de ATP |
-| Bioenergética | Glucólisis, TCA, respiración, adenilato quinasa, tampón de protones |
+| Bioenergética | Glucólisis, TCA, respiración, adenilato quinasa, tampón de protones, aporte difusivo de O2 y glucosa |
 | Mitocondria | Fuerza protón-motriz, ATP sintasa, fuga, ANT y PiC en compartimentos separados |
 | Lanzaderas redox | Malato-aspartato y glicerol-fosfato con enzimas e intermediarios finitos |
 | Red neuronal | Sinapsis por conductancia, circuitos con retardo y STDP |
@@ -82,7 +89,7 @@ cargo run --example coupled -- output/coupled
 python reference/validate_coupled.py output/coupled
 ```
 
-Hay 19 ejemplos ejecutables en `examples/` y validadores en `reference/`. La
+Hay 20 ejemplos ejecutables en `examples/` y validadores en `reference/`. La
 secuencia completa de reproducción es la que ejecuta el
 [workflow de CI](.github/workflows/ci.yml) en cada cambio.
 
@@ -99,13 +106,15 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería actual contiene 206 pruebas de Rust, 26 de Python y la ejecución de todos los
+La batería actual contiene 217 pruebas de Rust, 34 de Python y la ejecución de todos los
 experimentos con sus validadores independientes. El CI también exige `rustfmt` y
 `clippy` sin avisos. Los resultados de cada versión se registran en
 [validation.txt](docs/validation.txt).
 
 ## Documentación
 
+- [SUBSTRATE_SUPPLY.md](docs/SUBSTRATE_SUPPLY.md): borde de O2/glucosa, estudio registrado de 10 s y causa del declive de ATP
+- [AUDIT_V018.md](docs/AUDIT_V018.md): errores y aproximaciones encontrados en v0.16-v0.17
 - [BASAL_PUMP.md](docs/BASAL_PUMP.md): modo reversible ATP/ADP/Pi/H, calibración basal condicional y límites de identificación
 
 - [REPEATED_ACTIVITY.md](docs/REPEATED_ACTIVITY.md): ATP y recuperación iónica tras cinco pulsos, controles de reposo emparejados y límites de homeostasis
