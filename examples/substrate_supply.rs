@@ -12,6 +12,7 @@ mod supply_model;
 
 use neurogenesis_atomic_core::activity::PulseTrain;
 use neurogenesis_atomic_core::outer_membrane::OuterMembrane;
+use neurogenesis_atomic_core::synthase_thermodynamics::ReversibleSynthase;
 use std::{
     error::Error,
     fs::{self, File},
@@ -32,14 +33,20 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut divisor = 1usize;
     let mut divisor_seen = false;
     let mut outer_mode = false;
+    let mut synthase_mode = false;
     for arg in args {
-        if arg == "--outer" && !outer_mode {
+        if arg == "--outer" && !outer_mode && !synthase_mode {
             outer_mode = true;
+        } else if arg == "--synthase" && !outer_mode && !synthase_mode {
+            // v0.20 study: nominal v0.19 outer membrane, synthase mode varies.
+            synthase_mode = true;
         } else if !divisor_seen {
             divisor = arg.parse()?;
             divisor_seen = true;
         } else {
-            return Err("usage: substrate_supply <folder> [duration-divisor] [--outer]".into());
+            return Err(
+                "usage: substrate_supply <folder> [duration-divisor] [--outer|--synthase]".into(),
+            );
         }
     }
     if divisor == 0 {
@@ -61,24 +68,46 @@ fn main() -> Result<(), Box<dyn Error>> {
         "scenario,enabled,glc_boundary,o2_boundary,glc_conductance,o2_conductance"
     )?;
     let mut index = 0;
-    let mut outer_csv = if outer_mode {
+    let mut synthase_csv = if synthase_mode {
+        let mut w = BufWriter::new(File::create(root.join("synthase.csv"))?);
+        writeln!(
+            w,
+            "scenario,reversible,g0,h_ref,adp_scale,pi_scale,h_scale,h_per_atp,capacity"
+        )?;
+        Some(w)
+    } else {
+        None
+    };
+    let outer_mode_any = outer_mode || synthase_mode;
+    let mut outer_csv = if outer_mode_any {
         let mut w = BufWriter::new(File::create(root.join("outer.csv"))?);
         writeln!(w, "scenario,gH,gK,initial_K")?;
         Some(w)
     } else {
         None
     };
-    let conditions = if outer_mode {
+    let conditions = if synthase_mode {
+        [
+            "fixed",
+            "reversible",
+            "rev_g0_weak",
+            "rev_g0_strong",
+            "rev_no_o2",
+        ]
+    } else if outer_mode {
         ["blocked", "open", "low", "high", "no_o2"]
     } else {
         supply_model::CONDITIONS
     };
     for condition in conditions {
-        let refinements = if condition == if outer_mode { "open" } else { "supplied" } {
-            2
+        let refined = if synthase_mode {
+            "reversible"
+        } else if outer_mode {
+            "open"
         } else {
-            1
+            "supplied"
         };
+        let refinements = if condition == refined { 2 } else { 1 };
         for refinement in 0..refinements {
             let scale = 1usize << refinement;
             let dt_s = 2.5e-6 / scale as f64;
@@ -88,13 +117,42 @@ fn main() -> Result<(), Box<dyn Error>> {
                 let suffix = if refinement == 0 { "" } else { "_half" };
                 let mode = if stimulate { "train" } else { "rest" };
                 let name = format!("{condition}_{mode}{suffix}");
-                let (setup, pump, mut supply) = supply_model::setup(if outer_mode {
+                let (mut setup, pump, mut supply) = supply_model::setup(if outer_mode_any {
                     "supplied_icl"
                 } else {
                     condition
                 })?;
-                if outer_mode && condition == "no_o2" {
+                if (outer_mode && condition == "no_o2")
+                    || (synthase_mode && condition == "rev_no_o2")
+                {
                     supply.as_mut().unwrap().oxygen_boundary_mol_m3 = 0.0;
+                }
+                if synthase_mode && condition != "fixed" {
+                    let mut model = ReversibleSynthase::conditional_reference();
+                    model.standard_hydrolysis_j_mol = match condition {
+                        "rev_g0_weak" => -27900.0,
+                        "rev_g0_strong" => -33500.0,
+                        _ => -30500.0,
+                    };
+                    setup.carrier.mitochondria.reversible_synthase = Some(model);
+                }
+                if let Some(w) = synthase_csv.as_mut() {
+                    let m = setup.carrier.mitochondria;
+                    let r = m
+                        .reversible_synthase
+                        .unwrap_or(ReversibleSynthase::conditional_reference());
+                    writeln!(
+                        w,
+                        "{name},{},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e}",
+                        u8::from(m.reversible_synthase.is_some()),
+                        r.standard_hydrolysis_j_mol,
+                        r.reference_h_mol_m3,
+                        r.adp_scale_mol_m3,
+                        r.phosphate_scale_mol_m3,
+                        r.proton_scale_mol_m3,
+                        m.protons_per_atp,
+                        m.synthase_max_mol_s
+                    )?;
                 }
                 let mut cell = setup.build()?.with_pump_model(pump)?;
                 if let Some(s) = supply {
@@ -231,6 +289,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         w.flush()?;
     }
     if let Some(w) = outer_csv.as_mut() {
+        w.flush()?;
+    }
+    if let Some(w) = synthase_csv.as_mut() {
         w.flush()?;
     }
     Ok(())
