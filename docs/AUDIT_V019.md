@@ -60,14 +60,17 @@ Python 3.13.17; CI usa Ubuntu, Rust stable y Python 3.12.
 
 ## Pendiente para Claude y v0.20
 
-1. Reoxidar NAD citosólico: estudiar LDH/exportación de lactato o calibración
-   de MAS/GPS con datos compatibles. Auditar primero los endpoints v0.19,
-   preregistrar una intervención única y conservar controles emparejados.
-2. Sintasa reversible con potencial ATP/ADP/Pi/H matricial; balance energético
+1. Sintasa reversible con potencial ATP/ADP/Pi/H matricial; balance energético
    global todavía abierto. No convertir carga fija en constante medida.
-3. Transporte externo multiespecie con potencial/Donnan y reservas IMS de
+   La nominal sostiene ATP pero conserva IMS pH 8,123, matriz 7,091 y psi
+   282 mV: priorizar ese cierre antes de interpretar fisiología mitocondrial.
+2. Transporte externo multiespecie con potencial/Donnan y reservas IMS de
    ATP/ADP/Pi/metabolitos. phi H/K no incluye esas corrientes y no se insertó
    selectivamente en ANT/AGC como si fuese un potencial OMM completo.
+3. Reoxidación NAD bajo limitación: LDH/exportación de lactato o calibración
+   MAS/GPS con datos compatibles, como estudio separado. En la nominal sana
+   NAD_c final es 0,249 mM, frente a 0,0031 en blocked: no arrastrar el
+   diagnóstico anterior de colapso NAD como cuello de botella demostrado.
 4. Calibrar ADP libre/Mg/actividades y condiciones compatibles de temperatura,
    especie/pH. No aumentar margen energético sólo para obtener recuperación.
 5. Ventanas relacionadas con tau de decenas de segundos, trenes sucesivos,
@@ -87,3 +90,9 @@ designing-the-analysis, preregistering-analysis y verificación de resultados.
 Scientific Agent Skills: scientific-critical-thinking para procedencia,
 validez del control y alcance de la inferencia. No se inventó una skill de
 VDAC ni se usaron herramientas experimentales ajenas al integrador.
+
+La revisión crítica de resultados (requesting-red-team-review) no encontró
+un defecto que invalidara H1 nominal. Exigió distinguir deriva de reposo,
+retorno absoluto al inicio y recuperación tren−reposo; declarar dependencia
+de G y falta de mediación ATP aislada; y describir el borde O2=0 como sumidero.
+Esas limitaciones y el nuevo orden de prioridades están en OUTER_MEMBRANE.
