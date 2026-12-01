@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Revisión técnica: v0.21.0 (candidato; publicación sujeta a protección de main).
+Revisión técnica: v0.21.0, integrada en main mediante PR #1.
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
