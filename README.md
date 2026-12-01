@@ -29,7 +29,7 @@ por la misma lógica que lo produjo.
 
 ## Estado actual
 
-La versión 0.16.0 integra una neurona en la que el metabolismo y la
+La versión 0.17.0 integra una neurona en la que el metabolismo y la
 electrofisiología están acoplados de extremo a extremo:
 
 ```
@@ -99,12 +99,14 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La versión actual pasa 196 pruebas de Rust, 21 de Python y la ejecución de todos los
+La batería actual contiene 206 pruebas de Rust, 26 de Python y la ejecución de todos los
 experimentos con sus validadores independientes. El CI también exige `rustfmt` y
 `clippy` sin avisos. Los resultados de cada versión se registran en
 [validation.txt](docs/validation.txt).
 
 ## Documentación
+
+- [BASAL_PUMP.md](docs/BASAL_PUMP.md): modo reversible ATP/ADP/Pi/H, calibración basal condicional y límites de identificación
 
 - [REPEATED_ACTIVITY.md](docs/REPEATED_ACTIVITY.md): ATP y recuperación iónica tras cinco pulsos, controles de reposo emparejados y límites de homeostasis
 
