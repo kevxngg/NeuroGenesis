@@ -49,6 +49,9 @@ impl Default for Mitochondria {
 pub struct MitochondrialSnapshot {
     pub protons_mol: f64,
     pub bound_protons_mol: f64,
+    /// Net IMS proton change (free + buffered). With optional outer transport,
+    /// inner-membrane H transfer = this value - outer.proton_extent_mol.
+    /// This must not be used as the electrical charge of the inner capacitor.
     pub transferred_protons_mol: f64,
     pub transferred_charge_mol: f64,
     pub psi_v: f64,
