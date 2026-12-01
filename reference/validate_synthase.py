@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 import sys
 from validate_coupled import F, require
+import validate_shuttle_enzymes
 from validate_shuttle_enzymes import R, synthase_affinity, validate as chemistry
 from validate_supply import (records, check_supply, expected_conductances, common_convergence,
                              primary_status, summarize, sample_at, POOL_KEYS)
@@ -72,7 +73,10 @@ def evaluate(pairs):
 
 
 def validate(root):
+    validate_shuttle_enzymes.DETAILED_BALANCE.update(checked=0, skipped=0)
     metadata, traces = chemistry(root, diagnosis='synthase')
+    balance_rows = dict(validate_shuttle_enzymes.DETAILED_BALANCE)
+    require(balance_rows['checked'] > 0, 'detailed balance never checked')
     params = {m['scenario']: {k: float(v) for k, v in m.items() if k != 'scenario'} for m in metadata}
 
     def table(file):
@@ -103,8 +107,12 @@ def validate(root):
             require(p['synthase_g0'] == G0[cond] == y['g0'], 'unregistered G0')
         require(p['synthase_href'] == 1e-4 and p['synthase_kd'] == .1 and p['synthase_kp'] == .1
                 and p['synthase_kt'] == .1 and p['synthase_kh'] == 1e-4, 'unregistered synthase scales')
-        require(math.isclose(p['h_per_atp'], 8 / 3, rel_tol=1e-15) and p['atp_load'] == 50000.0,
-                'unregistered synthase stoichiometry/load')
+        require(math.isclose(p['h_per_atp'], 8 / 3, rel_tol=1e-15) and p['atp_load'] == 50000.0
+                and p['synthase_max'] == 5e-15, 'unregistered synthase stoichiometry/load/capacity')
+        require(math.isclose(y['h_per_atp'], p['h_per_atp'], rel_tol=1e-15) and y['capacity'] == p['synthase_max']
+                and y['adp_scale'] == p['synthase_kd'] and y['pi_scale'] == p['synthase_kp']
+                and y['h_scale'] == p['synthase_kh'] and y.get('atp_scale', p['synthase_kt']) == p['synthase_kt'],
+                'synthase.csv disagrees with metadata')
         gh, gk = expected_outer(p)
         require(math.isclose(c['gH'], gh, rel_tol=1e-12) and math.isclose(c['gK'], gk, rel_tol=1e-12),
                 'outer membrane not nominal')
@@ -144,7 +152,9 @@ def validate(root):
             p = params[rn]
             pair['min_synth_rate_rest'] = min(r['synth_rate'] for r in rest)
             pair['hydrolysis_samples_rest'] = sum(r['synth_rate'] < 0 for r in rest)
-            pair['thermo_audit_g0_-30.5'] = thermodynamic_audit(rest, p)
+            # Registered T: every arm, rest and train, against the real affinity.
+            pair['thermo_audit_g0_-30.5'] = {m: thermodynamic_audit(traces[n], params[n])
+                                             for m, n in (('rest', rn), ('train', tn))}
             end = sample_at(rest, 10.0)
             if end is not None:
                 vm = p['matrix_volume']
@@ -164,6 +174,12 @@ def validate(root):
                                                    POOL_KEYS + ('ims_K',)) for m in ('rest', 'train')}
     report['converged'] = all(v['passed'] for v in report['convergence'].values())
     comp, secondary = evaluate(report['pairs'])
+    audits = {c: report['pairs'][c]['thermo_audit_g0_-30.5'] for c in CONDITIONS}
+    secondary['T_fixed_turns_against_affinity'] = any(
+        (a['against_affinity'] or 0) > 0 for a in audits['fixed'].values())
+    secondary['T_reversible_never_against_affinity'] = all(
+        a['against_affinity'] == 0 for c in CONDITIONS if c != 'fixed' for a in audits[c].values())
+    report['detailed_balance_rows'] = balance_rows
     report['primary_components'] = comp
     refinement_complete = all(summary[f'reversible_{m}{x}']['failure'] == 'none'
                               for m in ('rest', 'train') for x in ('', '_half'))
@@ -174,6 +190,7 @@ def validate(root):
     for name, pair in report['pairs'].items():
         print(name, 'ATP=', pair['rest_atp'], 'f10=', pair['f10'], 'min_synth=', pair['min_synth_rate_rest'],
               'audit=', pair['thermo_audit_g0_-30.5'], 'diag=', pair['final_diagnostics'])
+    print('DETAILED BALANCE ROWS:', report['detailed_balance_rows'])
     print('PRIMARY:', report['primary_status'], comp)
     print('SECONDARY:', secondary)
     print('CONVERGENCE:', report['convergence'])
