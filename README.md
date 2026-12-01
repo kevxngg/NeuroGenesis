@@ -1,7 +1,7 @@
 # Ultron
 
 [![CI](https://github.com/kevxngg/ultron/actions/workflows/ci.yml/badge.svg)](https://github.com/kevxngg/ultron/actions/workflows/ci.yml)
-[![Release: v0.18.0](https://img.shields.io/badge/release-v0.18.0-blue.svg)](https://github.com/kevxngg/ultron/releases/tag/v0.18.0)
+[![Release: v0.19.0](https://img.shields.io/badge/release-v0.19.0-blue.svg)](https://github.com/kevxngg/ultron/releases/tag/v0.19.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 El Programa Ultron tiene un objetivo: construir un cerebro, y con él una mente,
@@ -24,12 +24,13 @@ rastrear su origen hasta la física que lo sostiene.
 
 El motor de simulación está escrito en Rust. Un conjunto de validadores en Python,
 sin dependencias externas, vuelve a leer los datos que genera Rust y recalcula
-balances de masa, carga y energía. Así un error de implementación no queda oculto
-por la misma lógica que lo produjo.
+balances de masa, carga, inventarios de ATP y restricciones energéticas locales.
+El cierre global de energía libre sigue pendiente. La comprobación independiente
+reduce el riesgo de repetir un error de implementación.
 
 ## Estado actual
 
-La versión 0.18.0 integra una neurona en la que el metabolismo y la
+La versión 0.19.0 integra un prototipo neuronal en el que el metabolismo y la
 electrofisiología están acoplados de extremo a extremo:
 
 ```
@@ -44,15 +45,19 @@ de ensayos humanos y animales donde existen datos, y documentan qué parámetros
 siguen sin medir.
 
 La auditoría de v0.18 mostró que la célula cerrada agota su O2 en unos 2 s. Un
-borde opcional de O2 y glucosa (difusión de Fick con parámetros publicados) lo
-mantiene, pero el ATP sigue cayendo en 10 s: el límite real es la falta de una
-vía de protones entre citosol y espacio intermembrana y la saturación redox del
-citosol. Ver [SUBSTRATE_SUPPLY.md](docs/SUBSTRATE_SUPPLY.md) y
-[AUDIT_V018.md](docs/AUDIT_V018.md).
+borde opcional de O2 y glucosa mantiene O2, pero no bastó para sostener ATP
+a 10 s. v0.19 añade una vía pasiva reducida H/K entre citosol y espacio
+intermembrana: la nominal sostiene ATP de reposo en 2,007 mM frente a 0,357
+con la vía bloqueada y permite recuperación parcial respecto al reposo.
+El resultado depende de la conductancia y el reposo deriva; pH y psi siguen
+fuera de una interpretación fisiológica validada. Ver
+[OUTER_MEMBRANE.md](docs/OUTER_MEMBRANE.md), [auditoría v0.19](docs/AUDIT_V019.md)
+y el [estudio previo](docs/SUBSTRATE_SUPPLY.md).
 
 Sinapsis, microcircuitos y plasticidad STDP existen como experimentos aislados.
-Los siguientes pasos son conectarlos a esta base energética y llegar a regiones
-cerebrales con tareas medibles. La [hoja de ruta](docs/ROADMAP.md) divide el
+El siguiente avance prioritario es el cierre termodinámico de la ATP sintasa;
+la integración de circuitos debe conservar esa base energética. La
+[hoja de ruta](docs/ROADMAP.md) divide el
 camino hasta la mente en 40 apartados, de los que 26 tienen ya una
 implementación inicial o parcial. Las funciones mentales siguen siendo objetivos
 de investigación, no capacidades demostradas. El detalle está en
@@ -68,7 +73,7 @@ de investigación, no capacidades demostradas. El detalle está en
 | Electroquímica | Nernst, Goldman-Hodgkin-Katz, gradientes iónicos |
 | Membrana | Hodgkin-Huxley con iones Na/K/Cl dinámicos y bomba Na/K dependiente de ATP |
 | Bioenergética | Glucólisis, TCA, respiración, adenilato quinasa, tampón de protones, aporte difusivo de O2 y glucosa |
-| Mitocondria | Fuerza protón-motriz, ATP sintasa, fuga, ANT y PiC en compartimentos separados |
+| Mitocondria | Fuerza protón-motriz, ATP sintasa, fuga, ANT/PiC y vía externa H/K reducida con contraión finito |
 | Lanzaderas redox | Malato-aspartato y glicerol-fosfato con enzimas e intermediarios finitos |
 | Red neuronal | Sinapsis por conductancia, circuitos con retardo y STDP |
 
@@ -106,13 +111,15 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería actual contiene 217 pruebas de Rust, 34 de Python y la ejecución de todos los
+La batería actual contiene 225 pruebas de Rust, 44 de Python y la ejecución de todos los
 experimentos con sus validadores independientes. El CI también exige `rustfmt` y
 `clippy` sin avisos. Los resultados de cada versión se registran en
 [validation.txt](docs/validation.txt).
 
 ## Documentación
 
+- [OUTER_MEMBRANE.md](docs/OUTER_MEMBRANE.md): transporte H/K, balances, estudio registrado y límites de la retención de ATP
+- [AUDIT_V019.md](docs/AUDIT_V019.md): revisión de v0.18, errores corregidos y traspaso a Claude/v0.20
 - [SUBSTRATE_SUPPLY.md](docs/SUBSTRATE_SUPPLY.md): borde de O2/glucosa, estudio registrado de 10 s y causa del declive de ATP
 - [AUDIT_V018.md](docs/AUDIT_V018.md): errores y aproximaciones encontrados en v0.16-v0.17
 - [BASAL_PUMP.md](docs/BASAL_PUMP.md): modo reversible ATP/ADP/Pi/H, calibración basal condicional y límites de identificación
