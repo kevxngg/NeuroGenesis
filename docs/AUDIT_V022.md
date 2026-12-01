@@ -140,3 +140,12 @@ Pendientes que quedan abiertos en metabolismo (no prioritarios):
 - E°' de 25 °C sin corrección de temperatura ni actividades; FADH2 a 140 kJ/mol.
 - Sin respiración inversa ni complejos I/III/IV separados.
 - pH y psi sin validación fisiológica; sin cierre termodinámico global.
+
+### Adenda tras la publicación: horizonte ampliado
+
+La revisión de literatura posterior ([research/](research/)) cambia el punto 2
+del traspaso: en sinapsis CA3–CA1 a calcio extracelular fisiológico, los pares
+pre/post aislados no producen plasticidad (Inglebert et al. 2020). La
+plasticidad de v0.23 debe derivarse del calcio (Graupner-Brunel) en vez de
+conectar la STDP de pares. Propósito, criterios sin techo y registro de
+descubrimientos en [VISION.md](VISION.md) y [DISCOVERIES.md](DISCOVERIES.md).
