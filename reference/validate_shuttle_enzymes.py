@@ -43,6 +43,11 @@ def validate(root, calibration=False, diagnosis=False):
                ("legacy","thermo_low","healthy_unbalanced","basal_healthy","basal_no_oxygen")
                for mode in ("rest","train")}
         names.update({"basal_healthy_rest_half","basal_healthy_train_half"})
+    elif diagnosis=="substrate_supply":
+        names={f"{condition}_{mode}" for condition in
+               ("closed","supplied","supplied_icl","supplied_no_o2","supplied_low_o2")
+               for mode in ("rest","train")}
+        names.update({"supplied_rest_half","supplied_train_half"})
     elif diagnosis=="repeated_activity":
         names={f"{condition}_{mode}" for condition in
                ("reference","no_oxygen","no_glucose","no_pump","no_atp")
@@ -57,12 +62,20 @@ def validate(root, calibration=False, diagnosis=False):
 
     require(len(metadata) == len(names) and {e["scenario"] for e in metadata} == names, "missing transport controls")
     traces = {}
+    # A registered run may stop at a rejected step; its trace ends at the last
+    # sampled committed step reported in activity.csv (v0.18 supply study only).
+    completed = {}
+    if diagnosis=="substrate_supply":
+        with (root / "activity.csv").open(encoding="utf-8", newline="") as stream:
+            completed = {r["scenario"]: int(r["completed_steps"]) for r in csv.DictReader(stream)}
     for entry in metadata:
         name = entry["scenario"]
         p = {k: float(v) for k, v in entry.items() if k != "scenario"}
         rows = read_rows(root / f"{name}.csv")
         traces[name] = rows
-        require(len(rows) == int(p["steps"] / p["sample_every"]) + 1, "incomplete trace")
+        last = completed.get(name, int(p["steps"]))
+        require(0 <= last <= p["steps"], "invalid completed step count")
+        require(len(rows) == last // int(p["sample_every"]) + 1, "incomplete trace")
         first = rows[0]; original = totals(first)
         original_q = original[5] + first["Na_i"] + first["K_i"] - first["Cl_i"]
         max_charge = max_inner = 0.0
@@ -70,8 +83,11 @@ def validate(root, calibration=False, diagnosis=False):
             require(all(math.isfinite(v) for v in row.values()), "nonfinite output")
             require(all(row[k] >= 0 for k in SPECIES), "negative compartment inventory")
             current = totals(row)
-            for element, amount, initial in zip("CHNOP", current, original):
-                require(close(amount, initial), f"{name}: {element} conservation")
+            # Open boundary (v0.18): only glucose and O2 may enter or leave.
+            imp_g, imp_o = row.get("glc_import", 0.0), row.get("O2_import", 0.0)
+            imported = [imp_g*SPECIES["glucose"][i] + imp_o*SPECIES["O2"][i] for i in range(6)]
+            for element, amount, initial, extra in zip("CHNOP", current, original, imported):
+                require(close(amount, initial + extra), f"{name}: {element} conservation")
             for ion, valence in (("Na", 1), ("K", 1), ("Cl", -1)):
                 require(row[f"{ion}_i"] > 0 and row[f"{ion}_o"] > 0, "ionic positivity")
                 require(close(row[f"{ion}_i"] + row[f"{ion}_o"], first[f"{ion}_i"] + first[f"{ion}_o"]), "ion conservation")
@@ -100,7 +116,8 @@ def validate(root, calibration=False, diagnosis=False):
             require(close(row["matrix_ADP"] - first["matrix_ADP"], a - t - s), "matrix ADP ledger")
             require(close(row["matrix_Pi"] - first["matrix_Pi"], pic - t - s), "matrix phosphate ledger")
             require(close(row["food_ATP"], 2*g + t + s), "ATP counted twice")
-            require(close(first["O2"] - row["O2"], .5*(n+f+qox)), "respiratory O2")
+            require(close(first["O2"] + imp_o - row["O2"], .5*(n+f+qox)), "respiratory O2")
+            require(close(first["glucose"] + imp_g - row["glucose"], g), "glycolytic glucose")
             require(close(row["CO2"] - first["CO2"], 3*t), "TCA carbon")
             raw = 10*n + 6*f + 6*qox - p["h_per_atp"]*s - row["leak_extent"] - agc
             z_h, z_q = raw - 2*pic, raw - a
