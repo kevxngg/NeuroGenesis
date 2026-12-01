@@ -28,6 +28,8 @@ def check_frozen_fixture(p,pump,first):
             require(math.isclose(p[key],value,rel_tol=1e-12,abs_tol=0),f'changed v0.18 fixture: {key}')
     for key,value in frozen['pump'].items():
         require(math.isclose(pump[key],value,rel_tol=1e-12,abs_tol=0),f'changed v0.18 pump: {key}')
+    for key,value in frozen['initial_state'].items():
+        require(key in first and (first[key]==0 if value==0 else math.isclose(first[key],value,rel_tol=1e-12,abs_tol=1e-35)),f'changed initial inventory/state: {key}')
     for key,c in (('ATP',.8),('ADP',1.22),('Pi',4.22),('Na_i',50),('K_i',400),('glucose',1),('O2',.2),('protons',1e-4)):
         require(math.isclose(first[key]/p['inside_volume_m3'],c,rel_tol=1e-12),f'changed initial {key}')
     require(first['lactate']==0 and p['ldh_max']==0,'LDH enabled')
@@ -87,9 +89,37 @@ def evaluate(pairs):
                 P1_above_blocked=None if a['end'] is None or b['end'] is None else a['end']>b['end'])
     for key in ('Na_i','K_o'):
         d=pairs['open']['delta'][key]
-        result['P2_recovery_'+key]=(None if d[.35] is None or d[10.0] is None
-                                     else abs(d[.35])>1e-24 and abs(d[10.0])<abs(d[.35]))
+        result['P2_recovery_'+key]=(None if d[.35] is None else False if abs(d[.35])<=1e-24
+                                     else None if d[10.0] is None else abs(d[10.0])<abs(d[.35]))
     return result
+
+
+def classify(components,converged,refinement_complete):
+    status=primary_status(components,converged)
+    return 'indeterminate' if status=='supported' and not refinement_complete else status
+
+
+def check_boundary_integral(name,rows):
+    """Cumulative trapezoids with endpoint-variation resolution allowance.
+
+    Monotone-within-bin quadrature error <= dt*abs(rate_b-rate_a)/2.
+    This diagnoses CSV resolution, not hidden sub-bin oscillations; exact RK
+    state/stoichiometric ledgers and pointwise Fick checks remain independent.
+    Unlike a whole-trace floor, the allowance works for a rejected prefix.
+    """
+    bounds={}
+    for key,rate in (('glc_import','glc_import_rate'),('O2_import','O2_import_rate')):
+        integral=variation=0.0
+        total=max(abs(r[key]-rows[0][key]) for r in rows)
+        for a,b in zip(rows,rows[1:]):
+            dt=b['time_s']-a['time_s']
+            integral+=.5*dt*(a[rate]+b[rate])
+            variation+=.5*dt*abs(b[rate]-a[rate])
+            tolerance=variation+.01*abs(integral)+1e-4*total+1e-30
+            require(abs(b[key]-rows[0][key]-integral)<=tolerance,f'{name}: {key} integral outside sampling allowance')
+        bounds[key]=dict(trapezoid_mol=integral,endpoint_variation_mol=variation,
+                         extent_mol=rows[-1][key]-rows[0][key])
+    return bounds
 
 
 def validate(root):
@@ -104,6 +134,7 @@ def validate(root):
     summary={r['scenario']:r for r in summary_rows}
     require(len(summary)==len(summary_rows),'duplicate activity scenario')
     require(set(pumps)==set(supplies)==set(outer)==set(summary)==set(traces),'incomplete study files')
+    quadrature={}
     for name,rows in traces.items():
         p,c,s=params[name],outer[name],supplies[name]
         scale=2 if name.endswith('_half') else 1
@@ -122,7 +153,8 @@ def validate(root):
         require(s['enabled']==1 and s['glc_boundary']==1 and s['o2_boundary']==(0 if name.startswith('no_o2_') else .2),'substrate boundary')
         gg,go=expected_conductances(p['area_m2'],p['temperature_k'])
         require(math.isclose(s['glc_conductance'],gg,rel_tol=1e-12) and math.isclose(s['o2_conductance'],go,rel_tol=1e-12),'substrate conductance')
-        check_supply(name,rows,p,s)
+        check_supply(name,rows,p,s,check_integral=False)
+        quadrature[name]=check_boundary_integral(name,rows)
         check_transport(name,rows,p,c)
         for i,row in enumerate(rows):
             check_electrode(row,i,p,amp)
@@ -137,7 +169,7 @@ def validate(root):
         require(pumps[name]==pumps[anchor],'intervention changed pump')
         # Kinetic metadata differs only in integration resolution and labels.
         require({k:v for k,v in params[name].items() if k not in ('dt_s','steps','sample_every')}=={k:v for k,v in params[anchor].items() if k not in ('dt_s','steps','sample_every')},'intervention changed kinetics')
-    report=dict(scope='conditional model verification; not biological validation',pairs={})
+    report=dict(scope='conditional model verification; not biological validation',pairs={},boundary_quadrature=quadrature)
     for condition in CONDITIONS:
         for suffix in (('','_half') if condition=='open' else ('',)):
             tn,rn=f'{condition}_train{suffix}',f'{condition}_rest{suffix}'
@@ -167,7 +199,8 @@ def validate(root):
     report['full_completion']={name:summary[name]['failure']=='none' for name in traces}
     report['f10_open_minus_blocked']={k:None if any(report['pairs'][c]['f10'][k] is None for c in ('open','blocked')) else report['pairs']['open']['f10'][k]-report['pairs']['blocked']['f10'][k] for k in ('Na_i','K_o')}
     report['primary_components']=evaluate(report['pairs'])
-    report['primary_status']=primary_status(report['primary_components'],report['converged'])
+    refinement_complete=all(summary[f'open_{mode}{suffix}']['failure']=='none' for mode in ('rest','train') for suffix in ('','_half'))
+    report['primary_status']=classify(report['primary_components'],report['converged'],refinement_complete)
     report['outer_parameters']=outer
     (root/'analysis.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
     for name,pair in report['pairs'].items():
