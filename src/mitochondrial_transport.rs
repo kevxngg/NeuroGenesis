@@ -131,7 +131,11 @@ impl MitochondrialTransport {
         if !mdh2.is_finite() || !mas.is_finite() || !qox.is_finite() || qox < 0.0 {
             return Err("invalid shuttle matrix extents");
         }
-        if e.iter().any(|v| !v.is_finite()) || e[..4].iter().any(|v| *v < 0.0) {
+        // Synthase extent e[3] is signed only in the reversible mode.
+        if e.iter().any(|v| !v.is_finite())
+            || e[..3].iter().any(|v| *v < 0.0)
+            || (self.mitochondria.reversible_synthase.is_none() && e[3] < 0.0)
+        {
             return Err("invalid mitochondrial reaction extents");
         }
         let [t, n, f, s, l, a, p] = e;
