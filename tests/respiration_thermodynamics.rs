@@ -242,6 +242,25 @@ fn real_potential_mode_converges_and_rejects_invalid_steps_atomically() {
 }
 
 #[test]
+fn real_potential_mode_requires_separate_matrix_nad_pools() {
+    // Transport without redox shuttles has no matrix NAD/NADH or Q pools: the
+    // cell-wide NAD would be misread as matrix NAD, so the mode must be rejected.
+    let s = activity_model::setup("reference").unwrap();
+    let mut carrier = s.carrier;
+    carrier.mitochondria.respiratory_potentials = Some(rp());
+    let built = neurogenesis_atomic_core::coupled::CoupledNeuron::new_with_transport(
+        s.parameters,
+        s.geometry,
+        s.initial,
+        neurogenesis_atomic_core::regeneration::AdenylateKinase::default(),
+        0.0,
+        s.bio,
+        carrier,
+    );
+    assert!(built.is_err());
+}
+
+#[test]
 fn real_potential_mode_requires_explicit_matrix_transport() {
     let m = Mitochondria {
         respiratory_potentials: Some(rp()),
