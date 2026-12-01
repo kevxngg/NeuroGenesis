@@ -49,3 +49,14 @@ jobs:
       - run: python reference/validate_got2_reverse.py output/got2_reverse_assays output/got2_reverse
       - run: cargo run --release --example repeated_activity -- output/repeated_activity
       - run: python reference/validate_activity.py output/repeated_activity
+      - run: cargo run --release --example repeated_activity -- output/basal_pump --basal
+      - run: python reference/validate_basal_pump.py output/basal_pump output/repeated_activity
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: basal-pump-evidence
+          path: |
+            output/basal_pump/analysis.json
+            output/basal_pump/pump.csv
+            output/basal_pump/activity.csv
+            output/basal_pump/experiments.csv
