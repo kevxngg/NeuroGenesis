@@ -4,6 +4,7 @@ use crate::{
     bioenergetics::ProtonBuffer,
     coupled::{FARADAY_C_MOL, TEMPERATURE_K},
     metabolism::MolarPools,
+    synthase_thermodynamics::ReversibleSynthase,
 };
 
 const R: f64 = 8.31446261815324;
@@ -24,6 +25,9 @@ pub struct Mitochondria {
     pub phosphorylation_j_mol: f64,
     pub nad_redox_j_mol: f64,
     pub fad_redox_j_mol: f64,
+    /// Optional v0.20 mode: matrix phosphorylation potential replaces the fixed
+    /// load and the synthase may run backwards. None keeps the legacy gate.
+    pub reversible_synthase: Option<ReversibleSynthase>,
 }
 impl Default for Mitochondria {
     fn default() -> Self {
@@ -42,6 +46,7 @@ impl Default for Mitochondria {
             phosphorylation_j_mol: 50000.0,
             nad_redox_j_mol: 220000.0,
             fad_redox_j_mol: 140000.0,
+            reversible_synthase: None,
         }
     }
 }
@@ -96,6 +101,11 @@ impl Mitochondria {
         volume: f64,
         e: [f64; 4],
     ) -> Result<MitochondrialSnapshot, &'static str> {
+        if self.reversible_synthase.is_some() {
+            // Shared cytosol/matrix pools cannot supply a matrix phosphorylation
+            // potential, and n=4 there includes unresolved transport cost.
+            return Err("reversible synthase requires explicit matrix transport");
+        }
         let [n, f, s, l] = e;
         let z = self.transfer(n, f, s, l);
         self.measure_transfers(p, volume, e, z, z)
@@ -115,7 +125,8 @@ impl Mitochondria {
             || volume <= 0.0
             || p.protons <= 0.0
             || e.iter().any(|v| !v.is_finite())
-            || e[..3].iter().any(|v| *v < 0.0)
+            || e[..2].iter().any(|v| *v < 0.0)
+            || (self.reversible_synthase.is_none() && e[2] < 0.0)
         {
             return Err("invalid chemiosmotic state");
         }
@@ -141,10 +152,27 @@ impl Mitochondria {
             }
         };
         let sat = |amount: f64, half: f64| amount / (amount + half * volume);
-        let synth = self.synthase_max_mol_s * sat(p.adp, 0.1) * sat(p.phosphate, 0.1) * h
-            / (h + 1e-6 * self.intermembrane_volume_m3)
-            * sat(p.protons, 1e-6)
-            * drive(self.protons_per_atp * FARADAY_C_MOL * pmf - self.phosphorylation_j_mol);
+        let synth = match self.reversible_synthase {
+            Some(model) => {
+                model
+                    .rate(
+                        self.synthase_max_mol_s,
+                        self.protons_per_atp,
+                        p,
+                        volume,
+                        h / self.intermembrane_volume_m3,
+                        psi,
+                        TEMPERATURE_K,
+                    )?
+                    .net_mol_s
+            }
+            None => {
+                self.synthase_max_mol_s * sat(p.adp, 0.1) * sat(p.phosphate, 0.1) * h
+                    / (h + 1e-6 * self.intermembrane_volume_m3)
+                    * sat(p.protons, 1e-6)
+                    * drive(self.protons_per_atp * FARADAY_C_MOL * pmf - self.phosphorylation_j_mol)
+            }
+        };
         let donor = if pmf >= 0.0 {
             h / self.intermembrane_volume_m3
         } else {
