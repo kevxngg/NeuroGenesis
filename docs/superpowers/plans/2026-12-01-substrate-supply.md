@@ -17,7 +17,10 @@ Sólo bibliotecas estándar de Rust/Python. Un archivo por commit, sin force pus
 - [x] Estado RK4 de 31 componentes; importaciones sumadas a las reservas iniciales
   de combustible en las tres ramas; columnas de importación en el CSV.
 - [x] Validador químico: CHNOP y O2/glucosa incluyen importaciones del borde.
-- [ ] Congelar el registro antes del estudio completo de 10 s.
-- [ ] `examples/substrate_supply.rs` + `reference/validate_supply.py`
+- [x] Congelar el registro antes del estudio completo de 10 s (commit bf57822).
+- [x] `examples/substrate_supply.rs` + `reference/validate_supply.py`
   independiente (Fick recalculado, ledgers, protocolo, convergencia, estado).
-- [ ] Batería completa local y CI; documentación, versión 0.18.0, publicación.
+- [x] Revisión independiente: reforzar integral de importación, recalcular
+  conductancias desde constantes y convergencia sobre muestras comunes.
+- [x] Batería completa local; documentación y versión 0.18.0.
+- [ ] CI del commit final, integración en main y publicación.
