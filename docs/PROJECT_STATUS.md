@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Revisión técnica: v0.21.0, integrada en main mediante PR #1.
+Revisión técnica: v0.22.0.
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
@@ -67,6 +67,22 @@ no una descomposición causal aditiva ni una identificación biológica de
 las leyes. La recuperación Na/K sigue siendo parcial, con deriva de reposo;
 no se demuestra estado estacionario. Ver [SYNTHASE_FACTORIZATION.md](SYNTHASE_FACTORIZATION.md)
 y [AUDIT_V021.md](AUDIT_V021.md). Las 40 filas y la cobertura del 65 % no cambian.
+
+v0.22 audita v0.21 ([AUDIT_V022.md](AUDIT_V022.md)) y estudia la
+respiración en dos registros ([RESPIRATION.md](RESPIRATION.md)). Mover la
+puerta redox fija entre 210 y 230 kJ/mol cambia el ATP de reposo un 0,31 %
+(predicción de dependencia refutada) y una puerta opcional con potenciales
+redox reales NAD+/NADH, ubiquinona y O2 lo deja igual (+0,007 %, prueba de
+baja severidad), con pmf ≈ 1 mV mayor (signo dependiente de parámetros). La
+energía respiratoria no limita el ATP a 10 s, que no es estacionario. La
+puerta real del quinol no es evaluable: la lanzadera GPS no lleva flujo en
+el fixture. Las 40 filas y la cobertura del 65 % no cambian.
+
+Decisión de rumbo: la etapa de energía celular (filas 17–20) se considera
+suficiente como base. Se conserva como módulo validado y, desde v0.23, la
+prioridad pasa a calcio, liberación de transmisor, STDP en el circuito y un
+microcircuito con una tarea medible, usando un modelo efectivo de ATP derivado
+del detallado.
 
 Sinapsis, circuitos pequeños y STDP existen como experimentos limitados separados
 de parte de la cadena metabólica. No hay regiones cerebrales funcionales,
