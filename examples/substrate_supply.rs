@@ -12,6 +12,7 @@ mod supply_model;
 
 use neurogenesis_atomic_core::activity::PulseTrain;
 use neurogenesis_atomic_core::outer_membrane::OuterMembrane;
+use neurogenesis_atomic_core::respiration_thermodynamics::RespiratoryPotentials;
 use neurogenesis_atomic_core::synthase_kinetics::SynthaseKinetics;
 use neurogenesis_atomic_core::synthase_thermodynamics::ReversibleSynthase;
 use std::{
@@ -37,9 +38,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut synthase_mode = false;
     let mut factorization = false;
     let mut redox = false;
+    let mut respiration = false;
     for arg in args {
-        let free = !outer_mode && !synthase_mode && !factorization && !redox;
-        if arg == "--redox" && free {
+        let free = !outer_mode && !synthase_mode && !factorization && !redox && !respiration;
+        if arg == "--respiration" && free {
+            // v0.22 study B: R synthase; fixed versus real-potential respiration gates.
+            respiration = true;
+        } else if arg == "--redox" && free {
             // v0.22 study: reversible synthase R; only nad_redox_j_mol varies.
             redox = true;
         } else if arg == "--factorization" && !outer_mode && !synthase_mode && !factorization {
@@ -54,7 +59,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             divisor_seen = true;
         } else {
             return Err(
-                "usage: substrate_supply <folder> [duration-divisor] [--outer|--synthase|--factorization|--redox]"
+                "usage: substrate_supply <folder> [duration-divisor] [--outer|--synthase|--factorization|--redox|--respiration]"
                     .into(),
             );
         }
@@ -88,7 +93,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     } else {
         None
     };
-    let mut synthase_csv = if synthase_mode || factorization || redox {
+    let mut synthase_csv = if synthase_mode || factorization || redox || respiration {
         let mut w = BufWriter::new(File::create(root.join("synthase.csv"))?);
         writeln!(
             w,
@@ -98,7 +103,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     } else {
         None
     };
-    let outer_mode_any = outer_mode || synthase_mode || factorization || redox;
+    let outer_mode_any = outer_mode || synthase_mode || factorization || redox || respiration;
     let mut outer_csv = if outer_mode_any {
         let mut w = BufWriter::new(File::create(root.join("outer.csv"))?);
         writeln!(w, "scenario,gH,gK,initial_K")?;
@@ -106,7 +111,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     } else {
         None
     };
-    let conditions: &[&str] = if redox {
+    let conditions: &[&str] = if respiration {
+        &["gate220", "real_nadh", "real_nadh_q", "real_nadh_no_o2"]
+    } else if redox {
         &["redox_210", "redox_220", "redox_230"]
     } else if factorization {
         &[
@@ -129,7 +136,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         &supply_model::CONDITIONS
     };
     for &condition in conditions {
-        let refined = if redox {
+        let refined = if respiration {
+            "real_nadh"
+        } else if redox {
             "redox_220"
         } else if synthase_mode {
             "reversible"
@@ -170,6 +179,18 @@ fn main() -> Result<(), Box<dyn Error>> {
                         _ => -30500.0,
                     };
                     setup.carrier.mitochondria.reversible_synthase = Some(model);
+                }
+                if respiration {
+                    setup.carrier.mitochondria.reversible_synthase =
+                        Some(ReversibleSynthase::conditional_reference());
+                    if condition != "gate220" {
+                        let mut potentials = RespiratoryPotentials::thauer_reference();
+                        potentials.real_quinol_gate = condition == "real_nadh_q";
+                        setup.carrier.mitochondria.respiratory_potentials = Some(potentials);
+                    }
+                    if condition == "real_nadh_no_o2" {
+                        supply.as_mut().unwrap().oxygen_boundary_mol_m3 = 0.0;
+                    }
                 }
                 if redox {
                     // Same R law as the v0.20 `reversible` arm; the fixed redox gate
