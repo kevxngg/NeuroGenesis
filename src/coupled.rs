@@ -530,6 +530,11 @@ impl CoupledNeuron {
                 raw_transfer - x[16],
             )?;
             if let Some(potentials) = config.mitochondria.respiratory_potentials {
+                if shuttles.is_none() {
+                    // Without redox shuttles there are no separate matrix NAD/NADH
+                    // or Q pools; the cell-wide NAD must not be read as matrix NAD.
+                    return Err("respiratory potentials require matrix redox shuttles");
+                }
                 // Real-potential gates from the same matrix NAD, H+, water and the
                 // cell O2 pool (concentration in the cytosolic volume used by the
                 // O2 boundary); evaluated at every RK4 stage like the fixed gates.
