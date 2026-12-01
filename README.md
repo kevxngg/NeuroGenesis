@@ -1,7 +1,7 @@
 # Ultron
 
 [![CI](https://github.com/kevxngg/ultron/actions/workflows/ci.yml/badge.svg)](https://github.com/kevxngg/ultron/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/kevxngg/ultron)](https://github.com/kevxngg/ultron/releases)
+[![Release: v0.17.0](https://img.shields.io/badge/release-v0.17.0-blue.svg)](https://github.com/kevxngg/ultron/releases/tag/v0.17.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 El Programa Ultron tiene un objetivo: construir un cerebro, y con él una mente,
