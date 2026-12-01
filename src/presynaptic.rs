@@ -1,0 +1,442 @@
+//! Presynaptic terminal: voltage-gated Ca2+ entry, buffered nanodomain at the
+//! release sensor, five-site allosteric sensor, finite release sites and
+//! residual Ca2+ with extrusion. Deterministic mean field; not stochastic
+//! channels, vesicle geometry or a three-dimensional diffusion solver.
+//!
+//! Sources: Ca2+ channel m^2 gating of the calyx of Held (Borst & Sakmann 1998,
+//! as written in Neishabouri & Faisal 2014); allosteric sensor (Lou, Scheuss &
+//! Schneggenburger 2005); linearized nanodomain with mobile buffers (Neher 1986;
+//! Naraghi & Neher 1997); buffer and diffusion constants from Reva, DiGregorio &
+//! Grebenkov (arXiv:2004.04510, Table 1). Units are SI: mol/m3 (= mM), m, s, V.
+
+use crate::coupled::FARADAY_C_MOL;
+
+pub const FARADAY: f64 = FARADAY_C_MOL;
+const GAS_CONSTANT: f64 = 8.314_462_618_153_24;
+/// Number of states of the allosteric sensor (0..=5 bound Ca2+).
+pub const SENSOR_STATES: usize = 6;
+const STATE: usize = 12;
+
+/// Opening and closing rates (1/s) of one m gate; V in volts, absolute.
+pub fn calcium_gate_rates(voltage_v: f64) -> (f64, f64) {
+    let mv = voltage_v * 1000.0;
+    (1780.0 * (mv / 23.3).exp(), 140.0 * (-mv / 15.0).exp())
+}
+
+/// Goldman-Hodgkin-Katz current (A) of one open Ca2+ channel with permeability
+/// `p_m3_s`; positive is outward.
+pub fn ghk_single_channel_a(p_m3_s: f64, voltage_v: f64, ca_in: f64, ca_out: f64, t_k: f64) -> f64 {
+    let x = 2.0 * FARADAY * voltage_v / (GAS_CONSTANT * t_k);
+    let factor = if x.abs() < 1e-6 {
+        // x / (1 - e^-x) = 1 + x/2 + x^2/12 + O(x^4)
+        1.0 + x / 2.0 + x * x / 12.0
+    } else {
+        x / -(-x).exp_m1()
+    };
+    p_m3_s * 2.0 * FARADAY * factor * (ca_in - ca_out * (-x).exp())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MobileBuffer {
+    pub total_mol_m3: f64,
+    pub kon_m3_mol_s: f64,
+    pub koff_s: f64,
+}
+
+impl MobileBuffer {
+    pub fn dissociation_mol_m3(self) -> f64 {
+        self.koff_s / self.kon_m3_mol_s
+    }
+    /// Ca2+-free fraction times total, at equilibrium with free Ca2+.
+    pub fn free_mol_m3(self, ca: f64) -> f64 {
+        let kd = self.dissociation_mol_m3();
+        self.total_mol_m3 * kd / (kd + ca)
+    }
+    /// d(bound)/d(free Ca) at equilibrium: the buffer's binding ratio.
+    pub fn binding_ratio(self, ca: f64) -> f64 {
+        let kd = self.dissociation_mol_m3();
+        self.total_mol_m3 * kd / (kd + ca).powi(2)
+    }
+    /// ATP as a mobile Ca2+ buffer: kon 1e8 /M/s, koff 1e4 /s (Reva et al., Table 1).
+    pub fn atp(total_mol_m3: f64) -> Self {
+        Self {
+            total_mol_m3,
+            kon_m3_mol_s: 1e5,
+            koff_s: 1e4,
+        }
+    }
+    /// EGTA: kon 1.05e7 /M/s, koff 0.735 /s (Reva et al., Table 1).
+    pub fn egta(total_mol_m3: f64) -> Self {
+        Self {
+            total_mol_m3,
+            kon_m3_mol_s: 1.05e4,
+            koff_s: 0.735,
+        }
+    }
+    /// BAPTA: on rate 40 times EGTA with comparable affinity (Eggermann et al.
+    /// 2012); the same dissociation constant as EGTA is assumed.
+    pub fn bapta(total_mol_m3: f64) -> Self {
+        Self {
+            total_mol_m3,
+            kon_m3_mol_s: 40.0 * 1.05e4,
+            koff_s: 40.0 * 0.735,
+        }
+    }
+}
+
+/// lambda = sqrt(D / sum(kon_j B_free_j)) (excess-buffer approximation).
+pub fn nanodomain_space_constant_m(diffusion_m2_s: f64, buffers: &[MobileBuffer], ca: f64) -> f64 {
+    let rate: f64 = buffers
+        .iter()
+        .map(|b| b.kon_m3_mol_s * b.free_mol_m3(ca))
+        .sum();
+    if rate > 0.0 {
+        (diffusion_m2_s / rate).sqrt()
+    } else {
+        f64::INFINITY
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SensorParameters {
+    pub kon_m3_mol_s: f64,
+    pub koff_s: f64,
+    pub b: f64,
+    pub f: f64,
+    pub l_plus_s: f64,
+}
+
+impl Default for SensorParameters {
+    /// Lou, Scheuss & Schneggenburger 2005: kon 1e8 /M/s, koff 4000 /s,
+    /// b 0.5, f 31.3, l+ 2e-4 /s.
+    fn default() -> Self {
+        Self {
+            kon_m3_mol_s: 1e5,
+            koff_s: 4000.0,
+            b: 0.5,
+            f: 31.3,
+            l_plus_s: 2e-4,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TerminalParameters {
+    pub temperature_k: f64,
+    pub ca_out_mol_m3: f64,
+    pub ca_rest_mol_m3: f64,
+    /// Permeability of one open channel (m3/s).
+    pub channel_permeability_m3_s: f64,
+    /// Channels whose nanodomains overlap at one sensor, all at `coupling_distance_m`.
+    pub cluster_channels: f64,
+    /// Channels feeding the bouton's residual Ca2+.
+    pub bouton_channels: f64,
+    pub coupling_distance_m: f64,
+    pub ca_diffusion_m2_s: f64,
+    pub mobile_buffers: Vec<MobileBuffer>,
+    pub bouton_volume_m3: f64,
+    /// Binding ratio of immobile endogenous buffers.
+    pub fixed_binding_ratio: f64,
+    /// Extrusion rate constant on free Ca2+ excess (1/s).
+    pub extrusion_s: f64,
+    /// Time constant to refill an empty release site (s).
+    pub refill_s: f64,
+    pub sensor: SensorParameters,
+    /// Control: hold residual Ca2+ at rest (no facilitation by residual Ca2+).
+    pub clamp_residual: bool,
+}
+
+impl TerminalParameters {
+    /// Reference terminal; values marked "hypothesis" are not identified by data.
+    pub fn reference(ca_out_mol_m3: f64) -> Self {
+        let p_ch = 0.3e-12 / (2.0 * FARADAY * 2.0); // hypothesis: 0.3 pA at 0 mV, 2 mM
+        Self {
+            temperature_k: crate::coupled::TEMPERATURE_K,
+            ca_out_mol_m3,
+            ca_rest_mol_m3: 5e-5,
+            channel_permeability_m3_s: p_ch,
+            cluster_channels: 3.0,      // hypothesis
+            bouton_channels: 30.0,      // hypothesis
+            coupling_distance_m: 20e-9, // nanodomain range (Eggermann et al. 2012)
+            ca_diffusion_m2_s: 2.2e-10,
+            mobile_buffers: vec![MobileBuffer::atp(0.2)],
+            bouton_volume_m3: 2.0 / 3.0 * std::f64::consts::PI * (300e-9f64).powi(3),
+            fixed_binding_ratio: 40.0, // Helmchen, Borst & Sakmann 1997
+            extrusion_s: 41.0 / 0.05,  // hypothesis: 50 ms decay with ratio 40
+            refill_s: 5.0,             // hypothesis
+            sensor: SensorParameters::default(),
+            clamp_residual: false,
+        }
+    }
+
+    fn validate(&self) -> Result<(), &'static str> {
+        let positive = [
+            self.temperature_k,
+            self.ca_out_mol_m3,
+            self.ca_rest_mol_m3,
+            self.channel_permeability_m3_s,
+            self.coupling_distance_m,
+            self.ca_diffusion_m2_s,
+            self.bouton_volume_m3,
+            self.extrusion_s,
+            self.refill_s,
+            self.sensor.kon_m3_mol_s,
+            self.sensor.koff_s,
+            self.sensor.b,
+            self.sensor.f,
+        ];
+        let nonnegative = [
+            self.cluster_channels,
+            self.bouton_channels,
+            self.fixed_binding_ratio,
+            self.sensor.l_plus_s,
+        ];
+        if !positive.iter().all(|x| x.is_finite() && *x > 0.0)
+            || !nonnegative.iter().all(|x| x.is_finite() && *x >= 0.0)
+            || self.mobile_buffers.iter().any(|b| {
+                ![b.total_mol_m3, b.kon_m3_mol_s, b.koff_s]
+                    .iter()
+                    .all(|x| x.is_finite() && *x >= 0.0)
+                    || b.kon_m3_mol_s == 0.0
+                    || b.koff_s == 0.0
+            })
+        {
+            return Err("invalid presynaptic terminal parameters");
+        }
+        Ok(())
+    }
+
+    /// Total (free + buffered) Ca2+ amount at free concentration `ca` (mol).
+    pub fn total_calcium_mol(&self, ca: f64) -> f64 {
+        let bound: f64 = self
+            .mobile_buffers
+            .iter()
+            .map(|b| b.total_mol_m3 - b.free_mol_m3(ca))
+            .sum();
+        self.bouton_volume_m3 * (ca * (1.0 + self.fixed_binding_ratio) + bound)
+    }
+}
+
+/// x[0] m, x[1] residual free Ca2+, x[2..8] occupied release sites by number of
+/// bound Ca2+, x[8] empty sites, x[9] released sites, x[10] Ca2+ entered (mol),
+/// x[11] Ca2+ extruded (mol).
+#[derive(Debug, Clone)]
+pub struct PresynapticTerminal {
+    p: TerminalParameters,
+    x: [f64; STATE],
+    voltage_v: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TerminalReport {
+    pub open_probability: f64,
+    pub single_channel_a: f64,
+    pub residual_ca_mol_m3: f64,
+    pub sensor_ca_mol_m3: f64,
+    pub space_constant_m: f64,
+    pub release_rate_s: f64,
+    pub released_sites: f64,
+    pub entered_mol: f64,
+    pub extruded_mol: f64,
+}
+
+impl PresynapticTerminal {
+    /// Gate at steady state for `voltage_v`; sensor at Ca2+ binding equilibrium
+    /// for the resulting sensor Ca2+; all sites occupied.
+    pub fn new(p: TerminalParameters, voltage_v: f64) -> Result<Self, &'static str> {
+        p.validate()?;
+        if !voltage_v.is_finite() || voltage_v.abs() > 0.2 {
+            return Err("invalid initial voltage");
+        }
+        let (a, b) = calcium_gate_rates(voltage_v);
+        let mut x = [0.0; STATE];
+        x[0] = a / (a + b);
+        x[1] = p.ca_rest_mol_m3;
+        let ca_s = sensor_calcium(&p, x[0], x[1], voltage_v);
+        let s = p.sensor;
+        let mut occ = [1.0; SENSOR_STATES];
+        for i in 0..5 {
+            occ[i + 1] = occ[i] * (5 - i) as f64 * s.kon_m3_mol_s * ca_s
+                / ((i + 1) as f64 * s.koff_s * s.b.powi(i as i32));
+        }
+        let sum: f64 = occ.iter().sum();
+        for i in 0..SENSOR_STATES {
+            x[2 + i] = occ[i] / sum;
+        }
+        Ok(Self { p, x, voltage_v })
+    }
+
+    pub fn parameters(&self) -> &TerminalParameters {
+        &self.p
+    }
+    pub fn sensor_states(&self) -> [f64; SENSOR_STATES] {
+        let mut s = [0.0; SENSOR_STATES];
+        s.copy_from_slice(&self.x[2..8]);
+        s
+    }
+    pub fn empty_sites(&self) -> f64 {
+        self.x[8]
+    }
+    pub fn residual_calcium_mol_m3(&self) -> f64 {
+        self.x[1]
+    }
+    pub fn sensor_calcium_mol_m3(&self) -> f64 {
+        sensor_calcium(&self.p, self.x[0], self.x[1], self.voltage_v)
+    }
+    pub fn total_calcium_mol(&self) -> f64 {
+        self.p.total_calcium_mol(self.x[1])
+    }
+
+    pub fn report(&self) -> TerminalReport {
+        let x = &self.x;
+        let s = self.p.sensor;
+        TerminalReport {
+            open_probability: x[0] * x[0],
+            single_channel_a: ghk_single_channel_a(
+                self.p.channel_permeability_m3_s,
+                self.voltage_v,
+                x[1],
+                self.p.ca_out_mol_m3,
+                self.p.temperature_k,
+            ),
+            residual_ca_mol_m3: x[1],
+            sensor_ca_mol_m3: self.sensor_calcium_mol_m3(),
+            space_constant_m: nanodomain_space_constant_m(
+                self.p.ca_diffusion_m2_s,
+                &self.p.mobile_buffers,
+                x[1],
+            ),
+            release_rate_s: (0..SENSOR_STATES)
+                .map(|i| s.l_plus_s * s.f.powi(i as i32) * x[2 + i])
+                .sum(),
+            released_sites: x[9],
+            entered_mol: x[10],
+            extruded_mol: x[11],
+        }
+    }
+
+    /// RK4 step with the membrane voltage interpolated linearly from `v_start`
+    /// to `v_end` across the step. Transactional on error.
+    pub fn step(&mut self, dt_s: f64, v_start: f64, v_end: f64) -> Result<(), &'static str> {
+        if !dt_s.is_finite() || dt_s <= 0.0 || dt_s > 1e-5 {
+            return Err("presynaptic timestep must be in (0, 10 us]");
+        }
+        if !v_start.is_finite() || !v_end.is_finite() || v_start.abs() > 0.2 || v_end.abs() > 0.2 {
+            return Err("invalid presynaptic voltage");
+        }
+        let f = |x: &[f64; STATE], v: f64| derivative(&self.p, x, v);
+        let vm = 0.5 * (v_start + v_end);
+        let k1 = f(&self.x, v_start);
+        let k2 = f(&add(&self.x, &k1, dt_s / 2.0), vm);
+        let k3 = f(&add(&self.x, &k2, dt_s / 2.0), vm);
+        let k4 = f(&add(&self.x, &k3, dt_s), v_end);
+        let mut next = self.x;
+        for i in 0..STATE {
+            next[i] += dt_s / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+        }
+        if self.p.clamp_residual {
+            next[1] = self.p.ca_rest_mol_m3;
+        }
+        let tol = 1e-12;
+        if next.iter().any(|v| !v.is_finite())
+            || !(-tol..=1.0 + tol).contains(&next[0])
+            || next[1] <= 0.0
+            || next[2..9].iter().any(|v| !(-tol..=1.0 + tol).contains(v))
+        {
+            return Err("presynaptic step left the valid state space");
+        }
+        self.x = next;
+        self.voltage_v = v_end;
+        Ok(())
+    }
+}
+
+fn add(x: &[f64; STATE], k: &[f64; STATE], h: f64) -> [f64; STATE] {
+    let mut y = *x;
+    for i in 0..STATE {
+        y[i] += h * k[i];
+    }
+    y
+}
+
+fn sensor_calcium(p: &TerminalParameters, m: f64, ca_res: f64, v: f64) -> f64 {
+    let i = ghk_single_channel_a(
+        p.channel_permeability_m3_s,
+        v,
+        ca_res,
+        p.ca_out_mol_m3,
+        p.temperature_k,
+    );
+    let influx_mol_s = (-i / (2.0 * FARADAY)).max(0.0) * p.cluster_channels * m * m;
+    let lambda = nanodomain_space_constant_m(p.ca_diffusion_m2_s, &p.mobile_buffers, ca_res);
+    let r = p.coupling_distance_m;
+    ca_res
+        + influx_mol_s / (4.0 * std::f64::consts::PI * p.ca_diffusion_m2_s * r)
+            * (-r / lambda).exp()
+}
+
+fn derivative(p: &TerminalParameters, x: &[f64; STATE], v: f64) -> [f64; STATE] {
+    let mut d = [0.0; STATE];
+    let (a, b) = calcium_gate_rates(v);
+    let m = x[0];
+    d[0] = a * (1.0 - m) - b * m;
+    let ca = x[1];
+    let i = ghk_single_channel_a(
+        p.channel_permeability_m3_s,
+        v,
+        ca,
+        p.ca_out_mol_m3,
+        p.temperature_k,
+    );
+    let entry_mol_s = -i / (2.0 * FARADAY) * p.bouton_channels * m * m;
+    let extrusion_mol_s = p.extrusion_s * (ca - p.ca_rest_mol_m3) * p.bouton_volume_m3;
+    let ratio = 1.0
+        + p.fixed_binding_ratio
+        + p.mobile_buffers
+            .iter()
+            .map(|b| b.binding_ratio(ca))
+            .sum::<f64>();
+    d[1] = if p.clamp_residual {
+        0.0
+    } else {
+        (entry_mol_s - extrusion_mol_s) / (p.bouton_volume_m3 * ratio)
+    };
+    let ca_s = sensor_calcium(p, m, ca, v);
+    let s = p.sensor;
+    let occ = &x[2..8];
+    let mut release = 0.0;
+    for k in 0..SENSOR_STATES {
+        let up = if k < 5 {
+            (5 - k) as f64 * s.kon_m3_mol_s * ca_s * occ[k]
+        } else {
+            0.0
+        };
+        let down = if k > 0 {
+            k as f64 * s.koff_s * s.b.powi(k as i32 - 1) * occ[k]
+        } else {
+            0.0
+        };
+        let fuse = s.l_plus_s * s.f.powi(k as i32) * occ[k];
+        d[2 + k] -= up + down + fuse;
+        if k < 5 {
+            d[3 + k] += up;
+        }
+        if k > 0 {
+            d[1 + k] += down;
+        }
+        release += fuse;
+    }
+    let refill = x[8] / p.refill_s;
+    d[2] += refill;
+    d[8] = release - refill;
+    d[9] = release;
+    if p.clamp_residual {
+        // The clamp is a control: entered and extruded amounts are not tracked.
+        d[10] = 0.0;
+        d[11] = 0.0;
+    } else {
+        d[10] = entry_mol_s;
+        d[11] = extrusion_mol_s;
+    }
+    d
+}
