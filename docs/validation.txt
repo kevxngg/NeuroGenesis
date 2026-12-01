@@ -425,3 +425,14 @@ la dinamica. Corregido reloj del validador del electrodo a intervalos enteros:
 error de redondeo 5.79e-13 s, sin relajar tolerancias ni alterar trayectorias.
 Resultados de todos los controles, fuentes y limites en REPEATED_ACTIVITY.md;
 datos crudos reproducibles en output/repeated_activity, fuera del historial.
+
+v0.18.0 - Auditoria v0.16-v0.17 y suministro de O2/glucosa
+Linea base reproducida antes de editar: 206 pruebas Rust, 26 Python, fmt,
+clippy, actividad repetida y estudio basal con cifras identicas a v0.17.
+Hallazgos: O2 agotado en 2 s (A1), exceso anionico extracelular de ~180 mM en
+la clausura basal (A2), ventana de 2 s poco discriminante (A3), IMS cerrado a
+protones que detiene PiC y la sintasa (A5). Estudio registrado de 10 s:
+not_supported; O2 sostenido, ATP de reposo 1.99 -> 0.357 mM; f10 Na_i 7.84 %
+y K_o 17.42 %; tau efectiva 118 s y 50 s; convergencia 3.1e-11 V y 2.9e-8.
+Las primeras 2 s de la celula cerrada son identicas bit a bit a v0.17.
+Local: 217 pruebas Rust y 34 Python. Ver AUDIT_V018.md y SUBSTRATE_SUPPLY.md.
