@@ -72,7 +72,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let mut w = BufWriter::new(File::create(root.join("synthase.csv"))?);
         writeln!(
             w,
-            "scenario,reversible,g0,h_ref,adp_scale,pi_scale,h_scale,h_per_atp,capacity"
+            "scenario,reversible,g0,h_ref,adp_scale,pi_scale,atp_scale,h_scale,h_per_atp,capacity"
         )?;
         Some(w)
     } else {
@@ -143,12 +143,13 @@ fn main() -> Result<(), Box<dyn Error>> {
                         .unwrap_or(ReversibleSynthase::conditional_reference());
                     writeln!(
                         w,
-                        "{name},{},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e}",
+                        "{name},{},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e}",
                         u8::from(m.reversible_synthase.is_some()),
                         r.standard_hydrolysis_j_mol,
                         r.reference_h_mol_m3,
                         r.adp_scale_mol_m3,
                         r.phosphate_scale_mol_m3,
+                        r.atp_scale_mol_m3,
                         r.proton_scale_mol_m3,
                         m.protons_per_atp,
                         m.synthase_max_mol_s
