@@ -16,10 +16,14 @@ use crate::{
     regeneration::AdenylateKinase,
     shuttle_enzymes::{EnzymeSnapshot, ShuttleEnzymes},
     substrate_supply::SubstrateSupply,
+    synthase_kinetics::SynthaseKinetics,
 };
 
 pub const FARADAY_C_MOL: f64 = AVOGADRO_PER_MOL * ELEMENTARY_CHARGE_C;
 pub const TEMPERATURE_K: f64 = 279.45;
+/// At least20 steps per isolated direct-gate relaxation time; not a full
+/// Jacobian stability guarantee. The experiment still requires step refinement.
+pub const DIRECT_GATE_RESOLUTION_LIMIT: f64 = 0.05;
 /// [29..31] glucose/O2 imports; [31] signed outer H influx (K counterflux).
 const STATE: usize = 32;
 
@@ -706,8 +710,12 @@ impl CoupledNeuron {
         &self,
         x: [f64; STATE],
         injected_a_m2: f64,
+        dt_s: f64,
     ) -> Result<[f64; STATE], &'static str> {
         let observation = self.measure_at(x)?;
+        if self.direct_gate_rate_bound(&observation)? * dt_s > DIRECT_GATE_RESOLUTION_LIMIT {
+            return Err("unresolved affinity-gated synthase at RK stage");
+        }
         let p = self.parameters_at(x)?;
         let mut hh = membrane::membrane_derivative(
             p,
@@ -770,6 +778,78 @@ impl CoupledNeuron {
         self.measure_at(self.x)
             .expect("committed coupled state was validated")
     }
+    /// Upper bound on |dJ/d(synthase extent)| at the current RK stage,
+    /// including finite buffers and the inner capacitor, other extents frozen.
+    fn direct_gate_rate_bound(&self, s: &Snapshot) -> Result<f64, &'static str> {
+        let Some(t) = self.transport else {
+            return Ok(0.0);
+        };
+        let mt = t.mitochondria;
+        if mt.synthase_kinetics != SynthaseKinetics::LegacyPrefactorAffinityGate
+            || mt.synthase_max_mol_s == 0.0
+        {
+            return Ok(0.0);
+        }
+        let m = s.transport.unwrap().matrix;
+        let ims = s.mitochondria.unwrap();
+        if m.adp == 0.0 || m.phosphate == 0.0 {
+            return Ok(0.0);
+        }
+        let state = mt.synthase_kinetics.rate(
+            mt.reversible_synthase.unwrap(),
+            mt.synthase_max_mol_s,
+            mt.protons_per_atp,
+            m.as_molar(),
+            t.matrix_volume_m3,
+            ims.protons_mol / mt.intermembrane_volume_m3,
+            ims.psi_v,
+            TEMPERATURE_K,
+        )?;
+        let Some(a) = state.affinity_j_mol else {
+            return Ok(f64::INFINITY);
+        };
+        if a < 0.0 {
+            return Ok(0.0);
+        }
+        let n = mt.protons_per_atp;
+        let (vm, vi) = (t.matrix_volume_m3, mt.intermembrane_volume_m3);
+        let (d, p, h, i) = (
+            m.adp / vm,
+            m.phosphate / vm,
+            m.protons / vm,
+            ims.protons_mol / vi,
+        );
+        let kh = crate::synthase_kinetics::LEGACY_PROTON_HALF_MOL_M3;
+        let beta = |b: crate::bioenergetics::ProtonBuffer, c: f64, v: f64| {
+            1.0 / (1.0
+                + (b.total_mol / v) * b.dissociation_mol_m3 / (c + b.dissociation_mol_m3).powi(2))
+        };
+        let bm = beta(t.matrix_buffer, h, vm);
+        let bi = beta(mt.buffer, i, vi);
+        let pref = mt.synthase_max_mol_s
+            * (d / (d + 0.1))
+            * (p / (p + 0.1))
+            * (h / (h + kh))
+            * (i / (i + kh));
+        let b = 1.0 / m.adp
+            + 1.0 / m.phosphate
+            + 1.0 / m.atp
+            + 1.0 / m.water
+            + (n - 1.0).powi(2) * bm / m.protons
+            + n * n * bi / ims.protons_mol
+            + n * n * FARADAY_C_MOL.powi(2) / (8.31446261815324 * TEMPERATURE_K * mt.capacitance_f);
+        let pref_log_bound = 0.1 / (d * (d + 0.1) * vm)
+            + 0.1 / (p * (p + 0.1) * vm)
+            + (n - 1.0).abs() * bm * kh / (h * (h + kh) * vm)
+            + n * bi * kh / (i * (i + kh) * vi);
+        let e = (-a / (8.31446261815324 * TEMPERATURE_K)).exp();
+        let bound = pref * (pref_log_bound * (1.0 - e) + e * b);
+        if bound.is_nan() || bound < 0.0 {
+            Err("invalid direct-gate resolution bound")
+        } else {
+            Ok(bound)
+        }
+    }
     /// Select a reversible pump and passive backgrounds before simulation only.
     /// Consumes self; failure cannot partially mutate a caller's committed cell.
     pub fn with_pump_model(mut self, model: PumpModel) -> Result<Self, &'static str> {
@@ -794,6 +874,26 @@ impl CoupledNeuron {
     }
     pub fn injected_charge_c(&self) -> f64 {
         self.injected_charge_c
+    }
+    /// Explicit experimental change of constitutive law, preserving every state
+    /// and signed history. Not neuronal self-regulation. Requires thermodynamics
+    /// from the start; a later forward-only control cannot erase past hydrolysis.
+    pub fn with_synthase_kinetics(
+        mut self,
+        kinetics: SynthaseKinetics,
+    ) -> Result<Self, &'static str> {
+        let carrier = self
+            .transport
+            .as_mut()
+            .ok_or("kinetic controls require matrix transport")?;
+        if carrier.mitochondria.reversible_synthase.is_none() {
+            return Err("kinetic switching requires preexisting matrix thermodynamics");
+        }
+        carrier.mitochondria.synthase_kinetics = kinetics;
+        carrier.validate()?;
+        self.mitochondria = Some(carrier.mitochondria);
+        self.measure_at(self.x)?;
+        Ok(self)
     }
 
     /// Optional finite H/K exchange; no imposed pH or implicit counterion.
@@ -832,10 +932,10 @@ impl CoupledNeuron {
         }
         let x = self.x;
         let add = |k: [f64; STATE], scale: f64| std::array::from_fn(|i| x[i] + k[i] * scale);
-        let k1 = self.derivative(x, injected_a_m2)?;
-        let k2 = self.derivative(add(k1, dt_s / 2.0), injected_a_m2)?;
-        let k3 = self.derivative(add(k2, dt_s / 2.0), injected_a_m2)?;
-        let k4 = self.derivative(add(k3, dt_s), injected_a_m2)?;
+        let k1 = self.derivative(x, injected_a_m2, dt_s)?;
+        let k2 = self.derivative(add(k1, dt_s / 2.0), injected_a_m2, dt_s)?;
+        let k3 = self.derivative(add(k2, dt_s / 2.0), injected_a_m2, dt_s)?;
+        let k4 = self.derivative(add(k3, dt_s), injected_a_m2, dt_s)?;
         let next = std::array::from_fn(|i| {
             x[i] + dt_s / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i])
         });

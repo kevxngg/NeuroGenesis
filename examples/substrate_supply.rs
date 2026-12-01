@@ -12,6 +12,7 @@ mod supply_model;
 
 use neurogenesis_atomic_core::activity::PulseTrain;
 use neurogenesis_atomic_core::outer_membrane::OuterMembrane;
+use neurogenesis_atomic_core::synthase_kinetics::SynthaseKinetics;
 use neurogenesis_atomic_core::synthase_thermodynamics::ReversibleSynthase;
 use std::{
     error::Error,
@@ -34,10 +35,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut divisor_seen = false;
     let mut outer_mode = false;
     let mut synthase_mode = false;
+    let mut factorization = false;
     for arg in args {
-        if arg == "--outer" && !outer_mode && !synthase_mode {
+        if arg == "--factorization" && !outer_mode && !synthase_mode && !factorization {
+            factorization = true;
+        } else if arg == "--outer" && !outer_mode && !synthase_mode && !factorization {
             outer_mode = true;
-        } else if arg == "--synthase" && !outer_mode && !synthase_mode {
+        } else if arg == "--synthase" && !outer_mode && !synthase_mode && !factorization {
             // v0.20 study: nominal v0.19 outer membrane, synthase mode varies.
             synthase_mode = true;
         } else if !divisor_seen {
@@ -68,7 +72,17 @@ fn main() -> Result<(), Box<dyn Error>> {
         "scenario,enabled,glc_boundary,o2_boundary,glc_conductance,o2_conductance"
     )?;
     let mut index = 0;
-    let mut synthase_csv = if synthase_mode {
+    let mut controls = if factorization {
+        let mut w = BufWriter::new(File::create(root.join("factorization.csv"))?);
+        writeln!(
+            w,
+            "scenario,kinetics,switch_s,proton_half,gate_resolution_limit"
+        )?;
+        Some(w)
+    } else {
+        None
+    };
+    let mut synthase_csv = if synthase_mode || factorization {
         let mut w = BufWriter::new(File::create(root.join("synthase.csv"))?);
         writeln!(
             w,
@@ -78,7 +92,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     } else {
         None
     };
-    let outer_mode_any = outer_mode || synthase_mode;
+    let outer_mode_any = outer_mode || synthase_mode || factorization;
     let mut outer_csv = if outer_mode_any {
         let mut w = BufWriter::new(File::create(root.join("outer.csv"))?);
         writeln!(w, "scenario,gH,gK,initial_K")?;
@@ -86,8 +100,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     } else {
         None
     };
-    let conditions = if synthase_mode {
-        [
+    let conditions: &[&str] = if factorization {
+        &[
+            "fixed_after_warmup",
+            "mass_action",
+            "proton_saturated",
+            "real_gate",
+        ]
+    } else if synthase_mode {
+        &[
             "fixed",
             "reversible",
             "rev_g0_weak",
@@ -95,11 +116,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             "rev_no_o2",
         ]
     } else if outer_mode {
-        ["blocked", "open", "low", "high", "no_o2"]
+        &["blocked", "open", "low", "high", "no_o2"]
     } else {
-        supply_model::CONDITIONS
+        &supply_model::CONDITIONS
     };
-    for condition in conditions {
+    for &condition in conditions {
         let refined = if synthase_mode {
             "reversible"
         } else if outer_mode {
@@ -107,7 +128,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         } else {
             "supplied"
         };
-        let refinements = if condition == refined { 2 } else { 1 };
+        let refinements = if condition == refined || factorization {
+            2
+        } else {
+            1
+        };
         for refinement in 0..refinements {
             let scale = 1usize << refinement;
             let dt_s = 2.5e-6 / scale as f64;
@@ -135,6 +160,23 @@ fn main() -> Result<(), Box<dyn Error>> {
                         _ => -30500.0,
                     };
                     setup.carrier.mitochondria.reversible_synthase = Some(model);
+                }
+                let selected = match condition {
+                    "fixed_after_warmup" => SynthaseKinetics::LegacyFixedDiagnostic,
+                    "proton_saturated" => SynthaseKinetics::ProtonSaturatedBalance,
+                    "real_gate" => SynthaseKinetics::LegacyPrefactorAffinityGate,
+                    _ => SynthaseKinetics::MassAction,
+                };
+                if factorization {
+                    setup.carrier.mitochondria.reversible_synthase =
+                        Some(ReversibleSynthase::conditional_reference());
+                    writeln!(
+                        controls.as_mut().unwrap(),
+                        "{name},{},0.05,{:.17e},{:.17e}",
+                        selected as u8,
+                        neurogenesis_atomic_core::synthase_kinetics::LEGACY_PROTON_HALF_MOL_M3,
+                        neurogenesis_atomic_core::coupled::DIRECT_GATE_RESOLUTION_LIMIT
+                    )?;
                 }
                 if let Some(w) = synthase_csv.as_mut() {
                     let m = setup.carrier.mitochondria;
@@ -222,6 +264,10 @@ fn main() -> Result<(), Box<dyn Error>> {
                     s.glucose_conductance_m3_s,
                     s.oxygen_conductance_m3_s
                 )?;
+                let mut exported_carrier = setup.carrier;
+                if factorization {
+                    exported_carrier.mitochondria.synthase_kinetics = selected;
+                }
                 shuttle_csv::write_metadata(
                     &mut metadata,
                     index,
@@ -230,7 +276,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     setup.parameters,
                     setup.enzymes,
                     setup.bio,
-                    setup.carrier,
+                    exported_carrier,
                     steps,
                     sample_every,
                     dt_s,
@@ -257,6 +303,9 @@ fn main() -> Result<(), Box<dyn Error>> {
                             break;
                         }
                         completed = i;
+                    }
+                    if factorization && i == 20000 * scale {
+                        cell = cell.with_synthase_kinetics(selected)?;
                     }
                     let snap = cell.snapshot();
                     if previous_v < 0.0 && snap.membrane.voltage_v >= 0.0 {
@@ -293,6 +342,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         w.flush()?;
     }
     if let Some(w) = synthase_csv.as_mut() {
+        w.flush()?;
+    }
+    if let Some(w) = controls.as_mut() {
         w.flush()?;
     }
     Ok(())

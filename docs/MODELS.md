@@ -284,3 +284,22 @@ condicional de la bomba, y aplica J = V (σ(L) s - σ(-L) p)/(1 + s + p), con
 J+/J- = exp(A/RT). La extensión de la sintasa es firmada sólo en ese modo y
 requiere transporte matricial explícito. Derivación, ley rígida descartada,
 resultados y límites en [SYNTHASE.md](SYNTHASE.md).
+
+
+## Controles constitutivos de sintasa v0.21.0
+
+`synthase_kinetics::SynthaseKinetics` distingue MassAction (0, cálculo v0.20
+conservado), ProtonSaturatedBalance (1, saturación H con afinidad/DB conservados),
+LegacyPrefactorAffinityGate (2, sólo síntesis con prefactor legacy y puerta A
+real) y LegacyFixedDiagnostic (3, puerta fija 50 kJ/mol auditada como control
+inconsistente). El campo `Mitochondria.synthase_kinetics` vale 0 por defecto;
+None sigue legacy. Los modos nuevos requieren `reversible_synthase = Some`.
+
+`CoupledNeuron::with_synthase_kinetics` cambia únicamente la ley conservando
+estado, tiempo, referencias y extensiones firmadas. El control directo G
+se rechaza si dt*Lambda >0,05 en cualquier etapa RK4; Lambda es una cota de
+relajación local de sintasa, no del Jacobiano completo. No modifica flujos
+ni adapta parámetros. No se añaden estados integrados ni dependencias.
+El runner `--factorization` interviene tras 50 ms R comunes y compara las
+cuatro leyes a ambos pasos. Derivación, límites y resultados en
+[SYNTHASE_FACTORIZATION.md](SYNTHASE_FACTORIZATION.md).

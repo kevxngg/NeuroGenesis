@@ -123,3 +123,22 @@ jobs:
             output/synthase/experiments.csv
             output/synthase/*_rest*.csv
             output/synthase/*_train*.csv
+  synthase-factorization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example substrate_supply -- output/factorization --factorization
+      - run: python reference/validate_factorization.py output/factorization
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: synthase-factorization-evidence
+          retention-days: 7
+          path: |
+            output/factorization/*.csv
+            output/factorization/analysis.json
