@@ -31,6 +31,49 @@ def totals(row):
     return [math.fsum(row[k] * formula[i] for k, formula in SPECIES.items()) for i in range(6)]
 
 
+def synthase_affinity(row, p, h_o, h_m, pmf):
+    """Independent free energy of synthesis, J/mol: dG_hydrolysis + n F pmf (matrix)."""
+    vm = p["matrix_volume"]
+    atp, adp, pi, w = (row[k] / vm for k in ("matrix_ATP", "matrix_ADP", "matrix_Pi", "matrix_water"))
+    if min(atp, adp, pi, w, h_m, h_o) <= 0:
+        return None
+    rt = R * p["temperature_k"]
+    q = (adp / 1000) * (pi / 1000) * (h_m / p["synthase_href"]) / ((atp / 1000) * (w / 55000))
+    return p["synthase_g0"] + rt * math.log(q) + p["h_per_atp"] * F * pmf
+
+
+def reversible_synthase_rate(row, p, h_o, h_m, psi):
+    """Algebraic J+/J- of V (sigma(L) s - sigma(-L) p)/(1+s+p), not log-domain.
+
+    s and p are the directional mass actions; L is derived here from the
+    standard state and scales, independently of the Rust log_balance.
+    """
+    vm, n, kh = p["matrix_volume"], p["h_per_atp"], p["synthase_kh"]
+    rt = R * p["temperature_k"]
+    atp, adp, pi, w = (row[k] / vm for k in ("matrix_ATP", "matrix_ADP", "matrix_Pi", "matrix_water"))
+    s = 0.0 if min(adp, pi, h_o) == 0 else (adp / p["synthase_kd"]) * (pi / p["synthase_kp"]) * (h_m / kh) * (h_o / h_m) ** n
+    q = (atp / p["synthase_kt"]) * (w / 55000)
+    big_l = (p["synthase_g0"] / rt - math.log(1000) + math.log(p["synthase_kd"]) + math.log(p["synthase_kp"])
+             - math.log(p["synthase_kt"]) + math.log(kh / p["synthase_href"]) + n * F * psi / rt)
+    fwd = 1 / (1 + math.exp(-big_l)) if big_l > -700 else 0.0
+    rev = 1 / (1 + math.exp(big_l)) if big_l < 700 else 0.0
+    return p["synthase_max"] * fwd * s / (1 + s + q), p["synthase_max"] * rev * q / (1 + s + q)
+
+
+def check_reversible_synthase(row, p, h_o, h_m, pmf):
+    forward, reverse = reversible_synthase_rate(row, p, h_o, h_m, row["psi"])
+    net = forward - reverse
+    scale = max(forward, reverse, 1e-300)
+    require(abs(row["synth_rate"] - net) <= 1e-9 * scale + 1e-30, "reversible synthase kinetics")
+    require(abs(row["synth_rate"]) <= p["synthase_max"] * (1 + 1e-12), "synthase capacity exceeded")
+    a = synthase_affinity(row, p, h_o, h_m, pmf)
+    if a is not None:
+        require(row["synth_rate"] * a >= -1e-30, "synthase dissipation must be non-negative")
+        if forward > 0 and reverse > 0:
+            require(abs(math.log(forward / reverse) - a / (R * p["temperature_k"])) < 1e-8,
+                    "synthase local detailed balance")
+
+
 def check_outer_ledgers(first, row, h_per_atp):
     """Independent three-H and K ledgers, including an optional finite IMS K."""
     g,t,n,f,s,a,pic=(row[k] for k in ('G','T','NR','FR','synth_ATP','ANT','PiC'))
@@ -54,7 +97,10 @@ def validate(root, calibration=False, diagnosis=False):
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
 
-    if diagnosis=="outer_membrane":
+    if diagnosis=="synthase":
+        names={f"{condition}_{mode}" for condition in ("fixed","reversible","rev_g0_weak","rev_g0_strong","rev_no_o2") for mode in ("rest","train")}
+        names.update({"reversible_rest_half","reversible_train_half"})
+    elif diagnosis=="outer_membrane":
         names={f"{condition}_{mode}" for condition in ("blocked","open","low","high","no_o2") for mode in ("rest","train")}
         names.update({"open_rest_half","open_train_half"})
     elif diagnosis=="basal_pump":
@@ -84,7 +130,7 @@ def validate(root, calibration=False, diagnosis=False):
     # A registered run may stop at a rejected step; its trace ends at the last
     # sampled committed step reported in activity.csv (v0.18 supply study only).
     completed = {}
-    if diagnosis in ("substrate_supply","outer_membrane"):
+    if diagnosis in ("substrate_supply","outer_membrane","synthase"):
         with (root / "activity.csv").open(encoding="utf-8", newline="") as stream:
             completed = {r["scenario"]: int(r["completed_steps"]) for r in csv.DictReader(stream)}
     for entry in metadata:
@@ -100,7 +146,7 @@ def validate(root, calibration=False, diagnosis=False):
         max_charge = max_inner = 0.0
         for row in rows:
             require(all(math.isfinite(v) for v in row.values()), "nonfinite output")
-            if diagnosis!='outer_membrane':
+            if diagnosis not in ('outer_membrane','synthase'):
                 require(all(row.get(k,0.0)==0.0 for k in ('ims_K','outer_H','outer_H_rate','outer_phi')),'outer transport enabled in a legacy study')
             require(all(row[k] >= 0 for k in SPECIES), "negative compartment inventory")
             current = totals(row)
@@ -164,11 +210,15 @@ def validate(root, calibration=False, diagnosis=False):
             u_pi = row["Pi"]/p["inside_volume_m3"]/p["phosphate_scale"]*(h_o/p["transport_h_scale"])**2
             v_pi = row["matrix_Pi"]/p["matrix_volume"]/p["phosphate_scale"]*(h_m/p["transport_h_scale"])**2
             require(close(row["PiC_rate"], p["pic_max"]*(u_pi-v_pi)/(1+u_pi+v_pi)), "reversible electroneutral PiC kinetics")
-            sat = lambda amount, k: amount/(amount+k*p["matrix_volume"])
-            affinity = p["h_per_atp"]*F*pmf-p["atp_load"]
-            drive = -math.expm1(-affinity/(R*p["temperature_k"])) if affinity > 0 else 0.0
-            synth = p["synthase_max"]*sat(row["matrix_ADP"], .1)*sat(row["matrix_Pi"], .1)*h_o/(h_o+1e-6)*h_m/(h_m+1e-6)*drive
-            require(close(row["synth_rate"], synth), "synthase must consume matrix ADP/Pi")
+            if p.get("synthase_reversible", 0.0):
+                check_reversible_synthase(row, p, h_o, h_m, pmf)
+            else:
+                sat = lambda amount, k: amount/(amount+k*p["matrix_volume"])
+                affinity = p["h_per_atp"]*F*pmf-p["atp_load"]
+                drive = -math.expm1(-affinity/(R*p["temperature_k"])) if affinity > 0 else 0.0
+                synth = p["synthase_max"]*sat(row["matrix_ADP"], .1)*sat(row["matrix_Pi"], .1)*h_o/(h_o+1e-6)*h_m/(h_m+1e-6)*drive
+                require(close(row["synth_rate"], synth), "synthase must consume matrix ADP/Pi")
+                require(row["synth_rate"] >= 0, "fixed-load synthase must not hydrolyse")
             kc,kh=p["enzyme_scale"],p["enzyme_h_scale"]
             vc,vm=p["inside_volume_m3"],p["matrix_volume"]
             cc=lambda key:row[key]/vc/kc
