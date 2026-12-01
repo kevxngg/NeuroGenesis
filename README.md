@@ -1,7 +1,7 @@
 # Ultron
 
 [![CI](https://github.com/kevxngg/ultron/actions/workflows/ci.yml/badge.svg)](https://github.com/kevxngg/ultron/actions/workflows/ci.yml)
-[![Release: v0.20.0](https://img.shields.io/badge/release-v0.20.0-blue.svg)](https://github.com/kevxngg/ultron/releases/tag/v0.20.0)
+[![Release](https://img.shields.io/github/v/release/kevxngg/ultron)](https://github.com/kevxngg/ultron/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 El Programa Ultron tiene un objetivo: construir un cerebro, y con él una mente,
@@ -30,7 +30,7 @@ reduce el riesgo de repetir un error de implementación.
 
 ## Estado actual
 
-La versión 0.19.0 integra un prototipo neuronal en el que el metabolismo y la
+La línea de desarrollo v0.21.0 conserva un prototipo neuronal en el que el metabolismo y la
 electrofisiología están acoplados de extremo a extremo:
 
 ```
@@ -63,9 +63,20 @@ un espacio intermembrana alcalino y la puerta redox fija de la respiración,
 no por el potencial. Ver [SYNTHASE.md](docs/SYNTHASE.md) y
 [auditoría v0.20](docs/AUDIT_V020.md).
 
+v0.21 separa dos intervenciones constitutivas con un estudio registrado de
+16 trayectorias completas. A 10 s, ATP de reposo: R reversible 1,665938,
+S saturación protónica reversible 1,994361, G prefactor legacy con afinidad real
+1,996990 y F carga fija tras arranque común 2,007253 mM. Ambos contrastes
+registrados se apoyan: S-R = 0,328422 mM y F-G = 0,010263 mM. No son una
+descomposición aditiva del déficit ni parámetros fisiológicos identificados.
+La recuperación iónica respecto al reposo sigue siendo parcial y hay deriva
+basal. Ver [métodos y resultados](docs/SYNTHASE_FACTORIZATION.md) y
+[auditoría v0.21](docs/AUDIT_V021.md). La versión publicada se consulta en
+el badge Release; la integración del candidato requiere la aprobación del PR.
+
 Sinapsis, microcircuitos y plasticidad STDP existen como experimentos aislados.
-El siguiente avance prioritario es separar energética y cinética de la
-sintasa y sustituir la puerta redox fija de la respiración; la integración de
+El siguiente avance prioritario es estudiar la sensibilidad de la puerta
+redox fija y después implementar respiración reversible con potencial real; la integración de
 circuitos debe conservar esa base energética. La
 [hoja de ruta](docs/ROADMAP.md) divide el
 camino hasta la mente en 40 apartados, de los que 26 tienen ya una
