@@ -97,3 +97,29 @@ jobs:
             output/outer_membrane/experiments.csv
             output/outer_membrane/*_rest*.csv
             output/outer_membrane/*_train*.csv
+  reversible-synthase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example substrate_supply -- output/synthase --synthase
+      - run: python reference/validate_synthase.py output/synthase
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: reversible-synthase-evidence
+          retention-days: 7
+          path: |
+            output/synthase/analysis.json
+            output/synthase/activity.csv
+            output/synthase/pump.csv
+            output/synthase/supply.csv
+            output/synthase/outer.csv
+            output/synthase/synthase.csv
+            output/synthase/experiments.csv
+            output/synthase/*_rest*.csv
+            output/synthase/*_train*.csv
