@@ -38,7 +38,12 @@ def validate(root, calibration=False, diagnosis=False):
     if calibration:
         names={"synthetic_mas","reference_mas","low_mdh_capacity","blocked_mdh2","synthetic_glycerol","reference_glycerol","gpd1_low","gpd1_high","blocked_ant"}
 
-    if diagnosis=="repeated_activity":
+    if diagnosis=="basal_pump":
+        names={f"{condition}_{mode}" for condition in
+               ("legacy","thermo_low","healthy_unbalanced","basal_healthy","basal_no_oxygen")
+               for mode in ("rest","train")}
+        names.update({"basal_healthy_rest_half","basal_healthy_train_half"})
+    elif diagnosis=="repeated_activity":
         names={f"{condition}_{mode}" for condition in
                ("reference","no_oxygen","no_glucose","no_pump","no_atp")
                for mode in ("rest","train")}
