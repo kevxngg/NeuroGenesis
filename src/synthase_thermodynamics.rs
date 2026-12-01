@@ -131,13 +131,19 @@ impl ReversibleSynthase {
             return Err("unresolvable synthase concentration");
         }
         let n = protons_per_atp;
-        // ln s: zero if a synthesis substrate is absent; +inf if matrix H is absent
-        // (n > 1 makes the translocation term dominate); never inf - inf.
+        // ln s = ln(ADP/K_D) + ln(Pi/K_P) + (1-n) ln H_m + n ln H_IMS - ln K_H.
+        // Zero if ADP, Pi or IMS H is absent (also resolves the 0^(1-n) * 0^n
+        // limit when both H pools vanish). With H_m = 0 the power (1-n) decides:
+        // n > 1 -> +inf (saturated synthesis), n = 1 -> finite, n < 1 -> 0.
         let ln_s = if adp == 0.0 || pi == 0.0 || ims_h_mol_m3 == 0.0 {
             f64::NEG_INFINITY
         } else if hm == 0.0 {
             if n > 1.0 {
                 f64::INFINITY
+            } else if n == 1.0 {
+                (adp / self.adp_scale_mol_m3).ln()
+                    + (pi / self.phosphate_scale_mol_m3).ln()
+                    + (ims_h_mol_m3 / self.proton_scale_mol_m3).ln()
             } else {
                 f64::NEG_INFINITY
             }
