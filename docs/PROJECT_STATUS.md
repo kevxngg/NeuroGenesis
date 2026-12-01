@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Fecha de revisión: 2026-11-30, v0.17.0.
+Fecha de revisión: 2026-12-01, v0.18.0.
 La base es la tabla de 40 apartados de [ROADMAP.md](ROADMAP.md).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
 
@@ -33,6 +33,13 @@ v0.17 añade un modo opcional de bomba reversible ATP/ADP/Pi/H y clausura basal
 por especie. La calibración es condicional y no identifica datos biológicos
 faltantes. Se documenta en [BASAL_PUMP.md](BASAL_PUMP.md); los porcentajes de
 cobertura y el estado parcial de homeostasis permanecen iguales.
+
+v0.18 audita v0.16-v0.17 ([AUDIT_V018.md](AUDIT_V018.md)): el O2 se agotaba
+dentro de la ventana de 2 s y la clausura de Cl violaba la electroneutralidad
+extracelular. Añade un borde opcional de O2/glucosa y una clausura de Cl
+intracelular. El estudio registrado de 10 s ([SUBSTRATE_SUPPLY.md](SUBSTRATE_SUPPLY.md))
+no apoya un ATP sostenido: el límite es el compartimento intermembrana cerrado a
+protones y la saturación redox del citosol. Las 40 filas no cambian de estado.
 
 Sinapsis, circuitos pequeños y STDP existen como experimentos limitados separados
 de parte de la cadena metabólica. No hay regiones cerebrales funcionales,
