@@ -45,6 +45,18 @@ class RealGates(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_respiratory_gates(dict(good, fad_drive=0.5), P, pmf)
 
+    def test_t_audit_counts_flux_against_affinity(self):
+        from validate_respiration import audit_t
+        p = dict(P, matrix_volume_m3=VM)
+        head = real_nadh_affinity(row(), P, 0.0) / (10 * F)
+        r = dict(row(), nad_drive=0.0, vn=1e-20, Qox_rate=0.0)
+        bad = audit_t([r], P, pmf_of=lambda _r: head + 0.01)
+        self.assertEqual(bad['nadh'], 1)
+        ok = audit_t([dict(r, vn=0.0)], P, pmf_of=lambda _r: head + 0.01)
+        self.assertEqual(ok, {'nadh': 0, 'quinol': 0})
+        qbad = audit_t([dict(r, vn=0.0, Qox_rate=1e-20)], P, pmf_of=lambda _r: 1.0)
+        self.assertEqual(qbad['quinol'], 1)
+
     def test_static_head_and_depletion_close_the_gate(self):
         head = real_nadh_affinity(row(), P, 0.0) / (10 * F)
         self.assertEqual(quinol_gate(row(qh2=0.0), P, 0.1), 0.0)
@@ -68,7 +80,8 @@ class StudyRules(unittest.TestCase):
         c = evaluate(pairs)
         self.assertFalse(c['B1_atp_equivalent'])
         self.assertFalse(c['B2_higher_pmf_and_self_bound'])
-        self.assertEqual(status(c, True, None, True), 'not_supported')
+        self.assertEqual(status(c, True, True, True), 'not_supported')
+        self.assertEqual(status(c, True, None, True), 'unverified')
 
 
 if __name__ == '__main__':
