@@ -33,15 +33,21 @@ def condition_of(name):
     return next(c for c in sorted(CONDITIONS, key=len, reverse=True) if name.startswith(c + '_'))
 
 
-def audit_t(rows, p):
-    """Registered T: count samples where a real gate is open with affinity <= 0."""
+def audit_t(rows, p, pmf_of=None):
+    """Registered T: count samples with an open gate or a positive exported flux
+    while the independently recomputed real affinity is <= 0.
+
+    The exported rates (vn, Qox_rate) are audited, not only the gates, so the
+    check does not reduce to the validator's own gate formula.
+    """
+    pmf_of = pmf_of or (lambda r: matrix_state(r, p)[2])
     bad = {'nadh': 0, 'quinol': 0}
     for r in rows:
-        h_o, h_m, pmf = matrix_state(r, p)
-        if p['respiration_real'] and r['nad_drive'] > 0:
+        pmf = pmf_of(r)
+        if p['respiration_real'] and (r['nad_drive'] > 0 or r['vn'] > 0):
             a = real_nadh_affinity(r, p, pmf)
             bad['nadh'] += a is None or a <= 0
-        if p['respiration_quinol_real'] and quinol_gate(r, p, pmf) > 0:
+        if p['respiration_quinol_real'] and (quinol_gate(r, p, pmf) > 0 or r['Qox_rate'] > 0):
             a = real_quinol_affinity(r, p, pmf)
             bad['quinol'] += a is None or a <= 0
     return bad
@@ -59,7 +65,8 @@ def evaluate(pairs):
 
 
 def status(components, converged, control, t_ok):
-    if not converged or control is False or not t_ok:
+    # A control that was not run (None) cannot support an interpretation.
+    if not converged or control is not True or not t_ok:
         return 'unverified'
     b1 = components['B1_atp_equivalent']
     return 'indeterminate' if b1 is None else ('supported' if b1 else 'not_supported')
@@ -68,6 +75,8 @@ def status(components, converged, control, t_ok):
 def validate(root, v020_dir=None):
     validate_shuttle_enzymes.DETAILED_BALANCE.update(checked=0, skipped=0)
     metadata, traces = chemistry(root, diagnosis='respiration')
+    balance_rows = dict(validate_shuttle_enzymes.DETAILED_BALANCE)
+    require(balance_rows['checked'] > 0, 'detailed balance never checked')
     params = {m['scenario']: {k: float(v) for k, v in m.items() if k != 'scenario'} for m in metadata}
 
     def table(file):
@@ -121,7 +130,7 @@ def validate(root, v020_dir=None):
         require({k: v for k, v in params[name].items() if k not in ignore}
                 == {k: v for k, v in params[anchor].items() if k not in ignore}, 'intervention changed kinetics')
     report = dict(scope='conditional model verification; not biological validation', pairs={},
-                  boundary_quadrature=quadrature, t_audit=t_audit)
+                  boundary_quadrature=quadrature, t_audit=t_audit, detailed_balance_rows=balance_rows)
     for condition in CONDITIONS:
         for suffix in (('', '_half') if condition == 'real_nadh' else ('',)):
             tn, rn = f'{condition}_train{suffix}', f'{condition}_rest{suffix}'
