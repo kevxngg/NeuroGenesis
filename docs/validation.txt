@@ -450,3 +450,14 @@ No homeostasis: reposo nominal Na_i -0.632458 / K_o -0.551613 mM al final,
 IMS pH 8.123 / matriz 7.091 y psi 282 mV. Sintasa fija sin cierre global.
 Revalidacion local de los CSV CI aprobada; ejecutable Rust recompilado bloqueado
 por App Control 4551, sin bypass. Ver OUTER_MEMBRANE.md y AUDIT_V019.md.
+
+v0.20.0 - Auditoria v0.19 y ATP sintasa reversible
+Linea base local: fmt, clippy, 44 Python, 154 Rust aprobadas y binarios
+bloqueados por Windows App Control 4551 (no eludido); estudio --outer v0.19
+reproducido: supported, ATP nominal 2.007251e-15 mol. Reanalisis: con G0 -30.5
+la sintasa de carga fija gira contra su afinidad real en 94.2 % de muestras
+(76.1 % del ATP sintetizado); 16.6 % con G0 -27.9; 0 % con -26.0.
+Estudio registrado (10a9ab7): supported dentro de 10 s; ATP reposo reversible
+1.666 mM (max 1.889) frente a 2.007 fixed; f10 Na 8.22 %, K 17.17 %;
+convergencia 3.1e-11 V y 3.0e-10. fixed identico byte a byte a v0.19 open.
+Pruebas: 237 Rust (12 de la sintasa en CI Linux) y 52 Python. Ver SYNTHASE.md.
