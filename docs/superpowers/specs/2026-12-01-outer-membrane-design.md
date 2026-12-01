@@ -50,9 +50,9 @@ como incertidumbre; ningún factor se elige según ATP observado.
 
 Choudhary et al., *The electrostatics of VDAC: implications for selectivity and
 gating*, J Mol Biol (2010), https://doi.org/10.1016/j.jmb.2009.12.006:
-modelo PNP y D_K; reducción de difusión intraporo. Hoogenboom et al.,
-*The supramolecular assemblies of voltage-dependent anion channels in the
-native membrane*, J Mol Biol (2007), https://pubmed.ncbi.nlm.nih.gov/17439818/:
+modelo PNP y D_K; reducción de difusión intraporo. Gonçalves et al.,
+*Supramolecular assembly of VDAC in native mitochondrial outer membranes*,
+J Mol Biol (2007), https://doi.org/10.1016/j.jmb.2007.03.063:
 organización heterogénea; no establece densidad neuronal uniforme.
 Porcelli et al. (2005), https://doi.org/10.1016/j.bbrc.2004.11.105:
 IMS y citosol pueden tener pH diferente. D_H es valor acuoso convencional
