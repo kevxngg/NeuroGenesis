@@ -118,3 +118,55 @@ Fuentes: [Roux 2025](https://doi.org/10.1021/acs.jpcb.5c04069),
 [IUPAC 1994](https://doi.org/10.1351/pac199466081641),
 [Rosing y Slater 1972](https://doi.org/10.1016/0005-2728(72)90116-8),
 [Hodgkin y Huxley 1952](https://doi.org/10.1113/jphysiol.1952.sp004764).
+
+## Resultados verificados y criterio principal
+
+[CI Linux aprobado](https://github.com/kevxngg/ultron/actions/runs/46560563946),
+código `783208360f9b3fd5f33200900e55ea86f3d8e126`: 206 pruebas Rust, 26 Python,
+todos los ejemplos/validadores previos y las doce trayectorias nuevas.
+La pareja legacy conserva exactamente sus CSV. Se archivaron los parámetros,
+recuentos y `analysis.json` en el artefacto `basal-pump-evidence` del mismo CI.
+
+Las derivas son máximas desviaciones absolutas en reposo respecto al estado
+inicial. Las fracciones recuperadas usan la diferencia tren-reposo entre
+350 ms y 2 s; no son porcentajes de recuperación del cerebro ni de validación.
+
+| Condición | Deriva Na_i, mM | Deriva K_o, mM | Fracción Na recuperada | Fracción K recuperada | ATP final del tren, mM |
+|---|---:|---:|---:|---:|---:|
+| Legacy v0.16 | 2,642656 | 1,628875 | 5,1796 % | 5,7797 % | 0,816837 |
+| Reversible, energía baja | 2,180359 | 1,225794 | 6,9535 % | 7,4017 % | 0,912222 |
+| Energía alta sin clausura | 2,595537 | 1,590744 | 5,4542 % | 6,0287 % | 1,597804 |
+| Basal de energía alta | 0,119935 | 0,109500 | 1,3590 % | 3,2695 % | 1,934210 |
+| Basal sin O2 | 0,060859 | 0,055510 | 2,0905 % | 3,9522 % | 0,988836 |
+
+**El criterio principal registrado NO se cumple:** se reduce la deriva basal
+de ambos iones, pero no aumenta su fracción recuperada. Frente a energía alta
+sin clausura, la deriva disminuye 95,379 % en Na_i y 93,116 % en K_o. La
+capacidad condicionada resulta 5,414533e-7 mol/(m² s), con gNa_background
+0,467786 S/m² y gK_background=0; no se cambian después de observar los resultados.
+
+El impacto absoluto persistente del tren también es menor: a 2 s, delta Na_i
+es 0,709149 frente a 0,772838 mM y delta K_o 0,689746 frente a 0,755015 mM.
+Eso no rescata la hipótesis principal: la carga a 350 ms también era distinta,
+y la fracción eliminada y el bombeo adicional posterior son menores. Los ciclos
+adicionales de bomba entre 350 ms y 2 s son 6,736676e-18 mol frente a
+1,517338e-17 mol en el control sin clausura. Un punto basal correcto no identifica
+la reserva dinámica de bombeo ni su curva de activación por Na_i.
+
+El modo reversible de energía baja produce un pico en reposo y seis durante
+el protocolo, frente a cinco y cero en las otras condiciones. Muestra un
+transitorio del estado inicial energético/iónico, no actividad cognitiva.
+Sin O2 hay ATP de reservas y fosforilación a nivel de sustrato, pero síntesis
+respiratoria cero; el inventario inicial alto y 2 s no prueban tolerancia sostenida
+a anoxia. No se ocultaron estos controles ni se ajustaron parámetros para mejorarlos.
+
+La mitad de paso reproduce la conclusión: diferencia máxima de Vm 3,955e-10 V,
+máxima diferencia normalizada de pools 9,818e-8; ambos límites registrados pasan.
+También pasan química, carga, protones, ATP/Pi, cinéticas, corrientes y disipación
+de la bomba. Son verificaciones del modelo, no validación biológica externa.
+
+Siguiente prioridad: restringir conjuntamente conductancias pasivas, capacidad
+y sensibilidad al Na_i de la bomba con datos de condiciones compatibles y
+medidas fuera del punto basal. No escoger un miembro de la familia de clausuras
+por producir una mejor curva de recuperación. La recuperación sostenida y el
+cierre termodinámico de toda la red permanecen pendientes.
