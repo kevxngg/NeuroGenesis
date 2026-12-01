@@ -122,7 +122,7 @@ aprobadas; `cargo fmt --check` y `clippy -D warnings` limpios. Validadores A y
 B aprobados con control idéntico byte a byte a la salida local de v0.20
 reversible. CI de Linux en el PR es la referencia.
 
-## Traspaso a Codex / v0.23
+## Prioridades para v0.23
 
 Decisión de rumbo: la etapa de energía celular (filas 17–20) queda como base
 validada. v0.23 debe pasar a la neurona y la sinapsis:
@@ -144,7 +144,7 @@ Pendientes que quedan abiertos en metabolismo (no prioritarios):
 ### Adenda tras la publicación: horizonte ampliado
 
 La revisión de literatura posterior ([research/](research/)) cambia el punto 2
-del traspaso: en sinapsis CA3–CA1 a calcio extracelular fisiológico, los pares
+de las prioridades: en sinapsis CA3–CA1 a calcio extracelular fisiológico, los pares
 pre/post aislados no producen plasticidad (Inglebert et al. 2020). La
 plasticidad de v0.23 debe derivarse del calcio (Graupner-Brunel) en vez de
 conectar la STDP de pares. Propósito, criterios sin techo y registro de
