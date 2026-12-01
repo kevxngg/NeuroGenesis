@@ -60,6 +60,11 @@ def reversible_synthase_rate(row, p, h_o, h_m, psi):
     return p["synthase_max"] * fwd * s / (1 + s + q), p["synthase_max"] * rev * q / (1 + s + q)
 
 
+# Rows where local detailed balance was checked vs. skipped (a direction is zero),
+# so a validation never passes vacuously; reported by validate_synthase.
+DETAILED_BALANCE = {"checked": 0, "skipped": 0}
+
+
 def check_reversible_synthase(row, p, h_o, h_m, pmf):
     forward, reverse = reversible_synthase_rate(row, p, h_o, h_m, row["psi"])
     net = forward - reverse
@@ -72,6 +77,9 @@ def check_reversible_synthase(row, p, h_o, h_m, pmf):
         if forward > 0 and reverse > 0:
             require(abs(math.log(forward / reverse) - a / (R * p["temperature_k"])) < 1e-8,
                     "synthase local detailed balance")
+            DETAILED_BALANCE["checked"] += 1
+            return
+    DETAILED_BALANCE["skipped"] += 1
 
 
 def check_outer_ledgers(first, row, h_per_atp):
