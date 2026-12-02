@@ -203,3 +203,22 @@ jobs:
             output/release/analysis.json
             output/release_24c/*.csv
             output/release_24c/analysis.json
+  stochastic-calyx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example presynaptic_stochastic -- output/stochastic 200 3
+      - run: python reference/validate_stochastic.py output/stochastic
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: stochastic-calyx-evidence
+          retention-days: 7
+          path: |
+            output/stochastic/*.csv
+            output/stochastic/analysis.json
