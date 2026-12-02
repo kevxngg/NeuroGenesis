@@ -136,7 +136,7 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería contiene 282 pruebas de Rust, 92 de Python y la ejecución de
+La batería contiene 292 pruebas de Rust, 98 de Python y la ejecución de
 todos los experimentos con sus validadores independientes. El CI exige además `rustfmt` y `clippy` sin avisos y ejecuta
 los estudios registrados con sus validadores. Las hipótesis de cada estudio se
 congelan en un prerregistro antes de mirar los resultados, y los resultados
