@@ -184,6 +184,14 @@ Qué se vio: la simulación del revisor y la de Ultron coinciden en los brazos
 base y geométrico sin EGTA, pero dan 0,50 frente a 0,64 de inhibición con
 geometría y EGTA. Siguiente paso: auditar ambas especificaciones (λ, tampones
 por brazo, estado inicial) antes de usar esos valores.
+Historial: 2026-12-02 — resuelta, pasa a nivel 4 (explicada). No es un error
+de programación: la simulación del revisor fija el Ca2+ residual del botón en
+reposo y Ultron lo deja subir (≈ 1,4 µM en el pico con 30 canales hipotéticos
+en un botón de 300 nm). Fijándolo en Ultron, la inhibición con geometría baja
+de 0,639 a 0,496 (2000 semillas) frente a 0,499 del revisor, y Q1 de control
+de 0,024 a 0,0172 frente a 0,0178. Con geometría dispersa el residual aporta
+≈ 30 % de la liberación de control y el EGTA lo suprime. Consecuencia: el
+efecto del EGTA depende de parámetros hipotéticos del botón; el estudio G lo acota.
 
 ### U-2026-014  Conclusión retirada: el sensor no es la pieza que falta
 Tipo: resultado negativo · Nivel: 2 · Versión: v0.25.0
@@ -191,3 +199,13 @@ Qué se vio: tras F propuse que el sensor de Kochubey 2009 corregiría la escasa
 liberación. Sus parámetros (tabla S2 de Nakamura) dan menos afinidad y una
 fusión máxima más lenta que el de Lou; en exploraciones del revisor no aumenta
 la liberación. Se deja registrado para no repetir la idea.
+
+### U-2026-015  Con la geometría estocástica de Nakamura el efecto del EGTA es compatible con el medido
+Tipo: fenómeno reproducido · Nivel: 3 · Versión: v0.26.0
+Qué se vio: estudio G, 16 canales estocásticos en rejilla de 20–25 nm, sensor a
+15 nm: inhibición por EGTA 0,65 (0,58 con el residual fijado) frente a
+0,56 ± 0,05 medido, con 2000 semillas, reintegración independiente y estable en
+todos los estratos de canales abiertos. Antecedentes: es la conclusión del
+propio modelo de Nakamura et al. 2015 con otra implementación; no es novedad.
+Limitación: la posición del sensor se eligió tras exploraciones y la ventana
+es ancha; la probabilidad de liberación (0,03) sigue baja frente al cáliz.

@@ -192,6 +192,42 @@ Lo que el red-team obligó a corregir (verificado en la fuente):
    exceso cerca de los canales y el tampón fijo de 4 mM no llega al estado
    estacionario durante la espiga.
 
+## Estudio G (v0.26, registro `9617a92`): geometría estocástica de Nakamura
+
+La discrepancia abierta en F (U-2026-013) se explicó: la simulación del
+revisor fijaba el Ca2+ residual del botón y Ultron lo deja subir. G usa la
+geometría del modelo estocástico de Nakamura (16 canales en rejilla de 4 × 4 a
+20 o 25 nm, sensor a 15 nm del borde), la corriente y el ATP corregidos de F y
+2000 semillas, con el residual libre o fijado para acotar esa hipótesis.
+
+| Brazo | Inhibición por EGTA (IC 95 % emparejado) | Media Q1 control |
+|---|---:|---:|
+| 20 nm, residual libre | 0,650 [0,639–0,661] | 0,031 |
+| 25 nm, residual libre | 0,649 [0,637–0,660] | 0,021 |
+| 20 nm, residual fijado | 0,580 [0,569–0,590] | 0,026 |
+| *Medido a P14 (Nakamura 2015)* | *0,56 ± 0,05 (EEM, n = 13)* | *Pv de todo el cáliz ≈ 0,19* |
+
+- G1 y G2 supported: la inhibición queda en la ventana registrada y es
+  **compatible** con la medida; la variante con el residual fijado está en el
+  centro y la libre en el borde superior del intervalo experimental. La
+  ventana registrada (0,40–0,72) es unas tres veces más ancha que la
+  incertidumbre experimental, y la posición del sensor se eligió después de
+  exploraciones que daban ≈ 0,56: no es una reproducción independiente.
+- G3: el residual libre sube la inhibición (0,65 frente a 0,58).
+- G4 not_supported: Q1 0,031 < 0,05. La comparación con Pv ≈ 0,19 no es
+  directa: 0,19 es la del cáliz entero y el propio modelo de Nakamura necesita
+  ≈ 26 canales por racimo para alcanzarla (≈ 0,02–0,03 con uno solo).
+- Los intervalos cubren sólo el ruido de simulación, no la incertidumbre de
+  los parámetros. La inhibición se mantiene (0,62–0,67) en cada estrato de
+  número de canales abiertos: no depende de la cola de semillas raras.
+
+Salvedades del red-team: los canales abren con la cinética HH (≈ 0,22 abiertos
+a la vez) y no con la probabilidad fija de 0,175 de Nakamura; un sensor en una
+sola posición del borde, no promediado sobre el perímetro; el control no lleva
+0,1 mM de EGTA como el experimental. El tampón fijo dinámico no explicaría una
+liberación baja (la reduciría aún más). Candidatos para Q1: número de canales,
+posición del sensor, forma de la espiga y modelo del sensor.
+
 ## Límites
 
 Un compartimento, tampón rápido en equilibrio para el Ca2+ residual, nanodominio

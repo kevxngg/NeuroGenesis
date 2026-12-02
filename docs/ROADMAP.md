@@ -16,7 +16,16 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real de v0.25.0
+## Estado real de v0.26.0
+
+v0.26 resuelve la discrepancia de v0.25 (era el Ca2+ residual del botón) y,
+con la geometría estocástica de Nakamura (16 canales a 20–25 nm), obtiene una
+inhibición por EGTA de 0,65 (0,58 con el residual fijado), compatible con el
+0,56 ± 0,05 medido en el cáliz. La probabilidad de liberación (0,03) sigue
+siendo baja frente al cáliz entero. Siguiente paso: unir la liberación a la
+postsinapsis y derivar la plasticidad del Ca2+.
+
+## Estado de v0.25.0
 
 v0.25 separa las causas del déficit del EGTA cambiando un factor cada vez
 (estudio F): la geometría del grupo de canales domina (inhibición de 0,20 a

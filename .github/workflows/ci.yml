@@ -242,3 +242,22 @@ jobs:
           path: |
             output/factors/*.csv
             output/factors/analysis.json
+  faithful-geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example presynaptic_geometry -- output/geometry 2000 3
+      - run: python reference/validate_geometry.py output/geometry
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: faithful-geometry-evidence
+          retention-days: 7
+          path: |
+            output/geometry/*.csv
+            output/geometry/analysis.json

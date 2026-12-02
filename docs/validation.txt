@@ -534,3 +534,11 @@ F1 not_supported, F2 not_supported (Q1 0.0054), F3 supported (3.31).
 Retirada la hipotesis del sensor; rejilla hibrida; discrepancia abierta con
 una simulacion independiente en geometria+EGTA (0.50 frente a 0.64).
 Local: 279 Rust, 87 Python, fmt y clippy limpios.
+
+
+v0.26.0 candidato - Geometria estocastica de Nakamura
+Discrepancia de v0.25 resuelta: Ca2+ residual del boton (0.496 vs 0.499).
+Registro 9617a92, 2000 semillas. EGTA: 0.650 [0.639,0.661] (20 nm), 0.649
+(25 nm), 0.580 [0.569,0.590] con residual fijado; medido 0.56 +/- 0.05.
+G1, G2 supported; G3 verdadero; G4 not_supported (Q1 0.031).
+Local: 279 Rust, 89 Python, fmt y clippy limpios.
