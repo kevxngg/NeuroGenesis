@@ -115,3 +115,34 @@ Tipo: resultado negativo · Nivel: 0 · Versión: v0.22.0
 Qué se vio: en el fixture usado la lanzadera glicerol-fosfato no lleva flujo,
 así que la puerta real del quinol nunca actuó (B3 vacío). Siguiente paso:
 un fixture con flujo GPS.
+
+### U-2026-007  Con la neurona a 6,3 °C cada espiga agota el terminal
+Tipo: predicción refutada · Nivel: 3 (explicación en nivel 3) · Versión: v0.23.0
+Qué se vio: estudio C, Q1 ≈ 0,90–1,00 en todos los brazos; pendiente 0,17 y
+PPR 0,007. Reproducido por reintegración independiente y a medio paso.
+Explicación: la espiga del calamar (1,48 ms, +40 mV) abre casi todos los
+canales ≈ 1 ms y satura el sensor; comprimirla en el tiempo (exploración) o
+subir la temperatura de la neurona lo elimina. Antecedentes: inconsistencia
+conocida de mezclar cinéticas de temperaturas distintas; no es novedad.
+Ver [PRESYNAPTIC.md](PRESYNAPTIC.md).
+
+### U-2026-008  Las firmas de la liberación aparecen sólo en una ventana de temperatura
+Tipo: fenómeno reproducido · Nivel: 2 · Versión: v0.23.0
+Qué se vio: estudio D (24 °C) reproduce cooperatividad (3,47), prueba
+BAPTA/EGTA y facilitación por Ca2+ residual. El revisor y una repetición propia
+muestran que C1 falla a 20 °C (2,81) y que la neurona deja de disparar hacia
+30 °C. La pendiente refleja la cooperatividad no saturada del sensor de Lou.
+Antecedentes: las tres firmas están bien documentadas experimentalmente; lo
+que se registra es que este modelo sólo las reproduce en un rango estrecho.
+Siguiente paso: tampón endógeno rápido, canales estocásticos y una neurona con
+conductancias corregidas por temperatura antes de subir de nivel.
+
+### U-2026-009  EGTA bloquea el 69 % con acoplamiento a 20 nm
+Tipo: anomalía · Nivel: 1 · Versión: v0.23.0
+Qué se vio: en D, 10 mM de EGTA deja el 31 % de la liberación con canales a
+20 nm, cuando el criterio experimental de nanodominio es que EGTA apenas
+afecte (Eggermann et al. 2012). Mitad del efecto viene de suprimir el Ca2+
+residual durante la espiga y mitad de acortar λ, porque el nanodominio sólo
+tiene ATP como tampón móvil. Hipótesis: falta tampón endógeno rápido y el
+residual de ≈ 1 µM tras una espiga es excesivo. Siguiente paso: probarlo con
+registro propio.
