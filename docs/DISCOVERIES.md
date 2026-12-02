@@ -146,3 +146,26 @@ residual durante la espiga y mitad de acortar λ, porque el nanodominio sólo
 tiene ATP como tampón móvil. Hipótesis: falta tampón endógeno rápido y el
 residual de ≈ 1 µM tras una espiga es excesivo. Siguiente paso: probarlo con
 registro propio.
+Historial: 2026-12-02 — reevaluada. En el cáliz a P14, 10 mM de EGTA inhiben
+la liberación un 56 % (Nakamura et al. 2015), así que el 69 % de v0.23 no era
+tan anómalo como se supuso; el criterio de «EGTA apenas afecta» viene de otras
+sinapsis. Con parámetros del cáliz (estudio E) la inhibición baja a 20 %: ahora
+el modelo se queda corto. Sigue en nivel 1.
+
+### U-2026-010  Con parámetros del cáliz el EGTA inhibe 20 % en vez de 56 %
+Tipo: predicción refutada · Nivel: 2 · Versión: v0.24.0
+Qué se vio: estudio E, inhibición 0,20 (IC 0,19–0,22) frente al 56 % medido
+por Nakamura et al. 2015; liberación ≈ 0,50 por espiga y pendiente 2,33.
+Reproducido con 200 semillas y reintegración independiente de 3 por brazo.
+Explicaciones suficientes no separadas: geometría equidistante del grupo,
+saturación del sensor (en parte por un error de transcripción de la corriente)
+y ATP del brazo con EGTA. Siguiente paso: registro nuevo con el conjunto
+corregido y la geometría del racimo, cambiando un factor cada vez.
+
+### U-2026-011  Los canales estocásticos reducen la liberación media
+Tipo: observación · Nivel: 2 · Versión: v0.24.0
+Qué se vio: con 18 canales y el sensor cerca de la saturación, la media sobre
+semillas libera 0,88 veces lo que el campo medio. Se esperaba lo contrario por
+la desigualdad de Jensen con un sensor convexo; con saturación el sensor es
+cóncavo en la región relevante. Antecedentes: comportamiento esperable de
+funciones saturantes; no es novedad. Depende del régimen.

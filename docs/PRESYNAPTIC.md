@@ -101,6 +101,52 @@ a medio paso difieren 4e-5; la reintegración independiente coincide a 5e-15.
   ecuaciones desde la especificación: detecta errores de programación e
   integración, no constantes equivocadas en ambos lados ni errores de modelo.
 
+## Estudio E (v0.24, registro `926c398`): cáliz P14 con canales estocásticos
+
+Cambios: cada canal del grupo es una cadena de Markov C0–C1–O (probabilidad de
+abierto m² en equilibrio) muestreada con SplitMix64 y semilla registrada; sin
+semilla el modelo es idéntico byte a byte a v0.23. Conjunto `calyx_p14` tomado
+de Nakamura et al. 2015 (18 canales a 19 nm, ATP rápido, tampón fijo, 10 nM
+basal), neurona a 24 °C, 200 semillas por brazo. Pregunta: ¿reproduce la
+inhibición del 56 % por 10 mM de EGTA medida en el cáliz a P14?
+
+| Brazo | Media Q1 (± EE) | PPR medio |
+|---|---:|---:|
+| 0,5 / 0,75 / 1 mM | 0,039 / 0,107 / 0,192 (± 0,003 / 0,008 / 0,012) | — / — / 0,82 |
+| 1,5 / 2 mM | 0,364 / 0,503 (± 0,017 / 0,019) | — / 0,50 |
+| EGTA / BAPTA (2 mM) | 0,403 / 0,004 | — |
+| Residual fijado (1 mM) | 0,181 | 0,77 |
+| Campo medio 2 mM / EGTA | 0,573 / 0,436 | — |
+
+- E1 (primario) **not_supported**: inhibición por EGTA 0,20 (IC 95 % 0,19–0,22,
+  semillas emparejadas) frente a 0,56 medido.
+- E2 supported (BAPTA 0,99). E3 not_supported por la regla, pero en el límite
+  (0,503 frente a 0,5; z = 0,16). E4 not_supported (pendiente 2,33, IC
+  2,24–2,42), por saturación.
+- Convergencia aprobada (campo medio 1e-5; media estocástica |z| = 0,6 en Q1).
+  Fuera de lo registrado, Q2 difiere a medio paso con z = 2,1.
+- Descriptivo: el promedio estocástico libera menos que el campo medio (0,88):
+  con el sensor saturado la no linealidad reduce, no aumenta, la liberación.
+  El terminal deprime (PPR < 1), como el cáliz real.
+
+Errores de transcripción declarados (encontrados por el red-team, verificados
+en la fuente): la corriente de 0,15 pA a 0 mV procede del recuento de canales
+de Nakamura, no de su simulación, que usa 0,35 pA en el pico de la espiga (con
+GHK, 0,15 pA a 0 mV da ≈ 0,53 pA allí); y con 10 mM de EGTA la tabla da 0,27 mM
+de ATP disponible, no 0,176. El estudio E se publica tal como se ejecutó.
+
+Al menos tres explicaciones bastan por sí solas y este estudio no las separa:
+1. Los 18 canales a la misma distancia: con una rejilla tipo Nakamura y la
+   misma probabilidad de liberación, la inhibición de campo medio sube a ≈ 0,44
+   (cálculo del revisor).
+2. Liberación cerca de la saturación (Q1 0,50 frente a una probabilidad medida
+   de ≈ 0,19 en el cáliz a P14), en parte por el error de corriente: reducir la
+   entrada a la mitad da ≈ 0,48 (cálculo del revisor).
+3. El ATP del brazo con EGTA: 0,27 mM sube la inhibición a ≈ 0,32 (revisor).
+
+El Ca2+ residual no explica el déficit: fijarlo la baja de 0,24 a 0,20. El
+sensor de Lou 2005 difiere del de Kochubey 2009 que usó Nakamura.
+
 ## Límites
 
 Un compartimento, tampón rápido en equilibrio para el Ca2+ residual, nanodominio

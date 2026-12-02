@@ -73,7 +73,10 @@ con canal de Ca2+, nanodominio, sensor de fusión de cinco sitios y sitios de
 liberación finitos, impulsado por la espiga de la neurona. Con neurona y canal a
 una temperatura coherente reproduce la cooperatividad de la liberación, la
 prueba BAPTA/EGTA y la facilitación por Ca2+ residual, aunque en una ventana
-estrecha y con parámetros hipotéticos ([PRESYNAPTIC.md](docs/PRESYNAPTIC.md)).
+estrecha y con parámetros hipotéticos. En v0.24, con canales estocásticos y
+parámetros medidos en el cáliz, el modelo no reproduce el efecto del EGTA
+medido (20 % frente a 56 %); el resultado negativo y sus posibles causas están
+en [PRESYNAPTIC.md](docs/PRESYNAPTIC.md).
 Microcircuitos y STDP siguen siendo experimentos aislados.
 
 ## Qué sigue
@@ -120,7 +123,7 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería contiene 269 pruebas de Rust, 79 de Python y la ejecución de
+La batería contiene 275 pruebas de Rust, 84 de Python y la ejecución de
 todos los experimentos con sus validadores independientes. El CI exige además `rustfmt` y `clippy` sin avisos y ejecuta
 los estudios registrados con sus validadores. Las hipótesis de cada estudio se
 congelan en un prerregistro antes de mirar los resultados, y los resultados
