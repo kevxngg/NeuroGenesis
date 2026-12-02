@@ -199,3 +199,13 @@ Qué se vio: tras F propuse que el sensor de Kochubey 2009 corregiría la escasa
 liberación. Sus parámetros (tabla S2 de Nakamura) dan menos afinidad y una
 fusión máxima más lenta que el de Lou; en exploraciones del revisor no aumenta
 la liberación. Se deja registrado para no repetir la idea.
+
+### U-2026-015  Con la geometría estocástica de Nakamura el efecto del EGTA es compatible con el medido
+Tipo: fenómeno reproducido · Nivel: 3 · Versión: v0.26.0
+Qué se vio: estudio G, 16 canales estocásticos en rejilla de 20–25 nm, sensor a
+15 nm: inhibición por EGTA 0,65 (0,58 con el residual fijado) frente a
+0,56 ± 0,05 medido, con 2000 semillas, reintegración independiente y estable en
+todos los estratos de canales abiertos. Antecedentes: es la conclusión del
+propio modelo de Nakamura et al. 2015 con otra implementación; no es novedad.
+Limitación: la posición del sensor se eligió tras exploraciones y la ventana
+es ancha; la probabilidad de liberación (0,03) sigue baja frente al cáliz.
