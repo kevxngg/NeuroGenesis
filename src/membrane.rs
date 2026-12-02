@@ -131,9 +131,19 @@ pub(crate) fn membrane_derivative(
     s: State,
     injected: f64,
 ) -> Result<[f64; 4], &'static str> {
+    scaled_membrane_derivative(p, s, injected, 1.0)
+}
+
+/// HH equations with every gating rate multiplied by `rate_factor` (Q10 scaling).
+fn scaled_membrane_derivative(
+    p: Parameters,
+    s: State,
+    injected: f64,
+    rate_factor: f64,
+) -> Result<[f64; 4], &'static str> {
     s.validate()?;
     let current = ionic_currents(p, s);
-    let gates = rates(s.voltage_v);
+    let gates = rates(s.voltage_v).map(|(a, b)| (a * rate_factor, b * rate_factor));
     let result = [
         (injected - current.sodium_a_m2 - current.potassium_a_m2 - current.leak_a_m2)
             / p.capacitance_f_m2,
@@ -153,7 +163,13 @@ pub struct HodgkinHuxley {
     parameters: Parameters,
     state: State,
     time_s: f64,
+    rate_factor: f64,
 }
+
+/// Temperature of the original squid-axon rate equations (deg C).
+pub const REFERENCE_TEMPERATURE_C: f64 = 6.3;
+/// Hodgkin & Huxley (1952) temperature coefficient of the gating rates.
+pub const GATING_Q10: f64 = 3.0;
 
 impl HodgkinHuxley {
     /// Initialize gates at equilibrium for the supplied voltage, not necessarily
@@ -175,7 +191,29 @@ impl HodgkinHuxley {
             parameters,
             state,
             time_s: 0.0,
+            rate_factor: 1.0,
         })
+    }
+
+    /// Same neuron with gating rates scaled by Q10 = 3 from 6.3 deg C. Steady
+    /// gates do not depend on the factor, so the initial state is unchanged.
+    /// Conductances and capacitance are not temperature corrected.
+    pub fn with_temperature(
+        parameters: Parameters,
+        voltage_v: f64,
+        temperature_c: f64,
+    ) -> Result<Self, &'static str> {
+        if !temperature_c.is_finite() || !(0.0..=40.0).contains(&temperature_c) {
+            return Err("temperature must be within 0-40 deg C");
+        }
+        let mut cell = Self::new(parameters, voltage_v)?;
+        if temperature_c != REFERENCE_TEMPERATURE_C {
+            cell.rate_factor = GATING_Q10.powf((temperature_c - REFERENCE_TEMPERATURE_C) / 10.0);
+        }
+        Ok(cell)
+    }
+    pub fn rate_factor(&self) -> f64 {
+        self.rate_factor
     }
     pub fn state(&self) -> State {
         self.state
@@ -191,7 +229,12 @@ impl HodgkinHuxley {
         ionic_currents(self.parameters, s)
     }
     fn derivative(&self, x: [f64; 4], injected_a_m2: f64) -> Result<[f64; 4], &'static str> {
-        membrane_derivative(self.parameters, State::from_array(x), injected_a_m2)
+        scaled_membrane_derivative(
+            self.parameters,
+            State::from_array(x),
+            injected_a_m2,
+            self.rate_factor,
+        )
     }
     /// RK4 with constant injected current over the step. Positive injection
     /// depolarizes; positive ionic current is outward. No voltage reset is used.

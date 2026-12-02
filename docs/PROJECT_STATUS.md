@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Revisión técnica: v0.22.0.
+Revisión técnica: v0.23.0.
 La base es la tabla de 47 apartados de [ROADMAP.md](ROADMAP.md) (40 en v0.22.0;
 ampliada después con siete apartados de origen de la vida, desarrollo, energética y medidas).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
@@ -8,14 +8,14 @@ El denominador es un conjunto de temas, no horas, complejidad o trabajo restante
 | Estado de un apartado | Cantidad | Porcentaje de los 47 |
 |---|---:|---:|
 | Inicial: mecanismo ejecutable y probado en dominio limitado | 5 | 10,6 % |
-| Parcial: existe una parte del mecanismo | 22 | 46,8 % |
-| Pendiente: sin implementación | 20 | 42,6 % |
-| Con alguna implementación: inicial + parcial | 27 | **57,4 %** |
+| Parcial: existe una parte del mecanismo | 23 | 48,9 % |
+| Pendiente: sin implementación | 19 | 40,4 % |
+| Con alguna implementación: inicial + parcial | 28 | **59,6 %** |
 
 Con la tabla anterior de 40 apartados la cobertura era 26/40 = 65 %. La caída
 no es un retroceso: el denominador creció al ampliar el horizonte.
 
-**57 % mide cobertura inicial de temas.** No mide cuánto del cerebro o de la
+**60 % mide cobertura inicial de temas.** No mide cuánto del cerebro o de la
 mente está completado. Los apartados tienen alcances y dificultades distintos,
 y ninguno se considera una reproducción biológica completa. No existe todavía
 una estimación defendible del porcentaje global de terminación ni del tiempo
@@ -89,6 +89,13 @@ suficiente como base. Se conserva como módulo verificado internamente
 prioridad pasa a calcio, liberación de transmisor, STDP en el circuito y un
 microcircuito con una tarea medible, usando un modelo efectivo de ATP derivado
 del detallado.
+
+v0.23 añade la liberación de transmisor dependiente de Ca2+
+([PRESYNAPTIC.md](PRESYNAPTIC.md)): la fila 24 pasa de pendiente a parcial
+(28/47 = 59,6 %). El estudio C (neurona a 6,3 °C) es negativo: cada espiga
+agota el terminal. El estudio D (24 °C) reproduce cooperatividad, prueba
+BAPTA/EGTA y facilitación, en una ventana estrecha de temperatura y con
+parámetros hipotéticos; no es validación biológica.
 
 Sinapsis, circuitos pequeños y STDP existen como experimentos limitados separados
 de parte de la cadena metabólica. No hay regiones cerebrales funcionales,

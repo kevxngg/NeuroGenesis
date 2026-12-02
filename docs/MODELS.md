@@ -316,3 +316,14 @@ sin H+ neto). Potenciales de Thauer et al. 1977; FADH2 conserva 140 kJ/mol.
 La puerta sigue siendo sólo directa y la cinética no cambia. Requiere
 transporte matricial explícito y lanzaderas redox; si no, se rechaza.
 Ecuaciones, fuentes, estudios A y B y límites en [RESPIRATION.md](RESPIRATION.md).
+
+## Terminal presináptico y liberación dependiente de Ca2+ v0.23.0
+
+`presynaptic::PresynapticTerminal` integra con RK4, desde el voltaje de la
+neurona: compuerta m² del canal de Ca2+ (Borst y Sakmann 1998), corriente GHK
+de un canal, nanodominio estacionario lineal con tampones móviles
+(λ = √(D/Σ kon·Blibre)), Ca2+ residual con tampón rápido y extrusión lineal, y
+sensor alostérico de cinco sitios (Lou et al. 2005) sobre sitios de liberación
+finitos que se rellenan al estado 0. `HodgkinHuxley::with_temperature` escala
+las tasas de compuerta con Q10 = 3 (por defecto, idéntico a 6,3 °C).
+Ecuaciones, fuentes, estudios C y D y límites en [PRESYNAPTIC.md](PRESYNAPTIC.md).

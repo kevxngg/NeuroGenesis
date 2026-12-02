@@ -503,3 +503,14 @@ potenciales reales (afinidad -8.9 kJ/mol); ATP sigue al aporte de NADH. Converge
 pools 2.89e-10. Sin O2: ATP 0.063 mM, pmf 54 mV.
 Local Windows (App Control desactivado por el propietario, sin elusion):
 258 Rust, 72 Python, fmt y clippy limpios. Linux CI es la referencia.
+
+
+v0.23.0 candidato - Liberacion de transmisor dependiente de Ca2+
+Registros congelados 0856ffc (C, neurona 6.3 C) y 232d3c1 (D, 24 C).
+C: Q1 0.90-1.00, pendiente 0.17 (not_supported), BAPTA 0.24 / EGTA 0.99,
+PPR 0.007; cada espiga agota el terminal (espiga de 1.48 ms).
+D: pendiente 3.47 (5 puntos 3.28), BAPTA 0.0009 / EGTA 0.31, PPR 2.40 (1 mM)
+y 2.05 (2 mM), residual fijado 0.99: C1-C4 supported; predicciones de C1 y C3
+refutadas. Ventana estrecha: C1 falla a 20 C (2.81). Reintegracion Python
+independiente a 1e-14; convergencia 4e-5 (D). Revision de codigo: identidad
+de brazos en el validador. Local: 269 Rust, 79 Python, fmt y clippy limpios.

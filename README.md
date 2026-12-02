@@ -36,12 +36,12 @@ abierta para fenómenos que todavía no conocemos.
 | 2. Química y origen de la vida | 9–16, 41–43 | 6 parciales, 5 pendientes | Composición, electrolitos, enzimas efectivas y termodinámica local; faltan enlaces, lípidos, ADN/ARN, autoorganización y protocélulas |
 | 3. Energía celular y tejido | 17–20, 44 | 4 parciales, 1 pendiente | Glucólisis, TCA, lanzaderas redox, respiración, ATP sintasa, transporte mitocondrial y bomba Na/K acoplados |
 | 4. Neurona y desarrollo | 21–23, 45–46 | 1 inicial, 2 parciales, 2 pendientes | Membrana Hodgkin-Huxley con iones dinámicos y disparo; faltan calcio, morfología, glía, desarrollo y energética del código |
-| 5. Sinapsis y plasticidad | 24–27 | 3 parciales, 1 pendiente | Sinapsis por conductancia y STDP aislada; faltan neurotransmisores, vesículas y calcio |
+| 5. Sinapsis y plasticidad | 24–27 | 4 parciales | Terminal presináptico con Ca2+, sensor de fusión y sitios finitos; sinapsis por conductancia y STDP aislada; falta unirlos y derivar la plasticidad del Ca2+ |
 | 6. Circuitos y regiones | 28–31 | 1 inicial, 1 parcial, 2 pendientes | Microcircuitos con retardo, excitación e inhibición; sin regiones cerebrales |
 | 7. Mente y conciencia | 32–40, 47 | 1 parcial, 9 pendientes | Percepción, memoria, aprendizaje, emoción, razonamiento, identidad, conciencia y sus medidas como objetivos de investigación |
 | Más allá | abierta | — | Fenómenos emergentes no anticipados, registrados en [DISCOVERIES.md](docs/DISCOVERIES.md) |
 
-27 de los 47 apartados tienen alguna implementación (en v0.22.0 eran 26 de
+28 de los 47 apartados tienen alguna implementación (en v0.22.0 eran 26 de
 40). Es una medida de
 cobertura, no de terminación: los apartados no pesan lo mismo y los de la
 etapa 7 son los más difíciles. El detalle fila por fila está en la
@@ -68,17 +68,23 @@ los potenciales reales cambia el ATP a 10 s menos de un 0,31 %. La hipótesis,
 no probada, es que el ATP sigue al aporte de NADH
 ([RESPIRATION.md](docs/RESPIRATION.md)).
 
-Sinapsis, microcircuitos y STDP existen como experimentos aislados, todavía
-separados de esa cadena energética.
+Desde v0.23 la sinapsis empieza a tener mecanismo: un terminal presináptico
+con canal de Ca2+, nanodominio, sensor de fusión de cinco sitios y sitios de
+liberación finitos, impulsado por la espiga de la neurona. Con neurona y canal a
+una temperatura coherente reproduce la cooperatividad de la liberación, la
+prueba BAPTA/EGTA y la facilitación por Ca2+ residual, aunque en una ventana
+estrecha y con parámetros hipotéticos ([PRESYNAPTIC.md](docs/PRESYNAPTIC.md)).
+Microcircuitos y STDP siguen siendo experimentos aislados.
 
 ## Qué sigue
 
 La etapa 3 ya ofrece una fuente de ATP verificada internamente (no validada fisiológicamente). A partir de v0.23 la
 prioridad pasa a la neurona y la sinapsis:
 
-1. Canales de calcio y liberación de transmisor dependiente de calcio.
-2. Plasticidad derivada del calcio conectada al circuito: a calcio
-   fisiológico, en CA3–CA1 la STDP de pares no basta (Inglebert et al. 2020).
+1. Unir la liberación a la conductancia postsináptica y añadir tampón
+   endógeno rápido y canales estocásticos al nanodominio.
+2. Plasticidad derivada del calcio (receptor NMDA y Ca2+ en la espina): a
+   calcio fisiológico, en CA3–CA1 la STDP de pares no basta (Inglebert et al. 2020).
 3. Un microcircuito que aprenda una tarea medible, con controles.
 
 El metabolismo detallado queda como módulo verificado internamente; los circuitos usarán un
@@ -114,7 +120,7 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería contiene 258 pruebas de Rust, 72 de Python y la ejecución de
+La batería contiene 269 pruebas de Rust, 79 de Python y la ejecución de
 todos los experimentos con sus validadores independientes. El CI exige además `rustfmt` y `clippy` sin avisos y ejecuta
 los estudios registrados con sus validadores. Las hipótesis de cada estudio se
 congelan en un prerregistro antes de mirar los resultados, y los resultados

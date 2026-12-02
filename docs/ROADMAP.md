@@ -16,7 +16,16 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real de v0.22.0
+## Estado real de v0.23.0
+
+v0.23 añade un terminal presináptico con canal de Ca2+, nanodominio, sensor
+alostérico de cinco sitios y sitios de liberación finitos
+([PRESYNAPTIC.md](PRESYNAPTIC.md)). Con la neurona a 6,3 °C cada espiga agota
+el terminal (estudio C, negativo). Con neurona y canal a una temperatura
+coherente (24 °C) aparecen la cooperatividad (pendiente 3,47), la prueba
+BAPTA/EGTA y la facilitación por Ca2+ residual (estudio D), pero sólo en una
+ventana estrecha de temperatura y con parámetros hipotéticos. Falta conectar
+la liberación a la postsinapsis y derivar de ella la plasticidad.
 
 v0.22 muestra con dos estudios registrados que la energía de la respiración
 no limita el ATP del modelo: puerta fija 210–230 kJ/mol, 0,31 %; puerta con
@@ -39,7 +48,7 @@ y electrofisiología celular. La cadena metabolismo → ATP → bomba → gradie
 voltaje ya se ejecuta y verifica. Sinapsis, microcircuitos y STDP existen como
 experimentos limitados, todavía separados de esa cadena metabólica. No hay
 regiones cerebrales funcionales, tareas cognitivas ni funciones de mente demostradas.
-27 de los 47 apartados (57 %) tienen alguna implementación inicial o parcial.
+28 de los 47 apartados (60 %) tienen alguna implementación inicial o parcial.
 Tras v0.22.0 la tabla pasó de 40 a 47 apartados; el porcentaje no es comparable
 con el 65 % anterior.
 Es una medida de cobertura; el porcentaje global de terminación no está definido.
@@ -70,11 +79,11 @@ contrastar modelos científicos. Ver [porcentajes y criterios](PROJECT_STATUS.md
 | 19 | Orgánulos | Parcial | ATP/ADP/Pi, NAD, Q, intermediarios MAS/GPS y enzimas cinéticas; faltan estructura, complejos y calibración |
 | 20 | Células biológicas | Parcial | Compartimentos iónicos fijos, ATP y diagnóstico de recuperación tras trenes; faltan homeostasis completa y volumen dinámico |
 | 21 | Neuronas y glía | Parcial | Membrana HH; faltan morfología, tipos y glía |
-| 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K; faltan Ca y canales estocásticos |
+| 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K y canal de Ca2+ presináptico m² con GHK; faltan canales estocásticos y de Ca2+ dendríticos |
 | 23 | Impulsos eléctricos | Inicial | Disparo, hiperpolarización y bloqueo de Na |
-| 24 | Neurotransmisores | Pendiente | Síntesis, liberación, difusión y recaptación |
+| 24 | Neurotransmisores | Parcial | Liberación dependiente de Ca2+ con sensor alostérico y sitios finitos; faltan síntesis, difusión y recaptación |
 | 25 | Receptores | Parcial | Conductancia efectiva; sin unión molecular ni cascadas |
-| 26 | Sinapsis | Parcial | Eventos con reversión; faltan vesículas y calcio |
+| 26 | Sinapsis | Parcial | Eventos con reversión y terminal presináptico con Ca2+ y sitios de liberación; falta unirlos a la conductancia postsináptica |
 | 27 | Neuroplasticidad | Parcial | STDP aislada; falta acoplarla al circuito |
 | 28 | Microcircuitos | Inicial | HH con retardo, excitación e inhibición |
 | 29 | Redes neuronales biológicas | Parcial | Motor pequeño; falta escalado y homeostasis |
