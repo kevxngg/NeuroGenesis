@@ -23,6 +23,31 @@ def require(ok, message):
         raise ValueError(message)
 
 
+ATP = (0.2, 1e5, 1e4)
+EGTA = (10.0, 1.05e4, 0.735)
+BAPTA = (10.0, 40 * 1.05e4, 40 * 0.735)
+# Registered identity of each arm: (external Ca2+ mM, mobile buffers, residual clamp).
+EXPECTED = {
+    'ca050': (0.5, [ATP], False), 'ca075': (0.75, [ATP], False), 'ca100': (1.0, [ATP], False),
+    'ca150': (1.5, [ATP], False), 'ca200': (2.0, [ATP], False), 'egta10': (2.0, [ATP, EGTA], False),
+    'bapta10': (2.0, [ATP, BAPTA], False), 'clamp100': (1.0, [ATP], True), 'ca100_half': (1.0, [ATP], False),
+}
+
+
+def check_identity(params):
+    """Each arm must be exactly what its registered name says."""
+    for name, (ca_out, buffers, clamp) in EXPECTED.items():
+        p = params[name]
+        same_buffers = len(p['buffers']) == len(buffers) and all(
+            all(math.isclose(a, b, rel_tol=1e-12) for a, b in zip(got, want))
+            for got, want in zip(p['buffers'], buffers))
+        require(math.isclose(p['ca_out'], ca_out, rel_tol=1e-12) and same_buffers and p['clamp'] == clamp,
+                name + ': arm does not match its registered identity')
+    full, half = params['ca100'], params['ca100_half']
+    require(math.isclose(half['dt_s'], full['dt_s'] / 2, rel_tol=1e-12) and half['steps'] == 2 * full['steps'],
+            'ca100_half is not the half-step refinement of ca100')
+
+
 def gate_rates(v):
     mv = v * 1000.0
     return 1780.0 * math.exp(mv / 23.3), 140.0 * math.exp(-mv / 15.0)
@@ -193,10 +218,12 @@ def slope(points):
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
 
 
-def evaluate(e):
+def evaluate(e, ca_out=None):
+    ca_out = ca_out or {n: v[0] for n, v in EXPECTED.items()}
+
     def q(n):
         return e[n]['Q1'] if n in e else None
-    pts = [(c, q(n)) for c, n in ((0.5, 'ca050'), (0.75, 'ca075'), (1.0, 'ca100'))]
+    pts = [(ca_out[n], q(n)) for n in ('ca050', 'ca075', 'ca100')]
     s = None if any(v is None or v <= 0 for _, v in pts) else slope(pts)
     c1 = None if s is None else SLOPE_RANGE[0] <= s <= SLOPE_RANGE[1]
     ctrl = q('ca200')
@@ -225,6 +252,7 @@ def read_rows(path):
 def validate(root):
     root = Path(root)
     params = load(root)
+    check_identity(params)
     rows = {n: read_rows(root / f'{n}.csv') for n in ARMS}
     worst = {n: check_arm(n, params[n], rows[n]) for n in ARMS}
     ends = {n: endpoints(params[n], rows[n]) for n in ARMS}
@@ -236,11 +264,11 @@ def validate(root):
         require(same == {k: v for k, v in base.items() if k not in ('ca_out', 'buffers', 'clamp')},
                 n + ': unregistered parameter change')
     a, b = ends['ca100'], ends['ca100_half']
-    conv = {k: abs(a[k] - b[k]) / abs(b[k]) for k in ('Q1', 'Q2')}
-    conv['ca_res'] = max(abs(x['ca_res'] - y['ca_res']) / y['ca_res']
+    conv = {k: abs(a[k] - b[k]) / max(abs(b[k]), 1e-300) for k in ('Q1', 'Q2')}
+    conv['ca_res'] = max(abs(x['ca_res'] - y['ca_res']) / max(y['ca_res'], 1e-300)
                          for x, y in zip(rows['ca100'], rows['ca100_half'][::2]))
     converged = all(v < 1e-3 for v in conv.values())
-    comps = evaluate({n: ends[n] for n in ARMS if n != 'ca100_half'})
+    comps = evaluate({n: ends[n] for n in ARMS if n != 'ca100_half'}, {n: params[n]['ca_out'] for n in ARMS})
     report = dict(scope='conditional model verification; not biological validation', endpoints=ends,
                   independent_integration_worst_relative=worst, convergence=conv, converged=converged,
                   components=comps, primary_status=status(comps, converged, True))
