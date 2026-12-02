@@ -75,13 +75,27 @@ jobs:
             output/basal_pump/experiments.csv
   python-compat:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+      - run: python -m py_compile reference/*.py
       - run: python -m unittest discover -s reference -p 'test_*.py' -v
+      - run: python reference/validate.py
+      - run: cargo run --release --example multiscale -- output/multiscale
+      - run: python reference/validate_multiscale.py output/multiscale
+      - run: cargo run --release --example electronic > output/electronic.txt
+      - run: cargo run --release --example pump > output/pump.txt
+      - run: python reference/validate_demos.py output/electronic.txt output/pump.txt
+      - run: cargo run --release --example coupled -- output/coupled
+      - run: python reference/validate_coupled.py output/coupled
+      - run: cargo run --release --example mitochondria -- output/mitochondria
+      - run: python reference/validate_mitochondria.py output/mitochondria
+      - run: cargo run --release --example shuttle_enzymes -- output/shuttle_enzymes
+      - run: python reference/validate_shuttle_enzymes.py output/shuttle_enzymes
   outer-membrane:
     runs-on: ubuntu-latest
     timeout-minutes: 60
