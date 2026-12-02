@@ -1,5 +1,5 @@
 use neurogenesis_atomic_core::{
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     pump_thermodynamics::{calibrate_basal, PumpModel, ReversiblePump},
 };
 #[path = "../examples/support/activity_model.rs"]
@@ -13,7 +13,7 @@ fn log_domain_retains_representable_flux_with_extreme_finite_capacity() {
     let mut k = ReversiblePump::conditional_reference();
     k.capacity_mol_m2_s = 1e100;
     let x = k
-        .measure(s.initial.pools, s.geometry, -0.065, TEMPERATURE_K)
+        .measure(s.initial.pools, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
         .unwrap();
     assert!(x.forward_mol_m2_s > 1e-234 && x.forward_mol_m2_s < 1e-231);
     assert_eq!(x.reverse_mol_m2_s, 0.0);
@@ -28,7 +28,12 @@ fn invalid_energy_domains_and_underflowing_fitted_capacity_are_rejected() {
         .measure(s.initial.pools, s.geometry, -0.065, 1e308)
         .is_err());
     assert!(k
-        .measure(s.initial.pools, s.geometry, f64::NAN, TEMPERATURE_K)
+        .measure(
+            s.initial.pools,
+            s.geometry,
+            f64::NAN,
+            HH_SQUID_TEMPERATURE_K
+        )
         .is_err());
     assert!(ReversiblePump {
         reference_h_mol_m3: 0.0,
@@ -113,7 +118,7 @@ fn conditional_standard_energy_sensitivity_preserves_dissipation_sign() {
             ..ReversiblePump::conditional_reference()
         };
         let x = k
-            .measure(s.initial.pools, s.geometry, -0.065, TEMPERATURE_K)
+            .measure(s.initial.pools, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
             .unwrap();
         assert!(x.net_mol_m2_s * x.affinity_j_mol.unwrap() >= 0.0);
         assert!(x.net_mol_m2_s.abs() <= k.capacity_mol_m2_s);
@@ -153,7 +158,12 @@ fn near_stall_calibration_does_not_subtract_capacity_scaled_large_rates() {
     let x = fit
         .model
         .kinetics
-        .measure(fit.initial.pools, s.geometry, -0.065, TEMPERATURE_K)
+        .measure(
+            fit.initial.pools,
+            s.geometry,
+            -0.065,
+            HH_SQUID_TEMPERATURE_K,
+        )
         .unwrap();
     assert!((FARADAY_C_MOL * x.net_mol_m2_s - fit.pump_current_a_m2).abs() < 1e-11);
 }
@@ -164,7 +174,7 @@ fn strongly_favorable_affinity_preserves_legacy_substrate_saturation() {
     let mut k = ReversiblePump::conditional_reference();
     k.standard_hydrolysis_j_mol = -1e6;
     let x = k
-        .measure(s.initial.pools, s.geometry, -0.065, TEMPERATURE_K)
+        .measure(s.initial.pools, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
         .unwrap();
     // Independently specified old forward saturation, before thermodynamic backflow.
     let expected = 1e-6
@@ -180,34 +190,40 @@ fn energy_depends_on_adp_phosphate_protons_and_one_molar_standard() {
     let s = activity_model::setup("reference").unwrap();
     let k = ReversiblePump::conditional_reference();
     let x = k
-        .measure(s.initial.pools, s.geometry, -0.065, TEMPERATURE_K)
+        .measure(s.initial.pools, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
         .unwrap();
     assert!(x.net_mol_m2_s < 0.0); // 0.02 mM ATP cannot pay for these gradients.
     let mut p = s.initial.pools;
     p.atp = 0.8 * 1e-15;
     p.adp = 1.22 * 1e-15;
     p.phosphate = 4.22 * 1e-15;
-    let a = k.measure(p, s.geometry, -0.065, TEMPERATURE_K).unwrap();
+    let a = k
+        .measure(p, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
+        .unwrap();
     assert!(a.net_mol_m2_s > 0.0);
     let expected = -30500.0
-        + 8.31446261815324 * TEMPERATURE_K * (1.22 * 4.22 / (0.8 * 1000.0_f64)).ln()
+        + 8.31446261815324 * HH_SQUID_TEMPERATURE_K * (1.22 * 4.22 / (0.8 * 1000.0_f64)).ln()
         + FARADAY_C_MOL * 0.369;
     assert!((a.affinity_j_mol.unwrap() + expected).abs() < 1e-8);
     p.adp *= 2.0;
-    let b = k.measure(p, s.geometry, -0.065, TEMPERATURE_K).unwrap();
+    let b = k
+        .measure(p, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
+        .unwrap();
     assert!(
         (a.affinity_j_mol.unwrap()
             - b.affinity_j_mol.unwrap()
-            - 8.31446261815324 * TEMPERATURE_K * 2.0_f64.ln())
+            - 8.31446261815324 * HH_SQUID_TEMPERATURE_K * 2.0_f64.ln())
         .abs()
             < 1e-8
     );
     p.protons *= 10.0;
-    let c = k.measure(p, s.geometry, -0.065, TEMPERATURE_K).unwrap();
+    let c = k
+        .measure(p, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
+        .unwrap();
     assert!(
         (b.affinity_j_mol.unwrap()
             - c.affinity_j_mol.unwrap()
-            - 8.31446261815324 * TEMPERATURE_K * 10.0_f64.ln())
+            - 8.31446261815324 * HH_SQUID_TEMPERATURE_K * 10.0_f64.ln())
         .abs()
             < 1e-8
     );
@@ -218,23 +234,29 @@ fn detailed_balance_stall_and_zero_substrate_limits() {
     let s = activity_model::setup("reference").unwrap();
     let mut p = s.initial.pools;
     let k = ReversiblePump::conditional_reference();
-    let a = k.measure(p, s.geometry, -0.065, TEMPERATURE_K).unwrap();
+    let a = k
+        .measure(p, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
+        .unwrap();
     assert!(
         ((a.forward_mol_m2_s / a.reverse_mol_m2_s).ln()
-            - a.affinity_j_mol.unwrap() / (8.31446261815324 * TEMPERATURE_K))
+            - a.affinity_j_mol.unwrap() / (8.31446261815324 * HH_SQUID_TEMPERATURE_K))
             .abs()
             < 1e-10
     );
     let stall_v = -0.065 - a.affinity_j_mol.unwrap() / FARADAY_C_MOL;
-    let stall = k.measure(p, s.geometry, stall_v, TEMPERATURE_K).unwrap();
+    let stall = k
+        .measure(p, s.geometry, stall_v, HH_SQUID_TEMPERATURE_K)
+        .unwrap();
     assert!(stall.net_mol_m2_s.abs() < 1e-19);
     p.atp = 0.0;
-    let reverse = k.measure(p, s.geometry, -0.065, TEMPERATURE_K).unwrap();
+    let reverse = k
+        .measure(p, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
+        .unwrap();
     assert_eq!(reverse.forward_mol_m2_s, 0.0);
     assert!(reverse.net_mol_m2_s < 0.0 && reverse.affinity_j_mol.is_none());
     p.adp = 0.0;
     assert_eq!(
-        k.measure(p, s.geometry, -0.065, TEMPERATURE_K)
+        k.measure(p, s.geometry, -0.065, HH_SQUID_TEMPERATURE_K)
             .unwrap()
             .net_mol_m2_s,
         0.0

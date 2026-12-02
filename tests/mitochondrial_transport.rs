@@ -2,7 +2,9 @@ use neurogenesis_atomic_core::{
     bioenergetics::{Bioenergetics, FuelKinetics, FuelPools, ProtonBuffer},
     constants::ELEMENTARY_CHARGE_C,
     coupled::FARADAY_C_MOL,
-    coupled::{CoupledNeuron, CoupledParameters, Geometry, InitialConditions, TEMPERATURE_K},
+    coupled::{
+        CoupledNeuron, CoupledParameters, Geometry, InitialConditions, HH_SQUID_TEMPERATURE_K,
+    },
     metabolism::{MolarPools, PumpKinetics},
     mitochondria::Mitochondria,
     mitochondrial_transport::{MatrixPools, MitochondrialTransport},
@@ -17,7 +19,7 @@ fn geometry() -> Geometry {
     }
 }
 fn initial() -> InitialConditions {
-    let thermal = 1.380649e-23 * TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
     InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * V,
@@ -130,7 +132,7 @@ fn ant_is_reversible_voltage_driven_and_requires_counter_substrates() {
     };
     assert_eq!(t.rates(c, empty_m, V, 1e-4, 0.1).unwrap()[0], 0.0);
     // Equilibrium ATPc*ADPm/(ATPm*ADPc)=exp(F*psi/RT).
-    let psi = 8.31446261815324 * TEMPERATURE_K / FARADAY_C_MOL * 2.0_f64.ln();
+    let psi = 8.31446261815324 * HH_SQUID_TEMPERATURE_K / FARADAY_C_MOL * 2.0_f64.ln();
     let c2 = MolarPools { atp: 2.0 * V, ..c };
     near(t.rates(c2, m, V, 1e-4, psi).unwrap()[0], 0.0, 1e-28);
 }

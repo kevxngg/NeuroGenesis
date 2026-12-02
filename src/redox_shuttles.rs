@@ -2,7 +2,7 @@
 //! Intermediates/enzymes are lumped; only NAD pools and the Q10 pool are finite.
 use crate::{
     bioenergetics::FuelPools,
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     metabolism::MolarPools,
 };
 
@@ -227,7 +227,7 @@ impl RedoxShuttles {
         let lr =
             ln(s.cytosol.nad, vc, k)? + ln(s.matrix.nadh, vm, k)? + 2.0 * ln(m.protons, vm, kh)?;
         let electrical =
-            FARADAY_C_MOL * psi / (crate::constants::GAS_CONSTANT_J_MOL_K * TEMPERATURE_K);
+            FARADAY_C_MOL * psi / (crate::constants::GAS_CONSTANT_J_MOL_K * HH_SQUID_TEMPERATURE_K);
         if !electrical.is_finite() {
             return Err("shuttle potential overflow");
         }

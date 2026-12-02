@@ -17,7 +17,15 @@ use crate::{
 };
 
 pub use crate::constants::FARADAY_C_MOL;
-pub const TEMPERATURE_K: f64 = 279.45;
+/// Temperature of the squid-axon Hodgkin-Huxley equations (6.3 deg C), used by
+/// the coupled metabolic chain (coupled, mitochondria, redox shuttles, shuttle
+/// enzymes, substrate supply). It is NOT a physiological temperature: the
+/// enzyme calibrations in data/*.json are at 310.15 K or 298.15 K and the
+/// presynaptic terminal runs at 297.15 K. New modules must take the
+/// temperature as a parameter and must not mix temperatures without a declared
+/// Q10 or van 't Hoff correction. Kept fixed here so registered studies remain
+/// reproducible.
+pub const HH_SQUID_TEMPERATURE_K: f64 = 279.45;
 /// At least20 steps per isolated direct-gate relaxation time; not a full
 /// Jacobian stability guarantee. The experiment still requires step refinement.
 pub const DIRECT_GATE_RESOLUTION_LIMIT: f64 = 0.05;
@@ -437,7 +445,7 @@ impl CoupledNeuron {
                 inside / g.inside_volume_m3,
                 outside / g.outside_volume_m3,
             )?
-            .nernst_v(TEMPERATURE_K)
+            .nernst_v(HH_SQUID_TEMPERATURE_K)
         };
         let parameters = Parameters {
             capacitance_f_m2: self.parameters.capacitance_f_m2,
@@ -546,9 +554,9 @@ impl CoupledNeuron {
                         matrix.protons / vm,
                         matrix.water / vm,
                         pmf,
-                        TEMPERATURE_K,
+                        HH_SQUID_TEMPERATURE_K,
                     ),
-                    TEMPERATURE_K,
+                    HH_SQUID_TEMPERATURE_K,
                 );
                 if potentials.real_quinol_gate {
                     if let Some(state) = shuttles {
@@ -559,9 +567,9 @@ impl CoupledNeuron {
                                 o2,
                                 matrix.water / vm,
                                 pmf,
-                                TEMPERATURE_K,
+                                HH_SQUID_TEMPERATURE_K,
                             ),
-                            TEMPERATURE_K,
+                            HH_SQUID_TEMPERATURE_K,
                         );
                     }
                 }
@@ -643,7 +651,12 @@ impl CoupledNeuron {
         let flux = if let Some(model) = self.pump_model {
             model
                 .kinetics
-                .measure(pools, self.geometry, membrane.voltage_v, TEMPERATURE_K)?
+                .measure(
+                    pools,
+                    self.geometry,
+                    membrane.voltage_v,
+                    HH_SQUID_TEMPERATURE_K,
+                )?
                 .net_mol_m2_s
         } else {
             self.parameters.pump.flux_mol_m2_s(
@@ -840,7 +853,7 @@ impl CoupledNeuron {
             t.matrix_volume_m3,
             ims.protons_mol / mt.intermembrane_volume_m3,
             ims.psi_v,
-            TEMPERATURE_K,
+            HH_SQUID_TEMPERATURE_K,
         )?;
         let Some(a) = state.affinity_j_mol else {
             return Ok(f64::INFINITY);
@@ -875,12 +888,14 @@ impl CoupledNeuron {
             + (n - 1.0).powi(2) * bm / m.protons
             + n * n * bi / ims.protons_mol
             + n * n * FARADAY_C_MOL.powi(2)
-                / (crate::constants::GAS_CONSTANT_J_MOL_K * TEMPERATURE_K * mt.capacitance_f);
+                / (crate::constants::GAS_CONSTANT_J_MOL_K
+                    * HH_SQUID_TEMPERATURE_K
+                    * mt.capacitance_f);
         let pref_log_bound = 0.1 / (d * (d + 0.1) * vm)
             + 0.1 / (p * (p + 0.1) * vm)
             + (n - 1.0).abs() * bm * kh / (h * (h + kh) * vm)
             + n * bi * kh / (i * (i + kh) * vi);
-        let e = (-a / (crate::constants::GAS_CONSTANT_J_MOL_K * TEMPERATURE_K)).exp();
+        let e = (-a / (crate::constants::GAS_CONSTANT_J_MOL_K * HH_SQUID_TEMPERATURE_K)).exp();
         let bound = pref * (pref_log_bound * (1.0 - e) + e * b);
         if bound.is_nan() || bound < 0.0 {
             Err("invalid direct-gate resolution bound")

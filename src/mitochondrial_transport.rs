@@ -3,7 +3,7 @@
 use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 use crate::{
     bioenergetics::ProtonBuffer,
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     metabolism::MolarPools,
     mitochondria::Mitochondria,
 };
@@ -183,7 +183,7 @@ impl MitochondrialTransport {
         };
         let vm = self.matrix_volume_m3;
         let k = self.nucleotide_scale_mol_m3;
-        let electrical = FARADAY_C_MOL * psi / (R * TEMPERATURE_K);
+        let electrical = FARADAY_C_MOL * psi / (R * HH_SQUID_TEMPERATURE_K);
         if !electrical.is_finite() {
             return Err("transport potential overflow");
         }

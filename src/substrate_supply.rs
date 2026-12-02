@@ -58,7 +58,7 @@ impl SubstrateSupply {
     /// (1 mM glucose, within measured brain ECS values; 0.2 mM O2), so the net
     /// exchange starts at zero and only replaces what metabolism removes.
     pub fn conditional_reference(area_m2: f64) -> Result<Self, &'static str> {
-        let scale = (crate::coupled::TEMPERATURE_K / REFERENCE_TEMPERATURE_K)
+        let scale = (crate::coupled::HH_SQUID_TEMPERATURE_K / REFERENCE_TEMPERATURE_K)
             * (WATER_VISCOSITY_25C_PA_S / WATER_VISCOSITY_MODEL_PA_S);
         let oxygen = lumped_conductance_m3_s(
             OXYGEN_DIFFUSIVITY_25C_M2_S * scale,

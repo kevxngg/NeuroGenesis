@@ -252,7 +252,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     let pores = area * 5000e12;
                     let geometry = pores * std::f64::consts::PI * 1e-18 / 5e-9;
                     let scale = 0.6
-                        * (neurogenesis_atomic_core::coupled::TEMPERATURE_K / 298.15)
+                        * (neurogenesis_atomic_core::coupled::HH_SQUID_TEMPERATURE_K / 298.15)
                         * (0.8900 / 1.463);
                     let factor = match condition {
                         "blocked" => 0.0,

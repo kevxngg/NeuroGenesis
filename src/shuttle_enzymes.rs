@@ -1,7 +1,7 @@
 //! Finite shuttle intermediates and separate reversible enzyme/carrier reactions.
 //! Capacities are protein amount * turnover, not atomistic protein simulations.
 use crate::{
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     metabolism::MolarPools,
     redox_shuttles::{RedoxShuttles, ShuttleSnapshot},
 };
@@ -234,7 +234,7 @@ impl ShuttleEnzymes {
             dhap + qh,
         ];
         let electrical =
-            FARADAY_C_MOL * psi / (crate::constants::GAS_CONSTANT_J_MOL_K * TEMPERATURE_K);
+            FARADAY_C_MOL * psi / (crate::constants::GAS_CONSTANT_J_MOL_K * HH_SQUID_TEMPERATURE_K);
         if !electrical.is_finite() {
             return Err("enzyme transport potential overflow");
         }

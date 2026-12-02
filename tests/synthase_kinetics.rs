@@ -1,5 +1,5 @@
 use neurogenesis_atomic_core::{
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     metabolism::MolarPools,
     mitochondrial_transport::MatrixPools,
     synthase_kinetics::SynthaseKinetics,
@@ -130,7 +130,7 @@ fn rate(mode: SynthaseKinetics, m: MolarPools, hi: f64, psi: f64) -> SynthaseSta
         V,
         hi,
         psi,
-        TEMPERATURE_K,
+        HH_SQUID_TEMPERATURE_K,
     )
     .unwrap()
 }
@@ -142,12 +142,13 @@ fn saturated_law_preserves_real_affinity_and_detailed_balance() {
             let s = rate(SynthaseKinetics::ProtonSaturatedBalance, m, hi, psi);
             let q = (0.5 / 1000.0) * (3.0 / 1000.0) / (2.0 / 1000.0);
             let a = -30500.0
-                + R * TEMPERATURE_K * f64::ln(q)
+                + R * HH_SQUID_TEMPERATURE_K * f64::ln(q)
                 + N * FARADAY_C_MOL * psi
-                + N * R * TEMPERATURE_K * (hi / 1e-4).ln();
+                + N * R * HH_SQUID_TEMPERATURE_K * (hi / 1e-4).ln();
             assert!((s.affinity_j_mol.unwrap() - a).abs() < 1e-8);
             assert!(
-                ((s.forward_mol_s / s.reverse_mol_s).ln() - a / (R * TEMPERATURE_K)).abs() < 1e-10
+                ((s.forward_mol_s / s.reverse_mol_s).ln() - a / (R * HH_SQUID_TEMPERATURE_K)).abs()
+                    < 1e-10
             );
             assert!(s.net_mol_s * a >= 0.0 && s.net_mol_s.abs() <= CAP);
         }
@@ -159,7 +160,9 @@ fn real_gate_keeps_the_independent_legacy_prefactor_and_cannot_hydrolyze() {
     let s = rate(SynthaseKinetics::LegacyPrefactorAffinityGate, m, 1e-4, 0.3);
     let a = s.affinity_j_mol.unwrap();
     let pref = CAP * (0.5 / 0.6) * (3.0 / 3.1) * (1e-4 / 1.01e-4) * (1e-4 / 1.01e-4);
-    assert!((s.net_mol_s / (pref * -(-a / (R * TEMPERATURE_K)).exp_m1()) - 1.0).abs() < 1e-12);
+    assert!(
+        (s.net_mol_s / (pref * -(-a / (R * HH_SQUID_TEMPERATURE_K)).exp_m1()) - 1.0).abs() < 1e-12
+    );
     let back = rate(SynthaseKinetics::LegacyPrefactorAffinityGate, m, 1e-4, 0.0);
     assert!(back.affinity_j_mol.unwrap() < 0.0);
     assert_eq!(
@@ -170,7 +173,7 @@ fn real_gate_keeps_the_independent_legacy_prefactor_and_cannot_hydrolyze() {
 #[test]
 fn both_new_controls_stop_at_equilibrium_without_cancellation() {
     let m = pools(2.0, 0.5, 3.0, 1e-4);
-    let dg = -30500.0 + R * TEMPERATURE_K * ((0.5_f64 * 3.0) / (1000.0 * 2.0)).ln();
+    let dg = -30500.0 + R * HH_SQUID_TEMPERATURE_K * ((0.5_f64 * 3.0) / (1000.0 * 2.0)).ln();
     let psi = -dg / (N * FARADAY_C_MOL);
     for mode in [
         SynthaseKinetics::ProtonSaturatedBalance,
@@ -206,7 +209,7 @@ fn missing_directional_reactants_and_positive_h_domain_are_explicit() {
                 V,
                 1e-4,
                 0.2,
-                TEMPERATURE_K
+                HH_SQUID_TEMPERATURE_K
             )
             .is_err());
     }

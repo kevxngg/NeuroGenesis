@@ -1,7 +1,8 @@
 use neurogenesis_atomic_core::{
     constants::ELEMENTARY_CHARGE_C,
     coupled::{
-        CoupledNeuron, CoupledParameters, Geometry, InitialConditions, FARADAY_C_MOL, TEMPERATURE_K,
+        CoupledNeuron, CoupledParameters, Geometry, InitialConditions, FARADAY_C_MOL,
+        HH_SQUID_TEMPERATURE_K,
     },
     membrane::{HodgkinHuxley, Parameters},
     metabolism::{MolarPools, PumpKinetics, PumpPools, AVOGADRO_PER_MOL},
@@ -18,7 +19,7 @@ fn geometry(volume: f64) -> Geometry {
 // Synthetic concentration ratios chosen to reproduce the fixed-HH reversal
 // potentials at 6.3 C; these are not measured human-cell concentrations.
 fn initial(volume: f64, atp_concentration: f64) -> InitialConditions {
-    let thermal = 1.380649e-23 * TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
     InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * volume,

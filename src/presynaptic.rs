@@ -217,7 +217,7 @@ impl TerminalParameters {
     pub fn reference(ca_out_mol_m3: f64) -> Self {
         let p_ch = 0.3e-12 / (2.0 * FARADAY * 2.0); // hypothesis: 0.3 pA at 0 mV, 2 mM
         Self {
-            temperature_k: crate::coupled::TEMPERATURE_K,
+            temperature_k: crate::coupled::HH_SQUID_TEMPERATURE_K,
             ca_out_mol_m3,
             ca_rest_mol_m3: 5e-5,
             channel_permeability_m3_s: p_ch,

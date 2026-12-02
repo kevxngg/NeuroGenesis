@@ -1,7 +1,9 @@
 use neurogenesis_atomic_core::{
     bioenergetics::{Bioenergetics, FuelKinetics, FuelPools, ProtonBuffer},
     constants::ELEMENTARY_CHARGE_C,
-    coupled::{CoupledNeuron, CoupledParameters, Geometry, InitialConditions, TEMPERATURE_K},
+    coupled::{
+        CoupledNeuron, CoupledParameters, Geometry, InitialConditions, HH_SQUID_TEMPERATURE_K,
+    },
     metabolism::{MolarPools, PumpKinetics},
     mitochondrial_transport::MitochondrialTransport,
     regeneration::AdenylateKinase,
@@ -14,7 +16,7 @@ use std::{
 };
 const V: f64 = 1e-15;
 fn initial() -> InitialConditions {
-    let thermal = 1.380649e-23 * TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
     InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * V,
@@ -150,7 +152,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             ("area_m2", geometry.area_m2),
             ("inside_volume_m3", V),
             ("outside_volume_m3", V),
-            ("temperature_k", TEMPERATURE_K),
+            ("temperature_k", HH_SQUID_TEMPERATURE_K),
             ("capacitance_f_m2", p.capacitance_f_m2),
             ("gNa", p.sodium_s_m2),
             ("gK", p.potassium_s_m2),

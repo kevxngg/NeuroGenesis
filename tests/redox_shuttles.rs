@@ -2,7 +2,9 @@ use neurogenesis_atomic_core::{
     bioenergetics::{Bioenergetics, FuelKinetics, FuelPools, ProtonBuffer},
     constants::ELEMENTARY_CHARGE_C,
     coupled::FARADAY_C_MOL,
-    coupled::{CoupledNeuron, CoupledParameters, Geometry, InitialConditions, TEMPERATURE_K},
+    coupled::{
+        CoupledNeuron, CoupledParameters, Geometry, InitialConditions, HH_SQUID_TEMPERATURE_K,
+    },
     metabolism::{MolarPools, PumpKinetics},
     mitochondrial_transport::MitochondrialTransport,
     redox_shuttles::{NadPool, RedoxShuttles},
@@ -17,7 +19,7 @@ fn geometry() -> Geometry {
     }
 }
 fn initial() -> InitialConditions {
-    let thermal = 1.380649e-23 * TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
     InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * V,
@@ -163,7 +165,7 @@ fn mas_reverses_and_obeys_redox_proton_and_voltage_equilibrium() {
     assert!(rate(0.1) > 0.0 && rate(-0.1) < 0.0);
     let mut s2 = s;
     s2.matrix.nadh *= 2.0;
-    let psi = 8.31446261815324 * TEMPERATURE_K / FARADAY_C_MOL * 2.0_f64.ln();
+    let psi = 8.31446261815324 * HH_SQUID_TEMPERATURE_K / FARADAY_C_MOL * 2.0_f64.ln();
     near(
         r.rates(s2, p, m, [V, 2e-16], 1e-4, psi, 0.0, 1.0).unwrap()[0],
         0.0,
