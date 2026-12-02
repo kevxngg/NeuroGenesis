@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 import sys
 from validate_coupled import require
+from constants import R, F
 from validate_shuttle_enzymes import validate as chemistry
 from validate_supply import (records, check_supply, expected_conductances,
                              common_convergence, primary_status, summarize, sample_at)
