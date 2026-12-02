@@ -285,3 +285,23 @@ jobs:
           path: |
             output/geometry/*.csv
             output/geometry/analysis.json
+
+  postsynaptic-epsc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example postsynaptic_epsc -- output/postsynaptic 200 3
+      - run: python reference/validate_postsynaptic.py output/postsynaptic H
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: postsynaptic-epsc-evidence
+          retention-days: 7
+          path: |
+            output/postsynaptic/*.csv
+            output/postsynaptic/analysis.json
