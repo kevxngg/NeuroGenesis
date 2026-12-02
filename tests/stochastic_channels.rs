@@ -91,3 +91,25 @@ fn average_over_seeds_follows_the_mean_field_gate() {
 fn stochastic_mode_needs_a_whole_number_of_channels() {
     assert!(PresynapticTerminal::new(stochastic(1, 2.5), -0.065).is_err());
 }
+
+#[test]
+fn calyx_p14_set_uses_the_sourced_values() {
+    use neurogenesis_atomic_core::presynaptic::{ghk_single_channel_a, FARADAY};
+    let p = TerminalParameters::calyx_p14(2.0, 7);
+    // Nakamura et al. 2015, Table S2: 0.15 pA at 0 mV, 18 channels, ATP kon
+    // 500 /mM/ms, koff 100 /ms, 0.176 mM; fixed buffer ratio 40; 10 nM basal.
+    let i0 = ghk_single_channel_a(p.channel_permeability_m3_s, 0.0, 0.0, 2.0, p.temperature_k);
+    assert!((i0 + 0.15e-12).abs() < 1e-18);
+    assert_eq!(p.cluster_channels, 18.0);
+    assert_eq!(p.stochastic_seed, Some(7));
+    let atp = p.mobile_buffers[0];
+    assert_eq!(
+        (atp.total_mol_m3, atp.kon_m3_mol_s, atp.koff_s),
+        (0.176, 5e5, 1e5)
+    );
+    assert_eq!(p.fixed_binding_ratio, 40.0);
+    assert_eq!(p.ca_rest_mol_m3, 1e-5);
+    assert!((p.coupling_distance_m - 19e-9).abs() < 1e-21);
+    assert!((p.temperature_k - 297.15).abs() < 1e-12);
+    let _ = FARADAY;
+}
