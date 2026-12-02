@@ -202,6 +202,29 @@ impl TerminalParameters {
         }
     }
 
+    /// Calyx of Held at P14, values from Nakamura et al. 2015 (Neuron 85:145,
+    /// Tables S1-S2): 0.15 pA per channel at 0 mV and 2 mM, 18 channels per
+    /// cluster (stochastic), perimeter coupling 18-20 nm (19 nm used), ATP
+    /// available 0.176 mM with kon 500 /mM/ms and koff 100 /ms, fixed buffer
+    /// 4 mM with KD 100 uM (ratio 40), D_Ca 0.22 um2/ms, basal Ca2+ 10 nM.
+    /// Room temperature (24 deg C). Bouton channels, volume, extrusion and
+    /// refill stay hypotheses from `reference`.
+    pub fn calyx_p14(ca_out_mol_m3: f64, seed: u64) -> Self {
+        let mut p = Self::reference(ca_out_mol_m3);
+        p.temperature_k = 297.15;
+        p.channel_permeability_m3_s = 0.15e-12 / (2.0 * FARADAY * 2.0);
+        p.cluster_channels = 18.0;
+        p.coupling_distance_m = 19e-9;
+        p.mobile_buffers = vec![MobileBuffer {
+            total_mol_m3: 0.176,
+            kon_m3_mol_s: 5e5,
+            koff_s: 1e5,
+        }];
+        p.ca_rest_mol_m3 = 1e-5;
+        p.stochastic_seed = Some(seed);
+        p
+    }
+
     fn validate(&self) -> Result<(), &'static str> {
         let positive = [
             self.temperature_k,
