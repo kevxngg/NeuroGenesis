@@ -327,3 +327,11 @@ sensor alostérico de cinco sitios (Lou et al. 2005) sobre sitios de liberación
 finitos que se rellenan al estado 0. `HodgkinHuxley::with_temperature` escala
 las tasas de compuerta con Q10 = 3 (por defecto, idéntico a 6,3 °C).
 Ecuaciones, fuentes, estudios C y D y límites en [PRESYNAPTIC.md](PRESYNAPTIC.md).
+
+## Canales estocásticos y cáliz P14 v0.24.0
+
+`TerminalParameters.stochastic_seed` (None por defecto, idéntico a v0.23)
+convierte cada canal del grupo en una cadena C0–C1–O con tasas 2α/β y α/2β,
+muestreada con `SplitMix64`; el recuento de abiertos se mantiene durante cada
+paso RK4. `TerminalParameters::calyx_p14` reúne valores de Nakamura et al.
+2015 con las desviaciones declaradas en [PRESYNAPTIC.md](PRESYNAPTIC.md).
