@@ -524,3 +524,13 @@ Estocastico / campo medio 0.88. Convergencia: campo medio 1e-5, |z| 0.6.
 Reintegracion Python exacta de 3 semillas por brazo. Errores de transcripcion
 declarados: 0.15 pA (deberia ser 0.35 pA en el pico) y ATP 0.27 mM con EGTA.
 Local: 275 Rust, 84 Python, fmt y clippy limpios.
+
+
+v0.25.0 candidato - Un factor cada vez desde el estudio E
+Registro congelado 917a667. 200 semillas, base identica a E semilla a semilla.
+Inhibicion por EGTA: base 0.200, corriente 0.270, ATP 0.261, geometria 0.673,
+todo 0.768 (2000 semillas exploratorias: 0.202 / 0.275 / 0.265 / 0.639 / 0.744).
+F1 not_supported, F2 not_supported (Q1 0.0054), F3 supported (3.31).
+Retirada la hipotesis del sensor; rejilla hibrida; discrepancia abierta con
+una simulacion independiente en geometria+EGTA (0.50 frente a 0.64).
+Local: 279 Rust, 87 Python, fmt y clippy limpios.
