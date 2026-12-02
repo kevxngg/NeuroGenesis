@@ -81,6 +81,10 @@ rejilla usada la liberación cae demasiado. En v0.26, con la geometría
 estocástica de Nakamura, el efecto del EGTA del modelo es compatible con el
 medido en el cáliz real (0,58–0,65 frente a 0,56 ± 0,05); el detalle y los
 límites están en [PRESYNAPTIC.md](docs/PRESYNAPTIC.md).
+En v0.27 esa liberación mueve receptores AMPA y NMDA del soma del MNTB a 25 °C.
+La τ rápida de la EPSC (0,62 ms) es compatible en sentido débil con la medida
+(0,75 ± 0,09 ms), pero la amplitud es unas 15 veces menor
+([POSTSYNAPTIC.md](docs/POSTSYNAPTIC.md)).
 Microcircuitos y STDP siguen siendo experimentos aislados.
 
 ## Qué sigue
@@ -89,16 +93,15 @@ La etapa 3 ya ofrece una fuente de ATP verificada internamente (no validada
 fisiológicamente), y la presinapsis detallada (v0.23–v0.26: canales
 estocásticos, geometría del racimo y efecto del EGTA compatible con el medido)
 queda cerrada como base. Las prioridades, alineadas con
-[AUDIT_V026.md](docs/AUDIT_V026.md), son:
+[AUDIT_V027.md](docs/AUDIT_V027.md), son:
 
-1. Postsinapsis: receptores AMPA y NMDA (con bloqueo por Mg2+) movidos por la
-   liberación del terminal, y Ca2+ en la espina.
-2. Plasticidad derivada del calcio (Graupner-Brunel): a calcio fisiológico, en
-   CA3–CA1 la STDP de pares no basta (Inglebert et al. 2020).
-3. Un microcircuito que aprenda una tarea medible, con controles.
+1. Plasticidad derivada del calcio (Graupner-Brunel): a calcio fisiológico, en
+   CA3–CA1 la STDP de pares no basta (Inglebert et al. 2020). Antes, una espiga
+   y una liberación más fieles, porque el Ca2+ NMDA de v0.27 no es interpretable.
+2. Un microcircuito que aprenda una tarea medible, con controles.
 
-La probabilidad de liberación del terminal (≈ 0,03 por sitio) sigue siendo un
-pendiente documentado.
+La probabilidad de liberación del terminal (≈ 0,02–0,03 por sitio) sigue siendo
+un pendiente documentado.
 
 El metabolismo detallado queda como módulo verificado internamente; los circuitos usarán un
 modelo efectivo de ATP derivado de él para poder escalar.
@@ -119,7 +122,7 @@ cargo run --release --example substrate_supply -- output/respiration --respirati
 python reference/validate_respiration.py output/respiration
 ```
 
-Hay 24 ejemplos en `examples/` y 25 validadores en `reference/`. La secuencia
+Hay 25 ejemplos en `examples/` y 26 validadores en `reference/`. La secuencia
 completa de reproducción es la del [workflow de CI](.github/workflows/ci.yml).
 
 ```

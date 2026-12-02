@@ -209,3 +209,22 @@ todos los estratos de canales abiertos. Antecedentes: es la conclusión del
 propio modelo de Nakamura et al. 2015 con otra implementación; no es novedad.
 Limitación: la posición del sensor se eligió tras exploraciones y la ventana
 es ancha; la probabilidad de liberación (0,03) sigue baja frente al cáliz.
+
+### U-2026-016  El control de paso con 200 semillas confunde ruido de muestreo con falta de convergencia
+Tipo: anomalía explicada · Nivel: 4 · Versión: v0.27.0
+Qué se vio: estudio H, τ de la EPSC 0,627 ms a 1 µs y 0,661 ms a 0,5 µs (5,5 %),
+y la liberación media se reduce a la mitad. Causa: la liberación por semilla
+tiene cola pesada (mediana 0,002, máximo 0,41) y con otro dt la misma semilla da
+otra secuencia aleatoria. Con 2000 semillas: 0,6216 frente a 0,6156 ms; en campo
+medio determinista, 0,007 %. No es un fallo del integrador. Consecuencia: los
+controles de paso en modo estocástico necesitan muchas más semillas o una
+comparación determinista.
+
+### U-2026-017  La τ rápida de la EPSC del MNTB es compatible con la medida, en sentido débil
+Tipo: fenómeno reproducido · Nivel: 2 · Versión: v0.27.0
+Qué se vio: estudio I, 2000 semillas nuevas, τ 0,623 ms frente a 0,75 ± 0,09 ms
+(Postlethwaite et al. 2007, 25 °C), 1,4 DE por debajo y dentro de la ventana
+registrada. Antecedentes: el modelo de receptores procede de la misma fuente,
+y la τ evocada la fija sobre todo la asincronía de la liberación (τ cuántica
+0,47 ms), que depende de una espiga HH no medida. No es novedad. Limitación: la
+amplitud es unas 15 veces menor que la medida.

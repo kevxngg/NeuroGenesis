@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Revisión técnica: v0.26.0.
+Revisión técnica: v0.27.0.
 La base es la tabla de 47 apartados de [ROADMAP.md](ROADMAP.md) (40 en v0.22.0;
 ampliada después con siete apartados de origen de la vida, desarrollo, energética y medidas).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
