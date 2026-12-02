@@ -16,7 +16,17 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real de v0.24.0
+## Estado real de v0.25.0
+
+v0.25 separa las causas del déficit del EGTA cambiando un factor cada vez
+(estudio F): la geometría del grupo de canales domina (inhibición de 0,20 a
+0,64), la corriente corregida y el ATP aportan poco. El conjunto completo se
+pasa (0,74) y deja la liberación en 0,5 %. La rejilla usada no es la del
+modelo estocástico de Nakamura; una implementación independiente discrepa en
+los brazos con geometría y EGTA. Siguiente paso: auditar esa discrepancia y
+registrar una geometría fiel antes de unir la postsinapsis.
+
+## Estado de v0.24.0
 
 v0.24 añade canales de Ca2+ estocásticos con semilla reproducible y un conjunto
 de parámetros del cáliz de Held a P14 (Nakamura et al. 2015). Comparado con una
