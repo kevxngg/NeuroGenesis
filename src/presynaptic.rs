@@ -1,7 +1,11 @@
 //! Presynaptic terminal: voltage-gated Ca2+ entry, buffered nanodomain at the
 //! release sensor, five-site allosteric sensor, finite release sites and
-//! residual Ca2+ with extrusion. Deterministic mean field; not stochastic
-//! channels, vesicle geometry or a three-dimensional diffusion solver.
+//! residual Ca2+ with extrusion. Cluster channels are mean field by default or
+//! stochastic C0-C1-O chains with a reproducible seed (`stochastic_seed`, since
+//! v0.24), at one distance or one distance per channel (`cluster_distances_m`,
+//! since v0.25). The nanodomain is the steady-state excess-buffer
+//! approximation; release sites are a mean field over occupancy. Not vesicle
+//! geometry or a three-dimensional diffusion solver.
 //!
 //! Sources: Ca2+ channel m^2 gating of the calyx of Held (Borst & Sakmann 1998,
 //! as written in Neishabouri & Faisal 2014); allosteric sensor (Lou, Scheuss &
