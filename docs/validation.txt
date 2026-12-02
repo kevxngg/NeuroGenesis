@@ -542,3 +542,13 @@ Registro 9617a92, 2000 semillas. EGTA: 0.650 [0.639,0.661] (20 nm), 0.649
 (25 nm), 0.580 [0.569,0.590] con residual fijado; medido 0.56 +/- 0.05.
 G1, G2 supported; G3 verdadero; G4 not_supported (Q1 0.031).
 Local: 279 Rust, 89 Python, fmt y clippy limpios.
+
+
+v0.26.1 candidato - Mantenimiento (sin cambios en resultados publicados)
+CLAUDE.md importa AGENTS.md; regla de commits: uno por cambio logico.
+Constantes centralizadas (src/constants.rs, reference/constants.py) con los
+mismos valores; HH_SQUID_TEMPERATURE_K; preset calyx_p14_study_e congelado y
+calyx_p14_corrected nuevo; unwrap de configuracion convertidos en errores;
+demostraciones electronic y pump validadas; Python 3.10 en el CI.
+Estudios D, F y G reproducidos byte a byte tras los cambios.
+Local: 282 Rust, 92 Python, fmt y clippy limpios.

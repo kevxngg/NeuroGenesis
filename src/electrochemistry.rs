@@ -1,6 +1,6 @@
 //! Ideal dilute-solution electrochemistry, SI units; V = inside minus outside.
+use crate::constants::BOLTZMANN_J_K;
 use crate::{atom::AtomicState, constants::ELEMENTARY_CHARGE_C};
-const BOLTZMANN_J_K: f64 = 1.380_649e-23;
 
 #[derive(Debug, Clone, Copy)]
 pub struct IonGradient {

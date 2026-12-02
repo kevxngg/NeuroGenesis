@@ -333,8 +333,14 @@ Ecuaciones, fuentes, estudios C y D y límites en [PRESYNAPTIC.md](PRESYNAPTIC.m
 `TerminalParameters.stochastic_seed` (None por defecto, idéntico a v0.23)
 convierte cada canal del grupo en una cadena C0–C1–O con tasas 2α/β y α/2β,
 muestreada con `SplitMix64`; el recuento de abiertos se mantiene durante cada
-paso RK4. `TerminalParameters::calyx_p14` reúne valores de Nakamura et al.
-2015 con las desviaciones declaradas en [PRESYNAPTIC.md](PRESYNAPTIC.md).
+paso RK4. `TerminalParameters::calyx_p14_study_e` (antes `calyx_p14`, nombre
+cambiado en v0.26.1) reúne valores de Nakamura et al. 2015 con las desviaciones
+declaradas en [PRESYNAPTIC.md](PRESYNAPTIC.md) y queda congelado para
+reproducir el estudio E. Para experimentos nuevos, v0.26.1 añade
+`TerminalParameters::calyx_p14_corrected` (16 canales en rejilla de 20 nm,
+sensor a 15 nm y permeabilidad que da −0,35 pA en el máximo de ICa, calculada
+con `voltage_at_peak_current` y `permeability_for_peak_current`) y
+`add_egta_10mm_calyx_p14` (0,27 mM de ATP con 10 mM de EGTA).
 
 ## Geometría del grupo de canales v0.25.0
 

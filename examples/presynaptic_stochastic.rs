@@ -181,7 +181,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             (&v_full, dt)
         };
         let n = if a.stochastic { seeds } else { 1 };
-        let mut base = TerminalParameters::calyx_p14(a.ca_out, 0);
+        let mut base = TerminalParameters::calyx_p14_study_e(a.ca_out, 0);
         if let Some(b) = a.extra {
             base.mobile_buffers.push(b);
         }

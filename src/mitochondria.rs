@@ -2,14 +2,14 @@
 //! Legacy mode shares matrix/cytosol metabolites; mitochondrial_transport separates them.
 use crate::{
     bioenergetics::ProtonBuffer,
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     metabolism::MolarPools,
     respiration_thermodynamics::RespiratoryPotentials,
     synthase_kinetics::SynthaseKinetics,
     synthase_thermodynamics::ReversibleSynthase,
 };
 
-const R: f64 = 8.31446261815324;
+use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Mitochondria {
@@ -173,14 +173,14 @@ impl Mitochondria {
         }
         let psi = self.initial_psi_v + FARADAY_C_MOL * charge / self.capacitance_f;
         let pmf = psi
-            + R * TEMPERATURE_K / FARADAY_C_MOL
+            + R * HH_SQUID_TEMPERATURE_K / FARADAY_C_MOL
                 * ((h / self.intermembrane_volume_m3).ln() - (p.protons / volume).ln());
         // Forward-only affinity gates; no ATP production below effective load.
         let drive = |energy: f64| {
             if energy <= 0.0 {
                 0.0
             } else {
-                -(-energy / (R * TEMPERATURE_K)).exp_m1()
+                -(-energy / (R * HH_SQUID_TEMPERATURE_K)).exp_m1()
             }
         };
         let sat = |amount: f64, half: f64| amount / (amount + half * volume);
@@ -195,7 +195,7 @@ impl Mitochondria {
                         volume,
                         h / self.intermembrane_volume_m3,
                         psi,
-                        TEMPERATURE_K,
+                        HH_SQUID_TEMPERATURE_K,
                     )?
                     .net_mol_s
             }

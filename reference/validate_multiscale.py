@@ -3,6 +3,7 @@
 Run the Rust multiscale example first. Standard library only. These are numerical
 and model checks, not experimental validation of a biological brain.
 """
+from constants import K_B, E
 import csv
 import math
 from pathlib import Path
@@ -25,7 +26,7 @@ def validate(root):
     for row in ions:
         z = int(row["charge_e"])
         inside, outside = float(row["inside_mol_m3"]), float(row["outside_mol_m3"])
-        thermal = 1.380649e-23 * float(row["temperature_k"]) / 1.602176634e-19
+        thermal = K_B * float(row["temperature_k"]) / E
         expected = thermal / z * math.log(outside / inside)
         require(abs(expected - float(row["nernst_v"])) < 1e-11, "Nernst reference mismatch")
 

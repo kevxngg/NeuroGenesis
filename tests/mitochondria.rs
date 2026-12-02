@@ -2,7 +2,9 @@ use neurogenesis_atomic_core::{
     bioenergetics::{Bioenergetics, FuelKinetics, FuelPools, ProtonBuffer},
     constants::ELEMENTARY_CHARGE_C,
     coupled::FARADAY_C_MOL,
-    coupled::{CoupledNeuron, CoupledParameters, Geometry, InitialConditions, TEMPERATURE_K},
+    coupled::{
+        CoupledNeuron, CoupledParameters, Geometry, InitialConditions, HH_SQUID_TEMPERATURE_K,
+    },
     metabolism::{MolarPools, PumpKinetics},
     mitochondria::Mitochondria,
     regeneration::AdenylateKinase,
@@ -16,7 +18,7 @@ fn geometry() -> Geometry {
     }
 }
 fn initial() -> InitialConditions {
-    let thermal = 1.380649e-23 * TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
     InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * V,
@@ -144,7 +146,7 @@ fn pmf_contains_both_voltage_and_concentration_and_gates_energy() {
             .measure(p, V, [0.0; 4])
             .unwrap()
             .proton_motive_force_v,
-        8.31446261815324 * TEMPERATURE_K / FARADAY_C_MOL * 10.0_f64.ln(),
+        8.31446261815324 * HH_SQUID_TEMPERATURE_K / FARADAY_C_MOL * 10.0_f64.ln(),
         1e-15,
     );
 }

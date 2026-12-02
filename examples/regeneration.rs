@@ -1,6 +1,8 @@
 use neurogenesis_atomic_core::{
     constants::ELEMENTARY_CHARGE_C,
-    coupled::{CoupledNeuron, CoupledParameters, Geometry, InitialConditions, TEMPERATURE_K},
+    coupled::{
+        CoupledNeuron, CoupledParameters, Geometry, InitialConditions, HH_SQUID_TEMPERATURE_K,
+    },
     metabolism::{MolarPools, PumpKinetics},
     regeneration::{energy_charge, AdenylateKinase},
 };
@@ -13,7 +15,7 @@ use std::{
 
 const VOLUME: f64 = 1e-15;
 fn initial(atp: f64, adp: f64) -> InitialConditions {
-    let thermal = 1.380649e-23 * TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
     InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * VOLUME,
@@ -115,7 +117,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             equilibrium_ratio: 1.0,
         };
         writeln!(metadata, "{name},{steps},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},1.0,1e-5",
-            geometry.area_m2, VOLUME, VOLUME, TEMPERATURE_K, parameters.capacitance_f_m2,
+            geometry.area_m2, VOLUME, VOLUME, HH_SQUID_TEMPERATURE_K, parameters.capacitance_f_m2,
             parameters.sodium_s_m2, parameters.potassium_s_m2, parameters.chloride_s_m2,
             p.maximum_mol_m2_s, p.sodium_half_mol_m3, p.potassium_half_mol_m3, p.atp_half_mol_m3,
             p.water_half_mol_m3, coefficient)?;

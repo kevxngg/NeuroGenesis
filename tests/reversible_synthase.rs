@@ -1,6 +1,6 @@
 //! v0.20: reversible ATP synthase driven by the real matrix phosphorylation potential.
 use neurogenesis_atomic_core::{
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     metabolism::MolarPools,
     mitochondria::Mitochondria,
     mitochondrial_transport::MatrixPools,
@@ -28,7 +28,7 @@ fn matrix(atp: f64, adp: f64, pi: f64, h: f64) -> MolarPools {
 
 /// Independent thermodynamic affinity of synthesis, J/mol: dG_hydrolysis + n F pmf.
 fn affinity(s: ReversibleSynthase, atp: f64, adp: f64, pi: f64, hm: f64, hi: f64, psi: f64) -> f64 {
-    let rt = R * TEMPERATURE_K;
+    let rt = R * HH_SQUID_TEMPERATURE_K;
     let q = (adp / 1000.0) * (pi / 1000.0) * (hm / s.reference_h_mol_m3) / ((atp / 1000.0) * 1.0);
     let dg_h = s.standard_hydrolysis_j_mol + rt * q.ln();
     let pmf = psi + rt / FARADAY_C_MOL * (hi / hm).ln();
@@ -45,7 +45,15 @@ fn state(
     psi: f64,
 ) -> (f64, f64, f64, Option<f64>) {
     let x = s
-        .rate(CAP, N, matrix(atp, adp, pi, hm), VM, hi, psi, TEMPERATURE_K)
+        .rate(
+            CAP,
+            N,
+            matrix(atp, adp, pi, hm),
+            VM,
+            hi,
+            psi,
+            HH_SQUID_TEMPERATURE_K,
+        )
         .unwrap();
     (
         x.forward_mol_s,
@@ -66,7 +74,7 @@ fn affinity_and_detailed_balance_match_the_independent_free_energy() {
         (a - expected).abs() < 1e-6 * expected.abs().max(1.0),
         "{a} vs {expected}"
     );
-    assert!(((f / b).ln() - a / (R * TEMPERATURE_K)).abs() < 1e-9);
+    assert!(((f / b).ln() - a / (R * HH_SQUID_TEMPERATURE_K)).abs() < 1e-9);
     assert!((net - (f - b)).abs() <= 1e-12 * f.max(b));
 }
 
@@ -75,7 +83,7 @@ fn net_flux_vanishes_at_thermodynamic_equilibrium() {
     let s = ReversibleSynthase::conditional_reference();
     let (atp, adp, pi, hm, hi) = (2.0, 0.5, 3.0, 1e-4, 1e-4);
     // psi that makes A = 0 with equal pH: n F psi = -dG_h.
-    let rt = R * TEMPERATURE_K;
+    let rt = R * HH_SQUID_TEMPERATURE_K;
     let dg_h = affinity(s, atp, adp, pi, hm, hi, 0.0);
     let psi_eq = -dg_h / (N * FARADAY_C_MOL);
     let (f, _, net, a) = state(s, atp, adp, pi, hm, hi, psi_eq);
@@ -134,7 +142,7 @@ fn hand_computed_balanced_point_gives_one_sixth_capacity_each_way() {
     // s = p = 1 (ADP = Pi = ATP = 0.1 mM, H_m = H_IMS = H_ref, a_w = 1) and psi
     // chosen so L = 0: sigma(0) = 1/2, J+ = J- = V (1/2)(1)/(1+1+1) = V/6.
     let s = ReversibleSynthase::conditional_reference();
-    let rt = R * TEMPERATURE_K;
+    let rt = R * HH_SQUID_TEMPERATURE_K;
     let l0 = -30500.0 / rt - 1000f64.ln() + 0.1f64.ln();
     let psi = -l0 * rt / (N * FARADAY_C_MOL);
     let x = s
@@ -145,7 +153,7 @@ fn hand_computed_balanced_point_gives_one_sixth_capacity_each_way() {
             VM,
             1e-4,
             psi,
-            TEMPERATURE_K,
+            HH_SQUID_TEMPERATURE_K,
         )
         .unwrap();
     assert!((x.forward_mol_s - CAP / 6.0).abs() < 1e-12 * CAP);
@@ -172,7 +180,7 @@ fn invalid_parameters_and_states_are_rejected() {
             VM,
             1e-4,
             0.1,
-            TEMPERATURE_K
+            HH_SQUID_TEMPERATURE_K
         )
         .is_err());
     assert!(s
@@ -183,7 +191,7 @@ fn invalid_parameters_and_states_are_rejected() {
             VM,
             1e-4,
             0.1,
-            TEMPERATURE_K
+            HH_SQUID_TEMPERATURE_K
         )
         .is_err());
     assert!(s
@@ -194,7 +202,7 @@ fn invalid_parameters_and_states_are_rejected() {
             VM,
             f64::NAN,
             0.1,
-            TEMPERATURE_K
+            HH_SQUID_TEMPERATURE_K
         )
         .is_err());
     assert!(s
@@ -205,7 +213,7 @@ fn invalid_parameters_and_states_are_rejected() {
             0.0,
             1e-4,
             0.1,
-            TEMPERATURE_K
+            HH_SQUID_TEMPERATURE_K
         )
         .is_err());
 }
@@ -245,7 +253,7 @@ fn default_fixed_load_mode_still_uses_the_legacy_gate() {
     let m = s.carrier.mitochondria;
     let vm = s.carrier.matrix_volume_m3;
     let vi = m.intermembrane_volume_m3;
-    let rt = R * TEMPERATURE_K;
+    let rt = R * HH_SQUID_TEMPERATURE_K;
     let mut synthesized = false;
     for _ in 0..40 {
         steps(&mut cell, 1000, 2.5e-6);

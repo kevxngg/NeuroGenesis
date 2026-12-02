@@ -1,11 +1,13 @@
 //! Conditional thermodynamics and basal inverse calculation, not a fitted Post-Albers scheme.
+pub use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 use crate::{
-    coupled::{CoupledParameters, Geometry, InitialConditions, FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{
+        CoupledParameters, Geometry, InitialConditions, FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K,
+    },
     electrochemistry::IonGradient,
     membrane::{HodgkinHuxley, Parameters},
     metabolism::MolarPools,
 };
-pub const R: f64 = 8.31446261815324;
 const STANDARD: f64 = 1000.0; // 1 mol/L in mol/m3, never 1 mM.
 
 #[derive(Debug, Clone, Copy)]
@@ -255,13 +257,13 @@ pub fn calibrate_basal_with(
         initial.pools.sodium_inside / g.inside_volume_m3,
         initial.pools.sodium_outside / g.outside_volume_m3,
     )?
-    .nernst_v(TEMPERATURE_K)?;
+    .nernst_v(HH_SQUID_TEMPERATURE_K)?;
     let ek = IonGradient::new(
         1,
         initial.pools.potassium_inside / g.inside_volume_m3,
         initial.pools.potassium_outside / g.outside_volume_m3,
     )?
-    .nernst_v(TEMPERATURE_K)?;
+    .nernst_v(HH_SQUID_TEMPERATURE_K)?;
     let vm = initial.voltage_v;
     let hh = HodgkinHuxley::new(
         Parameters {
@@ -286,7 +288,7 @@ pub fn calibrate_basal_with(
     }
     kinetics.capacity_mol_m2_s = 1.0;
     let rate = kinetics
-        .measure(initial.pools, g, vm, TEMPERATURE_K)?
+        .measure(initial.pools, g, vm, HH_SQUID_TEMPERATURE_K)?
         .net_mol_m2_s;
     if rate <= 0.0 {
         return Err("ATP chemical affinity cannot support basal outward pumping");
@@ -297,7 +299,7 @@ pub fn calibrate_basal_with(
     }
     // Derive chloride equilibrium as initial boundary condition, not a time-dependent clamp.
     // For Cl- (z=-1), ECl=Vm requires [Cl]o/[Cl]i = exp(-F Vm/RT).
-    let ratio = (-FARADAY_C_MOL * vm / (R * TEMPERATURE_K)).exp();
+    let ratio = (-FARADAY_C_MOL * vm / (R * HH_SQUID_TEMPERATURE_K)).exp();
     match chloride {
         ChlorideClosure::Extracellular => {
             initial.chloride_outside_mol =

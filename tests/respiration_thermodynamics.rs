@@ -1,6 +1,6 @@
 //! v0.22: respiration gates from real redox potentials (NAD+/NADH, Q/QH2, O2/H2O).
 use neurogenesis_atomic_core::{
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     mitochondria::Mitochondria,
     respiration_thermodynamics::RespiratoryPotentials,
 };
@@ -17,7 +17,7 @@ fn rp() -> RespiratoryPotentials {
 
 /// O2 concentration (mol/m3) whose activity is 1 at the model temperature.
 fn unit_o2(p: RespiratoryPotentials) -> f64 {
-    p.o2_henry_mol_m3_pa(TEMPERATURE_K) * p.standard_pressure_pa
+    p.o2_henry_mol_m3_pa(HH_SQUID_TEMPERATURE_K) * p.standard_pressure_pa
 }
 
 #[test]
@@ -37,8 +37,8 @@ fn standard_energies_follow_the_cited_potentials() {
 fn henry_constant_and_temperature_dependence_match_the_compilation() {
     let p = rp();
     assert!((p.o2_henry_mol_m3_pa(298.15) - 1.3e-5).abs() < 1e-20);
-    let expected = 1.3e-5 * (1500.0 * (1.0 / TEMPERATURE_K - 1.0 / 298.15)).exp();
-    assert!((p.o2_henry_mol_m3_pa(TEMPERATURE_K) / expected - 1.0).abs() < 1e-12);
+    let expected = 1.3e-5 * (1500.0 * (1.0 / HH_SQUID_TEMPERATURE_K - 1.0 / 298.15)).exp();
+    assert!((p.o2_henry_mol_m3_pa(HH_SQUID_TEMPERATURE_K) / expected - 1.0).abs() < 1e-12);
 }
 
 #[test]
@@ -46,13 +46,13 @@ fn nadh_affinity_matches_an_independent_free_energy() {
     let p = rp();
     let (nad, nadh, o2, hm, water, pmf): (f64, f64, f64, f64, f64, f64) =
         (0.2, 0.05, 0.15, 6e-5, 55000.0, 0.2);
-    let rt = R * TEMPERATURE_K;
+    let rt = R * HH_SQUID_TEMPERATURE_K;
     let a_o2 = o2 / unit_o2(p);
     let dg = -2.0 * F * (0.818 + 0.320)
         + rt * ((nad / nadh).ln() - (hm / 1e-4).ln() + (water / 55000.0).ln() - 0.5 * a_o2.ln());
     let expected = -dg - 10.0 * F * pmf;
     let a = p
-        .nadh_affinity_j_mol(nad, nadh, o2, hm, water, pmf, TEMPERATURE_K)
+        .nadh_affinity_j_mol(nad, nadh, o2, hm, water, pmf, HH_SQUID_TEMPERATURE_K)
         .unwrap();
     assert!((a - expected).abs() < 1e-6, "{a} vs {expected}");
 }
@@ -61,11 +61,11 @@ fn nadh_affinity_matches_an_independent_free_energy() {
 fn quinol_affinity_has_no_net_proton_and_six_pumped_charges() {
     let p = rp();
     let (q, qh2, o2, water, pmf): (f64, f64, f64, f64, f64) = (0.03, 0.01, 0.15, 55000.0, 0.21);
-    let rt = R * TEMPERATURE_K;
+    let rt = R * HH_SQUID_TEMPERATURE_K;
     let a_o2 = o2 / unit_o2(p);
     let dg = -2.0 * F * (0.818 - 0.113) + rt * ((q / qh2).ln() - 0.5 * a_o2.ln());
     let a = p
-        .quinol_affinity_j_mol(q, qh2, o2, water, pmf, TEMPERATURE_K)
+        .quinol_affinity_j_mol(q, qh2, o2, water, pmf, HH_SQUID_TEMPERATURE_K)
         .unwrap();
     assert!((a - (-dg - 6.0 * F * pmf)).abs() < 1e-6);
 }
@@ -74,7 +74,7 @@ fn quinol_affinity_has_no_net_proton_and_six_pumped_charges() {
 fn affinity_rises_with_reduced_nad_oxygen_and_matrix_acidity() {
     let p = rp();
     let a = |nad: f64, nadh: f64, o2: f64, hm: f64| {
-        p.nadh_affinity_j_mol(nad, nadh, o2, hm, 55000.0, 0.2, TEMPERATURE_K)
+        p.nadh_affinity_j_mol(nad, nadh, o2, hm, 55000.0, 0.2, HH_SQUID_TEMPERATURE_K)
             .unwrap()
     };
     let base = a(0.2, 0.05, 0.15, 1e-4);
@@ -86,12 +86,12 @@ fn affinity_rises_with_reduced_nad_oxygen_and_matrix_acidity() {
 #[test]
 fn gate_is_forward_only_zero_at_static_head_and_never_against_affinity() {
     let p = rp();
-    let rt = R * TEMPERATURE_K;
+    let rt = R * HH_SQUID_TEMPERATURE_K;
     for pmf in [0.0, 0.1, 0.2, 0.22, 0.23, 0.25, 0.4] {
         let a = p
-            .nadh_affinity_j_mol(0.2, 0.05, 0.15, 1e-4, 55000.0, pmf, TEMPERATURE_K)
+            .nadh_affinity_j_mol(0.2, 0.05, 0.15, 1e-4, 55000.0, pmf, HH_SQUID_TEMPERATURE_K)
             .unwrap();
-        let d = p.drive(Some(a), TEMPERATURE_K);
+        let d = p.drive(Some(a), HH_SQUID_TEMPERATURE_K);
         assert!((0.0..=1.0).contains(&d));
         if a <= 0.0 {
             assert_eq!(d, 0.0);
@@ -101,13 +101,13 @@ fn gate_is_forward_only_zero_at_static_head_and_never_against_affinity() {
     }
     // Static head: the pmf that makes A = 0 stops the gate.
     let a0 = p
-        .nadh_affinity_j_mol(0.2, 0.05, 0.15, 1e-4, 55000.0, 0.0, TEMPERATURE_K)
+        .nadh_affinity_j_mol(0.2, 0.05, 0.15, 1e-4, 55000.0, 0.0, HH_SQUID_TEMPERATURE_K)
         .unwrap();
     let head = a0 / (10.0 * F);
     let a = p
-        .nadh_affinity_j_mol(0.2, 0.05, 0.15, 1e-4, 55000.0, head, TEMPERATURE_K)
+        .nadh_affinity_j_mol(0.2, 0.05, 0.15, 1e-4, 55000.0, head, HH_SQUID_TEMPERATURE_K)
         .unwrap();
-    assert!(a.abs() < 1e-6 && p.drive(Some(a), TEMPERATURE_K) < 1e-9);
+    assert!(a.abs() < 1e-6 && p.drive(Some(a), HH_SQUID_TEMPERATURE_K) < 1e-9);
 }
 
 #[test]
@@ -115,12 +115,12 @@ fn depleted_reactants_close_or_saturate_the_gate_without_nan() {
     let p = rp();
     let d = |nad: f64, nadh: f64, o2: f64| {
         p.drive(
-            p.nadh_affinity_j_mol(nad, nadh, o2, 1e-4, 55000.0, 0.2, TEMPERATURE_K),
-            TEMPERATURE_K,
+            p.nadh_affinity_j_mol(nad, nadh, o2, 1e-4, 55000.0, 0.2, HH_SQUID_TEMPERATURE_K),
+            HH_SQUID_TEMPERATURE_K,
         )
     };
     assert_eq!(
-        p.nadh_affinity_j_mol(0.2, 0.0, 0.15, 1e-4, 55000.0, 0.2, TEMPERATURE_K),
+        p.nadh_affinity_j_mol(0.2, 0.0, 0.15, 1e-4, 55000.0, 0.2, HH_SQUID_TEMPERATURE_K),
         Some(f64::NEG_INFINITY)
     );
     assert_eq!(d(0.2, 0.0, 0.15), 0.0); // no NADH
@@ -128,8 +128,8 @@ fn depleted_reactants_close_or_saturate_the_gate_without_nan() {
     assert_eq!(d(0.0, 0.05, 0.15), 1.0); // no NAD+: infinitely favourable
     let q = |q: f64, qh2: f64, o2: f64| {
         p.drive(
-            p.quinol_affinity_j_mol(q, qh2, o2, 55000.0, 0.2, TEMPERATURE_K),
-            TEMPERATURE_K,
+            p.quinol_affinity_j_mol(q, qh2, o2, 55000.0, 0.2, HH_SQUID_TEMPERATURE_K),
+            HH_SQUID_TEMPERATURE_K,
         )
     };
     assert_eq!(q(0.03, 0.0, 0.15), 0.0);
@@ -140,7 +140,7 @@ fn depleted_reactants_close_or_saturate_the_gate_without_nan() {
 fn invalid_inputs_are_rejected() {
     let p = rp();
     assert!(p
-        .nadh_affinity_j_mol(-1.0, 0.05, 0.15, 1e-4, 55000.0, 0.2, TEMPERATURE_K)
+        .nadh_affinity_j_mol(-1.0, 0.05, 0.15, 1e-4, 55000.0, 0.2, HH_SQUID_TEMPERATURE_K)
         .is_none_or(|a| a.is_nan()));
     let mut bad = rp();
     bad.standard_pressure_pa = 0.0;
@@ -164,7 +164,7 @@ fn default_mode_keeps_the_fixed_energy_gates() {
     assert!(s.carrier.mitochondria.respiratory_potentials.is_none());
     let mut cell = s.build().unwrap();
     let m = s.carrier.mitochondria;
-    let rt = R * TEMPERATURE_K;
+    let rt = R * HH_SQUID_TEMPERATURE_K;
     for _ in 0..20 {
         steps(&mut cell, 1000, 2.5e-6);
         let mito = cell.snapshot().mitochondria.unwrap();
@@ -202,13 +202,13 @@ fn real_potential_mode_uses_matrix_nad_oxygen_and_protons() {
             tr.matrix.protons / vm,
             tr.matrix.water / vm,
             mito.proton_motive_force_v,
-            TEMPERATURE_K,
+            HH_SQUID_TEMPERATURE_K,
         );
-        assert!((mito.nad_drive - p.drive(a, TEMPERATURE_K)).abs() < 1e-15);
+        assert!((mito.nad_drive - p.drive(a, HH_SQUID_TEMPERATURE_K)).abs() < 1e-15);
         // FAD branch keeps its fixed gate (flavoprotein potential not identified).
         let fixed = s.carrier.mitochondria.fad_redox_j_mol - 6.0 * F * mito.proton_motive_force_v;
         let expected_fad = if fixed > 0.0 {
-            -(-fixed / (R * TEMPERATURE_K)).exp_m1()
+            -(-fixed / (R * HH_SQUID_TEMPERATURE_K)).exp_m1()
         } else {
             0.0
         };

@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 import sys
 from validate_coupled import require
+from constants import R, F
 from validate_shuttle_enzymes import validate as chemistry
 from validate_supply import (records, check_supply, expected_conductances,
                              common_convergence, primary_status, summarize, sample_at)
@@ -185,7 +186,7 @@ def validate(root):
                 pH_i=-math.log10(end['ims_H']/p['ims_volume']/1000),
                 pH_m=-math.log10(end['matrix_H']/p['matrix_volume']/1000),
                 matrix_Pi_mM=end['matrix_Pi']/p['matrix_volume'],psi_v=end['psi'],
-                phi_v=end['outer_phi']*8.31446261815324*p['temperature_k']/96485.33212331002,
+                phi_v=end['outer_phi']*R*p['temperature_k']/F,
                 NAD_c_mM=end['NAD_c']/p['inside_volume_m3'],outer_H_mol=end['outer_H'])
             tend=sample_at(traces[tn],10.0)
             pair['ATP_train_end_mM']=None if tend is None else tend['ATP']/p['inside_volume_m3']

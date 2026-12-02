@@ -95,7 +95,7 @@ fn stochastic_mode_needs_a_whole_number_of_channels() {
 #[test]
 fn calyx_p14_set_uses_the_sourced_values() {
     use neurogenesis_atomic_core::presynaptic::{ghk_single_channel_a, FARADAY};
-    let p = TerminalParameters::calyx_p14(2.0, 7);
+    let p = TerminalParameters::calyx_p14_study_e(2.0, 7);
     // Nakamura et al. 2015, Table S2: 0.15 pA at 0 mV, 18 channels, ATP kon
     // 500 /mM/ms, koff 100 /ms, 0.176 mM; fixed buffer ratio 40; 10 nM basal.
     let i0 = ghk_single_channel_a(p.channel_permeability_m3_s, 0.0, 0.0, 2.0, p.temperature_k);

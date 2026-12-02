@@ -1,7 +1,11 @@
 //! Presynaptic terminal: voltage-gated Ca2+ entry, buffered nanodomain at the
 //! release sensor, five-site allosteric sensor, finite release sites and
-//! residual Ca2+ with extrusion. Deterministic mean field; not stochastic
-//! channels, vesicle geometry or a three-dimensional diffusion solver.
+//! residual Ca2+ with extrusion. Cluster channels are mean field by default or
+//! stochastic C0-C1-O chains with a reproducible seed (`stochastic_seed`, since
+//! v0.24), at one distance or one distance per channel (`cluster_distances_m`,
+//! since v0.25). The nanodomain is the steady-state excess-buffer
+//! approximation; release sites are a mean field over occupancy. Not vesicle
+//! geometry or a three-dimensional diffusion solver.
 //!
 //! Sources: Ca2+ channel m^2 gating of the calyx of Held (Borst & Sakmann 1998,
 //! as written in Neishabouri & Faisal 2014); allosteric sensor (Lou, Scheuss &
@@ -12,7 +16,7 @@
 use crate::coupled::FARADAY_C_MOL;
 
 pub const FARADAY: f64 = FARADAY_C_MOL;
-const GAS_CONSTANT: f64 = 8.314_462_618_153_24;
+use crate::constants::GAS_CONSTANT_J_MOL_K as GAS_CONSTANT;
 /// Number of states of the allosteric sensor (0..=5 bound Ca2+).
 pub const SENSOR_STATES: usize = 6;
 const STATE: usize = 12;
@@ -77,6 +81,54 @@ pub fn grid_distances_m(
     Ok(d)
 }
 
+/// Maximal single-channel current during the AP at the P14 calyx (A, inward
+/// negative; Nakamura et al. 2015, Table S2: 0.35 pA).
+pub const CALYX_P14_PEAK_CURRENT_A: f64 = -0.35e-12;
+
+/// Membrane voltage at the maximal mean-field cluster Ca2+ current of a
+/// voltage trace sampled every `dt_s`, searched over the first `steps` steps
+/// with the same linear-voltage RK4 used by the terminal (Nakamura's V*: the
+/// potential at the time of maximal ICa). Uses the permeability, resting Ca2+,
+/// external Ca2+ and temperature of `p`.
+pub fn voltage_at_peak_current(v: &[f64], dt_s: f64, steps: usize, p: &TerminalParameters) -> f64 {
+    let (a, b) = calcium_gate_rates(v[0]);
+    let mut m = a / (a + b);
+    let dm = |m: f64, v: f64| {
+        let (a, b) = calcium_gate_rates(v);
+        a * (1.0 - m) - b * m
+    };
+    let (mut best, mut v_best) = (0.0f64, v[0]);
+    for k in 0..steps.min(v.len() - 1) {
+        let (v0, v1) = (v[k], v[k + 1]);
+        let vm = 0.5 * (v0 + v1);
+        let k1 = dm(m, v0);
+        let k2 = dm(m + dt_s / 2.0 * k1, vm);
+        let k3 = dm(m + dt_s / 2.0 * k2, vm);
+        let k4 = dm(m + dt_s * k3, v1);
+        m += dt_s / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+        let i = -ghk_single_channel_a(
+            p.channel_permeability_m3_s,
+            v1,
+            p.ca_rest_mol_m3,
+            p.ca_out_mol_m3,
+            p.temperature_k,
+        ) * m
+            * m;
+        if i > best {
+            best = i;
+            v_best = v1;
+        }
+    }
+    v_best
+}
+
+/// GHK permeability (m3/s) for which one open channel carries `target_a` at
+/// `voltage_v` with 2 mM external Ca2+ and the resting internal Ca2+ of `p`.
+pub fn permeability_for_peak_current(target_a: f64, voltage_v: f64, p: &TerminalParameters) -> f64 {
+    let unit = ghk_single_channel_a(1.0, voltage_v, p.ca_rest_mol_m3, 2.0, p.temperature_k);
+    target_a / unit
+}
+
 /// Opening and closing rates (1/s) of one m gate; V in volts, absolute.
 pub fn calcium_gate_rates(voltage_v: f64) -> (f64, f64) {
     let mv = voltage_v * 1000.0;
@@ -84,7 +136,8 @@ pub fn calcium_gate_rates(voltage_v: f64) -> (f64, f64) {
 }
 
 /// Goldman-Hodgkin-Katz current (A) of one open Ca2+ channel with permeability
-/// `p_m3_s`; positive is outward.
+/// `p_m3_s`. Sign convention: positive is outward, so Ca2+ entry is NEGATIVE
+/// (e.g. -0.35 pA); the entering flux in mol/s is `-i / (2 F)`.
 pub fn ghk_single_channel_a(p_m3_s: f64, voltage_v: f64, ca_in: f64, ca_out: f64, t_k: f64) -> f64 {
     let x = 2.0 * FARADAY * voltage_v / (GAS_CONSTANT * t_k);
     let factor = if x.abs() < 1e-6 {
@@ -217,7 +270,7 @@ impl TerminalParameters {
     pub fn reference(ca_out_mol_m3: f64) -> Self {
         let p_ch = 0.3e-12 / (2.0 * FARADAY * 2.0); // hypothesis: 0.3 pA at 0 mV, 2 mM
         Self {
-            temperature_k: crate::coupled::TEMPERATURE_K,
+            temperature_k: crate::coupled::HH_SQUID_TEMPERATURE_K,
             ca_out_mol_m3,
             ca_rest_mol_m3: 5e-5,
             channel_permeability_m3_s: p_ch,
@@ -248,7 +301,10 @@ impl TerminalParameters {
     /// uses 0.35 pA at the AP peak (GHK from 0.15 pA gives ~0.53 pA there).
     /// Known departures are documented in docs/PRESYNAPTIC.md. Bouton channels,
     /// volume, extrusion and refill stay hypotheses from `reference`.
-    pub fn calyx_p14(ca_out_mol_m3: f64, seed: u64) -> Self {
+    ///
+    /// Frozen so study E (v0.24) stays reproducible. New experiments should use
+    /// [`TerminalParameters::calyx_p14_corrected`].
+    pub fn calyx_p14_study_e(ca_out_mol_m3: f64, seed: u64) -> Self {
         let mut p = Self::reference(ca_out_mol_m3);
         p.temperature_k = 297.15;
         p.channel_permeability_m3_s = 0.15e-12 / (2.0 * FARADAY * 2.0);
@@ -262,6 +318,33 @@ impl TerminalParameters {
         p.ca_rest_mol_m3 = 1e-5;
         p.stochastic_seed = Some(seed);
         p
+    }
+
+    /// Calyx of Held at P14 with the corrections found in studies E-G
+    /// (Nakamura et al. 2015, Neuron 85:145): 16 stochastic channels on a 4 x 4
+    /// grid with 20 nm spacing (Fig. 7 stochastic model), sensor 15 nm outside
+    /// the cluster in front of column 1 (stochastic perimeter coupling 11-19 nm),
+    /// and the single-channel permeability that gives
+    /// [`CALYX_P14_PEAK_CURRENT_A`] at the time of maximal Ca2+ current, which
+    /// depends on the spike and is computed with
+    /// [`permeability_for_peak_current`]. ATP 0.176 mM available; use
+    /// [`TerminalParameters::add_egta_10mm_calyx_p14`] for the 10 mM EGTA
+    /// condition (Table S2: 0.27 mM ATP available then).
+    pub fn calyx_p14_corrected(ca_out_mol_m3: f64, seed: u64, permeability_m3_s: f64) -> Self {
+        let mut p = Self::calyx_p14_study_e(ca_out_mol_m3, seed);
+        p.channel_permeability_m3_s = permeability_m3_s;
+        p.cluster_channels = 16.0;
+        p.cluster_distances_m =
+            Some(grid_distances_m(4, 4, 20e-9, 1, 15e-9).expect("constant grid is valid"));
+        p
+    }
+
+    /// 10 mM EGTA with the ATP available in that condition at the P14 calyx
+    /// (Nakamura et al. 2015, Table S2: 0.27 mM). Expects ATP as the first
+    /// mobile buffer, as in the calyx presets.
+    pub fn add_egta_10mm_calyx_p14(&mut self) {
+        self.mobile_buffers[0].total_mol_m3 = 0.27;
+        self.mobile_buffers.push(MobileBuffer::egta(10.0));
     }
 
     fn validate(&self) -> Result<(), &'static str> {

@@ -8,7 +8,7 @@ use crate::{
 
 pub const SODIUM_PER_CYCLE: u32 = 3;
 pub const POTASSIUM_PER_CYCLE: u32 = 2;
-pub const AVOGADRO_PER_MOL: f64 = 6.022_140_76e23;
+pub use crate::constants::AVOGADRO_PER_MOL;
 
 /// Continuous mean-field amounts (mol), sharing the discrete pump stoichiometry.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -1,7 +1,7 @@
 //! Shared calibrated-shuttle experiment CSV schema and parameter provenance.
 use neurogenesis_atomic_core::{
     bioenergetics::Bioenergetics,
-    coupled::{CoupledNeuron, CoupledParameters, Geometry, TEMPERATURE_K},
+    coupled::{CoupledNeuron, CoupledParameters, Geometry, HH_SQUID_TEMPERATURE_K},
     enzyme_calibration::EnzymeCalibration,
     mitochondrial_transport::MitochondrialTransport,
     regeneration::AdenylateKinase,
@@ -117,7 +117,7 @@ pub fn write_metadata(
         ("area_m2", geometry.area_m2),
         ("inside_volume_m3", v),
         ("outside_volume_m3", geometry.outside_volume_m3),
-        ("temperature_k", TEMPERATURE_K),
+        ("temperature_k", HH_SQUID_TEMPERATURE_K),
         ("capacitance_f_m2", p.capacitance_f_m2),
         ("gNa", p.sodium_s_m2),
         ("gK", p.potassium_s_m2),

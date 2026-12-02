@@ -1,7 +1,7 @@
 //! Finite shuttle intermediates and separate reversible enzyme/carrier reactions.
 //! Capacities are protein amount * turnover, not atomistic protein simulations.
 use crate::{
-    coupled::{FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     metabolism::MolarPools,
     redox_shuttles::{RedoxShuttles, ShuttleSnapshot},
 };
@@ -63,8 +63,10 @@ impl Intermediates {
                     .sum::<f64>()
         });
         let result = Self {
-            cytosol: p[..5].try_into().unwrap(),
-            matrix: p[5..10].try_into().unwrap(),
+            cytosol: p[..5].try_into().expect("p[..5] has exactly 5 elements"),
+            matrix: p[5..10]
+                .try_into()
+                .expect("p[5..10] has exactly 5 elements"),
             dhap_mol: p[10],
             glycerol3p_mol: p[11],
         };
@@ -233,7 +235,8 @@ impl ShuttleEnzymes {
             g3p + nc,
             dhap + qh,
         ];
-        let electrical = FARADAY_C_MOL * psi / (8.31446261815324 * TEMPERATURE_K);
+        let electrical =
+            FARADAY_C_MOL * psi / (crate::constants::GAS_CONSTANT_J_MOL_K * HH_SQUID_TEMPERATURE_K);
         if !electrical.is_finite() {
             return Err("enzyme transport potential overflow");
         }

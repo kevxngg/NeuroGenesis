@@ -6,7 +6,7 @@ import sys
 from validate_coupled import F, close, read_rows, require
 from validate_bioenergetics import COMPOSITION, elements, charge
 
-R = 8.31446261815324
+from constants import R, K_B, E
 
 
 def atoms(row):
@@ -47,7 +47,7 @@ def validate(root):
                 valence = -1 if ion == "Cl" else 1
                 ratio = (row[f"{ion}_o"] / p["outside_volume_m3"]) / (row[f"{ion}_i"] / p["inside_volume_m3"])
                 # Use the same exact k_B*N_A underlying the Rust Nernst law.
-                reversal = 1.380649e-23 * p["temperature_k"] / (valence * 1.602176634e-19) * math.log(ratio)
+                reversal = K_B * p["temperature_k"] / (valence * E) * math.log(ratio)
                 require(abs(row[f"E{ion}"] - reversal) < 1e-12, "ionic feedback/Nernst")
             produced = 2 * row["G"] + row["T"] + row["synth_ATP"]
             require(close(row["food_ATP"], produced), "double counted respiratory ATP")

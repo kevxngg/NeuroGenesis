@@ -22,7 +22,7 @@
 //! flavoprotein potentials can differ from free flavin by up to 200 mV (Thauer).
 use crate::coupled::FARADAY_C_MOL;
 
-const R: f64 = 8.31446261815324;
+use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 const WATER: f64 = 55000.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -1,4 +1,5 @@
 """Independent atom, redox, ATP and capacitor balances for actual Rust CSVs."""
+from constants import K_B, E
 import csv
 import math
 from pathlib import Path
@@ -64,7 +65,7 @@ def validate(root):
             require(close(row["buffer_H"], expected_bound), "buffer equilibrium failed")
             for ion, valence in (("Na",1), ("K",1), ("Cl",-1)):
                 ci = row[f"{ion}_i"] / p["inside_volume_m3"]; co = row[f"{ion}_o"] / p["outside_volume_m3"]
-                reversal = 1.380649e-23 * p["temperature_k"] / (valence * 1.602176634e-19) * math.log(co / ci)
+                reversal = K_B * p["temperature_k"] / (valence * E) * math.log(co / ci)
                 require(abs(reversal - row[f"E{ion}"]) < 1e-12, "Nernst feedback failed")
             capacitor = p["capacitance_f_m2"] * p["area_m2"] * (row["voltage_v"] - first["voltage_v"])
             error = capacitor - row["injected_charge_c"] - F * (charge(row) - original_charge)

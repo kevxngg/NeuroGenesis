@@ -1,7 +1,7 @@
 //! v0.18 audit: the v0.17 basal closure equilibrates chloride by raising
 //! extracellular Cl, which leaves far more permeant anions than cations outside.
 use neurogenesis_atomic_core::{
-    coupled::{CoupledNeuron, FARADAY_C_MOL, TEMPERATURE_K},
+    coupled::{CoupledNeuron, FARADAY_C_MOL, HH_SQUID_TEMPERATURE_K},
     pump_thermodynamics::{calibrate_basal, calibrate_basal_with, ChlorideClosure, ReversiblePump},
 };
 #[path = "../examples/support/activity_model.rs"]
@@ -27,7 +27,7 @@ fn outside_excess_mm(s: &activity_model::Setup, cl_outside_mol: f64) -> f64 {
 fn chloride_reversal_v(cl_inside_mol: f64, cl_outside_mol: f64, s: &activity_model::Setup) -> f64 {
     let ci = cl_inside_mol / s.geometry.inside_volume_m3;
     let co = cl_outside_mol / s.geometry.outside_volume_m3;
-    -(R * TEMPERATURE_K / FARADAY_C_MOL) * (co / ci).ln()
+    -(R * HH_SQUID_TEMPERATURE_K / FARADAY_C_MOL) * (co / ci).ln()
 }
 
 #[test]

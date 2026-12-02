@@ -1,5 +1,15 @@
 //! SI constants, rounded where appropriate (CODATA 2022).
 pub const ELEMENTARY_CHARGE_C: f64 = 1.602_176_634e-19;
+/// Avogadro constant (mol^-1), exact since the 2019 SI (CODATA 2018 and 2022).
+pub const AVOGADRO_PER_MOL: f64 = 6.022_140_76e23;
+/// Boltzmann constant (J/K), exact since the 2019 SI.
+pub const BOLTZMANN_J_K: f64 = 1.380_649e-23;
+/// Molar gas constant N_A k (J mol^-1 K^-1), exact; written to the 15
+/// significant digits every module used before centralization, so results are
+/// bit-identical (not recomputed as a product, which could change the last bit).
+pub const GAS_CONSTANT_J_MOL_K: f64 = 8.314_462_618_153_24;
+/// Faraday constant N_A e (C/mol), exact; same expression as before.
+pub const FARADAY_C_MOL: f64 = AVOGADRO_PER_MOL * ELEMENTARY_CHARGE_C;
 pub const ELECTRON_MASS_KG: f64 = 9.109_383_713_9e-31;
 pub const PROTON_MASS_KG: f64 = 1.672_621_925_95e-27;
 pub const NEUTRON_MASS_KG: f64 = 1.674_927_5e-27;

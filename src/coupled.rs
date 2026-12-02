@@ -2,12 +2,9 @@
 //! electrode current is an explicit external charge source. HH rates at 6.3 C.
 use crate::{
     bioenergetics::{Bioenergetics, FuelPools},
-    constants::ELEMENTARY_CHARGE_C,
     electrochemistry::IonGradient,
     membrane::{self, Currents, HodgkinHuxley, Parameters, State},
-    metabolism::{
-        MolarPools, PumpKinetics, AVOGADRO_PER_MOL, POTASSIUM_PER_CYCLE, SODIUM_PER_CYCLE,
-    },
+    metabolism::{MolarPools, PumpKinetics, POTASSIUM_PER_CYCLE, SODIUM_PER_CYCLE},
     mitochondria::{Mitochondria, MitochondrialSnapshot},
     mitochondrial_transport::{MitochondrialTransport, TransportSnapshot},
     outer_membrane::{OuterMembrane, OuterMembraneSnapshot},
@@ -19,9 +16,17 @@ use crate::{
     synthase_kinetics::SynthaseKinetics,
 };
 
-pub const FARADAY_C_MOL: f64 = AVOGADRO_PER_MOL * ELEMENTARY_CHARGE_C;
-pub const TEMPERATURE_K: f64 = 279.45;
-/// At least20 steps per isolated direct-gate relaxation time; not a full
+pub use crate::constants::FARADAY_C_MOL;
+/// Temperature of the squid-axon Hodgkin-Huxley equations (6.3 deg C), used by
+/// the coupled metabolic chain (coupled, mitochondria, redox shuttles, shuttle
+/// enzymes, substrate supply). It is NOT a physiological temperature: the
+/// enzyme calibrations in data/*.json are at 310.15 K or 298.15 K and the
+/// presynaptic terminal runs at 297.15 K. New modules must take the
+/// temperature as a parameter and must not mix temperatures without a declared
+/// Q10 or van 't Hoff correction. Kept fixed here so registered studies remain
+/// reproducible.
+pub const HH_SQUID_TEMPERATURE_K: f64 = 279.45;
+/// At least 20 steps per isolated direct-gate relaxation time; not a full
 /// Jacobian stability guarantee. The experiment still requires step refinement.
 pub const DIRECT_GATE_RESOLUTION_LIMIT: f64 = 0.05;
 /// [29..31] glucose/O2 imports; [31] signed outer H influx (K counterflux).
@@ -440,7 +445,7 @@ impl CoupledNeuron {
                 inside / g.inside_volume_m3,
                 outside / g.outside_volume_m3,
             )?
-            .nernst_v(TEMPERATURE_K)
+            .nernst_v(HH_SQUID_TEMPERATURE_K)
         };
         let parameters = Parameters {
             capacitance_f_m2: self.parameters.capacitance_f_m2,
@@ -461,7 +466,9 @@ impl CoupledNeuron {
             self.pools_at(x)?;
         let metabolic_extents_mol = [x[9], x[10], x[11], x[12], x[13]];
         let mut enzymes = if let Some(config) = self.enzymes {
-            let extents: [f64; 8] = x[21..29].try_into().unwrap();
+            let extents: [f64; 8] = x[21..29]
+                .try_into()
+                .expect("x[21..29] always has exactly 8 elements");
             Some(EnzymeSnapshot {
                 pools: config.initial.after(extents)?,
                 extents_mol: extents,
@@ -549,9 +556,9 @@ impl CoupledNeuron {
                         matrix.protons / vm,
                         matrix.water / vm,
                         pmf,
-                        TEMPERATURE_K,
+                        HH_SQUID_TEMPERATURE_K,
                     ),
-                    TEMPERATURE_K,
+                    HH_SQUID_TEMPERATURE_K,
                 );
                 if potentials.real_quinol_gate {
                     if let Some(state) = shuttles {
@@ -562,9 +569,9 @@ impl CoupledNeuron {
                                 o2,
                                 matrix.water / vm,
                                 pmf,
-                                TEMPERATURE_K,
+                                HH_SQUID_TEMPERATURE_K,
                             ),
-                            TEMPERATURE_K,
+                            HH_SQUID_TEMPERATURE_K,
                         );
                     }
                 }
@@ -646,7 +653,12 @@ impl CoupledNeuron {
         let flux = if let Some(model) = self.pump_model {
             model
                 .kinetics
-                .measure(pools, self.geometry, membrane.voltage_v, TEMPERATURE_K)?
+                .measure(
+                    pools,
+                    self.geometry,
+                    membrane.voltage_v,
+                    HH_SQUID_TEMPERATURE_K,
+                )?
                 .net_mol_m2_s
         } else {
             self.parameters.pump.flux_mol_m2_s(
@@ -686,7 +698,11 @@ impl CoupledNeuron {
         };
         let outer_membrane = if let Some(config) = self.outer_membrane {
             let m = mitochondria.ok_or("outer membrane requires mitochondrial transport")?;
-            let volume = self.transport.unwrap().mitochondria.intermembrane_volume_m3;
+            let volume = self
+                .transport
+                .ok_or("outer membrane requires mitochondrial transport")?
+                .mitochondria
+                .intermembrane_volume_m3;
             let potassium_mol = config.initial_potassium_mol - x[31];
             let (proton_mol_s, dimensionless_potential) = if config.proton_conductance_m3_s == 0.0
                 && config.potassium_conductance_m3_s == 0.0
@@ -815,6 +831,8 @@ impl CoupledNeuron {
     }
 
     pub fn snapshot(&self) -> Snapshot {
+        // Invariant: `self.x` is only replaced after `measure_at` succeeded on it
+        // (constructor and transactional steps), so measuring it again cannot fail.
         self.measure_at(self.x)
             .expect("committed coupled state was validated")
     }
@@ -830,20 +848,26 @@ impl CoupledNeuron {
         {
             return Ok(0.0);
         }
-        let m = s.transport.unwrap().matrix;
-        let ims = s.mitochondria.unwrap();
+        let m = s
+            .transport
+            .ok_or("synthase gate bound requires a transport snapshot")?
+            .matrix;
+        let ims = s
+            .mitochondria
+            .ok_or("synthase gate bound requires a mitochondrial snapshot")?;
         if m.adp == 0.0 || m.phosphate == 0.0 {
             return Ok(0.0);
         }
         let state = mt.synthase_kinetics.rate(
-            mt.reversible_synthase.unwrap(),
+            mt.reversible_synthase
+                .ok_or("synthase kinetics require a reversible synthase")?,
             mt.synthase_max_mol_s,
             mt.protons_per_atp,
             m.as_molar(),
             t.matrix_volume_m3,
             ims.protons_mol / mt.intermembrane_volume_m3,
             ims.psi_v,
-            TEMPERATURE_K,
+            HH_SQUID_TEMPERATURE_K,
         )?;
         let Some(a) = state.affinity_j_mol else {
             return Ok(f64::INFINITY);
@@ -877,12 +901,15 @@ impl CoupledNeuron {
             + 1.0 / m.water
             + (n - 1.0).powi(2) * bm / m.protons
             + n * n * bi / ims.protons_mol
-            + n * n * FARADAY_C_MOL.powi(2) / (8.31446261815324 * TEMPERATURE_K * mt.capacitance_f);
+            + n * n * FARADAY_C_MOL.powi(2)
+                / (crate::constants::GAS_CONSTANT_J_MOL_K
+                    * HH_SQUID_TEMPERATURE_K
+                    * mt.capacitance_f);
         let pref_log_bound = 0.1 / (d * (d + 0.1) * vm)
             + 0.1 / (p * (p + 0.1) * vm)
             + (n - 1.0).abs() * bm * kh / (h * (h + kh) * vm)
             + n * bi * kh / (i * (i + kh) * vi);
-        let e = (-a / (8.31446261815324 * TEMPERATURE_K)).exp();
+        let e = (-a / (crate::constants::GAS_CONSTANT_J_MOL_K * HH_SQUID_TEMPERATURE_K)).exp();
         let bound = pref * (pref_log_bound * (1.0 - e) + e * b);
         if bound.is_nan() || bound < 0.0 {
             Err("invalid direct-gate resolution bound")

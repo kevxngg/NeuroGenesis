@@ -1,6 +1,8 @@
 use neurogenesis_atomic_core::{
     constants::ELEMENTARY_CHARGE_C,
-    coupled::{CoupledNeuron, CoupledParameters, Geometry, InitialConditions, TEMPERATURE_K},
+    coupled::{
+        CoupledNeuron, CoupledParameters, Geometry, InitialConditions, HH_SQUID_TEMPERATURE_K,
+    },
     metabolism::{MolarPools, PumpKinetics},
     regeneration::{balanced_reaction, energy_charge, AdenylateKinase},
 };
@@ -14,7 +16,7 @@ fn geometry() -> Geometry {
     }
 }
 fn initial(atp: f64, adp: f64) -> InitialConditions {
-    let thermal = 1.380649e-23 * TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
     InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * VOLUME,

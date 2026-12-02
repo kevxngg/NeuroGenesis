@@ -4,8 +4,8 @@
 use neurogenesis_atomic_core::{
     membrane::{HodgkinHuxley, Parameters},
     presynaptic::{
-        calcium_gate_rates, ghk_single_channel_a, grid_distances_m, MobileBuffer,
-        PresynapticTerminal, TerminalParameters, FARADAY,
+        grid_distances_m, permeability_for_peak_current, voltage_at_peak_current, MobileBuffer,
+        PresynapticTerminal, TerminalParameters, CALYX_P14_PEAK_CURRENT_A, FARADAY,
     },
 };
 use std::{
@@ -21,7 +21,6 @@ const PULSE_WIDTH_S: f64 = 0.001;
 const PULSE_A_M2: f64 = 0.2;
 const REST_V: f64 = -0.065;
 const CELSIUS: f64 = 24.0;
-const TARGET_PEAK_A: f64 = -0.35e-12;
 
 fn voltage_trace(dt: f64) -> Result<Vec<f64>, Box<dyn Error>> {
     let mut neuron = HodgkinHuxley::with_temperature(Parameters::default(), REST_V, CELSIUS)?;
@@ -36,41 +35,6 @@ fn voltage_trace(dt: f64) -> Result<Vec<f64>, Box<dyn Error>> {
         v.push(neuron.state().voltage_v);
     }
     Ok(v)
-}
-
-/// Voltage at the maximal mean-field cluster Ca2+ current of the first spike,
-/// integrating m with the same linear-voltage RK4 used by the terminal.
-fn voltage_at_peak_current(v: &[f64], dt: f64, p: &TerminalParameters) -> f64 {
-    let (a, b) = calcium_gate_rates(v[0]);
-    let mut m = a / (a + b);
-    let dm = |m: f64, v: f64| {
-        let (a, b) = calcium_gate_rates(v);
-        a * (1.0 - m) - b * m
-    };
-    let end = (PULSES_S[1] / dt).round() as usize;
-    let (mut best, mut v_best) = (0.0f64, v[0]);
-    for k in 0..end {
-        let (v0, v1) = (v[k], v[k + 1]);
-        let vm = 0.5 * (v0 + v1);
-        let k1 = dm(m, v0);
-        let k2 = dm(m + dt / 2.0 * k1, vm);
-        let k3 = dm(m + dt / 2.0 * k2, vm);
-        let k4 = dm(m + dt * k3, v1);
-        m += dt / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
-        let i = -ghk_single_channel_a(
-            p.channel_permeability_m3_s,
-            v1,
-            p.ca_rest_mol_m3,
-            p.ca_out_mol_m3,
-            p.temperature_k,
-        ) * m
-            * m;
-        if i > best {
-            best = i;
-            v_best = v1;
-        }
-    }
-    v_best
 }
 
 struct Arm {
@@ -90,16 +54,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     create_dir_all(root)?;
     let dt = 1e-6;
     let v_full = voltage_trace(dt)?;
-    let reference = TerminalParameters::calyx_p14(2.0, 0);
-    let v_star = voltage_at_peak_current(&v_full, dt, &reference);
-    let unit = ghk_single_channel_a(
-        1.0,
-        v_star,
-        reference.ca_rest_mol_m3,
-        2.0,
-        reference.temperature_k,
-    );
-    let corrected_p = TARGET_PEAK_A / unit;
+    let reference = TerminalParameters::calyx_p14_study_e(2.0, 0);
+    let v_star =
+        voltage_at_peak_current(&v_full, dt, (PULSES_S[1] / dt).round() as usize, &reference);
+    let corrected_p = permeability_for_peak_current(CALYX_P14_PEAK_CURRENT_A, v_star, &reference);
     let arm = |name, spacing_nm, egta, bapta, clamp| Arm {
         name,
         spacing_nm,
@@ -121,7 +79,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut summary = BufWriter::new(File::create(root.join("summary.csv"))?);
     writeln!(summary, "arm,seed,Q1,Q2,peak_sensor,peak_open,failure")?;
     for a in &arms {
-        let mut base = TerminalParameters::calyx_p14(2.0, 0);
+        let mut base = TerminalParameters::calyx_p14_study_e(2.0, 0);
         base.channel_permeability_m3_s = corrected_p;
         base.cluster_channels = 16.0;
         base.cluster_distances_m = Some(grid_distances_m(4, 4, a.spacing_nm * 1e-9, 1, 15e-9)?);

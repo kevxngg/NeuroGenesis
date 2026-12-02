@@ -69,7 +69,8 @@ impl HydrogenState {
         Ok(4.0 * std::f64::consts::PI * r * r * d)
     }
     pub fn expected_energy_ev(self) -> f64 {
-        self.c1.powi(2) * energy_ev(1).unwrap() + self.c2.powi(2) * energy_ev(2).unwrap()
+        self.c1.powi(2) * energy_ev(1).expect("n = 1 is a valid level")
+            + self.c2.powi(2) * energy_ev(2).expect("n = 2 is a valid level")
     }
 }
 #[cfg(test)]

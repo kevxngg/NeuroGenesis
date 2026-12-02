@@ -1,7 +1,7 @@
 """Algebraic independent constitutive controls; never calls Rust code."""
 import math
 from validate_coupled import F,require
-R=8.31446261815324
+from constants import R
 def chemistry(row,p,hi,hm,pmf):
     v=p['matrix_volume']
     t,d,pi,w=(row[k]/v for k in ('matrix_ATP','matrix_ADP','matrix_Pi','matrix_water'))

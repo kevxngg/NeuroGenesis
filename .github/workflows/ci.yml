@@ -18,8 +18,9 @@ jobs:
       - run: python reference/validate.py
       - run: cargo run --example multiscale -- output/multiscale
       - run: python reference/validate_multiscale.py output/multiscale
-      - run: cargo run --example electronic
-      - run: cargo run --example pump
+      - run: mkdir -p output && cargo run --example electronic > output/electronic.txt
+      - run: cargo run --example pump > output/pump.txt
+      - run: python reference/validate_demos.py output/electronic.txt output/pump.txt
       - run: cargo run --example coupled -- output/coupled
       - run: python reference/validate_coupled.py output/coupled
       - run: cargo run --example regeneration -- output/regeneration
@@ -72,6 +73,15 @@ jobs:
             output/basal_pump/pump.csv
             output/basal_pump/activity.csv
             output/basal_pump/experiments.csv
+  python-compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m unittest discover -s reference -p 'test_*.py' -v
   outer-membrane:
     runs-on: ubuntu-latest
     timeout-minutes: 60
