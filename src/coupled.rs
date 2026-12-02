@@ -26,7 +26,7 @@ pub use crate::constants::FARADAY_C_MOL;
 /// Q10 or van 't Hoff correction. Kept fixed here so registered studies remain
 /// reproducible.
 pub const HH_SQUID_TEMPERATURE_K: f64 = 279.45;
-/// At least20 steps per isolated direct-gate relaxation time; not a full
+/// At least 20 steps per isolated direct-gate relaxation time; not a full
 /// Jacobian stability guarantee. The experiment still requires step refinement.
 pub const DIRECT_GATE_RESOLUTION_LIMIT: f64 = 0.05;
 /// [29..31] glucose/O2 imports; [31] signed outer H influx (K counterflux).
