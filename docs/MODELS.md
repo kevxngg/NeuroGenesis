@@ -335,3 +335,11 @@ convierte cada canal del grupo en una cadena C0–C1–O con tasas 2α/β y α/2
 muestreada con `SplitMix64`; el recuento de abiertos se mantiene durante cada
 paso RK4. `TerminalParameters::calyx_p14` reúne valores de Nakamura et al.
 2015 con las desviaciones declaradas en [PRESYNAPTIC.md](PRESYNAPTIC.md).
+
+## Geometría del grupo de canales v0.25.0
+
+`TerminalParameters.cluster_distances_m` (None por defecto, idéntico a v0.24)
+da una distancia por canal del grupo; el Ca2+ en el sensor es la superposición
+lineal de los núcleos de tampón en exceso de cada canal abierto (o m² en campo
+medio). `grid_distances_m` genera las distancias de una rejilla con el sensor
+fuera de una fila. Resultados y límites en [PRESYNAPTIC.md](PRESYNAPTIC.md).
