@@ -17,6 +17,7 @@ pub mod mitochondria;
 pub mod mitochondrial_transport;
 pub mod particle;
 pub mod plasticity;
+pub mod postsynaptic;
 pub mod presynaptic;
 pub mod pump_thermodynamics;
 pub mod quantum;
