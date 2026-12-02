@@ -305,3 +305,23 @@ jobs:
           path: |
             output/postsynaptic/*.csv
             output/postsynaptic/analysis.json
+
+  postsynaptic-replication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example postsynaptic_epsc -- output/replication 2000 3 2000
+      - run: python reference/validate_postsynaptic.py output/replication I
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: postsynaptic-replication-evidence
+          retention-days: 7
+          path: |
+            output/replication/*.csv
+            output/replication/analysis.json
