@@ -105,7 +105,7 @@ a medio paso difieren 4e-5; la reintegración independiente coincide a 5e-15.
 
 Cambios: cada canal del grupo es una cadena de Markov C0–C1–O (probabilidad de
 abierto m² en equilibrio) muestreada con SplitMix64 y semilla registrada; sin
-semilla el modelo es idéntico byte a byte a v0.23. Conjunto `calyx_p14` tomado
+semilla el modelo es idéntico byte a byte a v0.23. Conjunto `calyx_p14` (desde v0.26.1, `calyx_p14_study_e`) tomado
 de Nakamura et al. 2015 (18 canales a 19 nm, ATP rápido, tampón fijo, 10 nM
 basal), neurona a 24 °C, 200 semillas por brazo. Pregunta: ¿reproduce la
 inhibición del 56 % por 10 mM de EGTA medida en el cáliz a P14?
