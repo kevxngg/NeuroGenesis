@@ -202,13 +202,17 @@ impl TerminalParameters {
         }
     }
 
-    /// Calyx of Held at P14, values from Nakamura et al. 2015 (Neuron 85:145,
-    /// Tables S1-S2): 0.15 pA per channel at 0 mV and 2 mM, 18 channels per
-    /// cluster (stochastic), perimeter coupling 18-20 nm (19 nm used), ATP
-    /// available 0.176 mM with kon 500 /mM/ms and koff 100 /ms, fixed buffer
-    /// 4 mM with KD 100 uM (ratio 40), D_Ca 0.22 um2/ms, basal Ca2+ 10 nM.
-    /// Room temperature (24 deg C). Bouton channels, volume, extrusion and
-    /// refill stay hypotheses from `reference`.
+    /// Calyx of Held at P14 as used by study E (v0.24), after Nakamura et al.
+    /// 2015 (Neuron 85:145). From Table S2: 18 channels per cluster (here all
+    /// placed at 19 nm, whereas 18-20 nm is the distance to the *nearest* open
+    /// channel in their perimeter model), ATP kon 500 /mM/ms and koff 100 /ms
+    /// with 0.176 mM available (the table gives 0.27 mM with 10 mM EGTA; study E
+    /// used 0.176 in every arm), fixed buffer 4 mM with KD 100 uM (ratio 40),
+    /// D_Ca 0.22 um2/ms, basal Ca2+ 10 nM. The 0.15 pA at 0 mV is NOT the
+    /// simulation value: it comes from their channel-count estimate; Table S2
+    /// uses 0.35 pA at the AP peak (GHK from 0.15 pA gives ~0.53 pA there).
+    /// Known departures are documented in docs/PRESYNAPTIC.md. Bouton channels,
+    /// volume, extrusion and refill stay hypotheses from `reference`.
     pub fn calyx_p14(ca_out_mol_m3: f64, seed: u64) -> Self {
         let mut p = Self::reference(ca_out_mol_m3);
         p.temperature_k = 297.15;
