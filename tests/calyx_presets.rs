@@ -44,3 +44,20 @@ fn corrected_preset_carries_the_peak_current_and_geometry() {
     assert_eq!(egta.mobile_buffers.len(), 2);
     assert_eq!(egta.mobile_buffers[1].total_mol_m3, 10.0);
 }
+
+#[test]
+fn constructor_from_the_spike_computes_its_own_permeability() {
+    // Square "spike" with a repolarization: V* is the tail at -65 mV.
+    let mut v = vec![-0.065; 50];
+    v.extend(vec![0.0; 200]);
+    v.extend(vec![-0.065; 300]);
+    let auto = TerminalParameters::calyx_p14_corrected_for_spike(2.0, 4, &v, 1e-6, 500);
+    let reference = TerminalParameters::calyx_p14_study_e(2.0, 0);
+    let v_star = voltage_at_peak_current(&v, 1e-6, 500, &reference);
+    let manual = TerminalParameters::calyx_p14_corrected(
+        2.0,
+        4,
+        permeability_for_peak_current(CALYX_P14_PEAK_CURRENT_A, v_star, &reference),
+    );
+    assert_eq!(auto, manual);
+}

@@ -267,6 +267,10 @@ pub struct TerminalParameters {
 
 impl TerminalParameters {
     /// Reference terminal; values marked "hypothesis" are not identified by data.
+    /// Its temperature is `coupled::HH_SQUID_TEMPERATURE_K` (6.3 deg C, the
+    /// squid-axon HH temperature), kept so studies C and D stay reproducible; it
+    /// is not a physiological terminal temperature. Set `temperature_k`
+    /// explicitly in new experiments.
     pub fn reference(ca_out_mol_m3: f64) -> Self {
         let p_ch = 0.3e-12 / (2.0 * FARADAY * 2.0); // hypothesis: 0.3 pA at 0 mV, 2 mM
         Self {
@@ -330,6 +334,20 @@ impl TerminalParameters {
     /// [`permeability_for_peak_current`]. ATP 0.176 mM available; use
     /// [`TerminalParameters::add_egta_10mm_calyx_p14`] for the 10 mM EGTA
     /// condition (Table S2: 0.27 mM ATP available then).
+    ///
+    /// The permeability must come from the spike that drives the terminal;
+    /// prefer [`TerminalParameters::calyx_p14_corrected_for_spike`], or compute it
+    /// as follows (search window: the first spike only):
+    ///
+    /// ```
+    /// use neurogenesis_atomic_core::presynaptic::*;
+    /// let v = vec![-0.065; 600]; // presynaptic voltage sampled every dt
+    /// let reference = TerminalParameters::calyx_p14_study_e(2.0, 0);
+    /// let v_star = voltage_at_peak_current(&v, 1e-6, 500, &reference);
+    /// let p = permeability_for_peak_current(CALYX_P14_PEAK_CURRENT_A, v_star, &reference);
+    /// let terminal = TerminalParameters::calyx_p14_corrected(2.0, 7, p);
+    /// assert_eq!(terminal.cluster_channels, 16.0);
+    /// ```
     pub fn calyx_p14_corrected(ca_out_mol_m3: f64, seed: u64, permeability_m3_s: f64) -> Self {
         let mut p = Self::calyx_p14_study_e(ca_out_mol_m3, seed);
         p.channel_permeability_m3_s = permeability_m3_s;
@@ -337,6 +355,25 @@ impl TerminalParameters {
         p.cluster_distances_m =
             Some(grid_distances_m(4, 4, 20e-9, 1, 15e-9).expect("constant grid is valid"));
         p
+    }
+
+    /// [`TerminalParameters::calyx_p14_corrected`] with the permeability computed
+    /// from the presynaptic voltage trace `v` (sampled every `dt_s`), searching
+    /// the maximal Ca2+ current over the first `search_steps` steps (the first
+    /// spike). Uses the study-E reference only to evaluate V* and the GHK unit
+    /// current at 2 mM, exactly as studies F and G.
+    pub fn calyx_p14_corrected_for_spike(
+        ca_out_mol_m3: f64,
+        seed: u64,
+        v: &[f64],
+        dt_s: f64,
+        search_steps: usize,
+    ) -> Self {
+        let reference = Self::calyx_p14_study_e(2.0, 0);
+        let v_star = voltage_at_peak_current(v, dt_s, search_steps, &reference);
+        let permeability =
+            permeability_for_peak_current(CALYX_P14_PEAK_CURRENT_A, v_star, &reference);
+        Self::calyx_p14_corrected(ca_out_mol_m3, seed, permeability)
     }
 
     /// 10 mM EGTA with the ATP available in that condition at the P14 calyx

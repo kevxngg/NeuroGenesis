@@ -341,6 +341,10 @@ reproducir el estudio E. Para experimentos nuevos, v0.26.1 añade
 sensor a 15 nm y permeabilidad que da −0,35 pA en el máximo de ICa, calculada
 con `voltage_at_peak_current` y `permeability_for_peak_current`) y
 `add_egta_10mm_calyx_p14` (0,27 mM de ATP con 10 mM de EGTA).
+En v0.27, `calyx_p14_corrected_for_spike` calcula por sí mismo V* y la
+permeabilidad a partir de la espiga que mueve el terminal, para no pasar a
+mano un valor equivocado; `reference()` documenta que su temperatura es la del
+HH de calamar (6,3 °C).
 
 ## Geometría del grupo de canales v0.25.0
 
