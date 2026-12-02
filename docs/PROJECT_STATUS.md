@@ -1,6 +1,6 @@
 # Estado y porcentajes del Programa Ultron
 
-Revisión técnica: v0.24.0.
+Revisión técnica: v0.25.0.
 La base es la tabla de 47 apartados de [ROADMAP.md](ROADMAP.md) (40 en v0.22.0;
 ampliada después con siete apartados de origen de la vida, desarrollo, energética y medidas).
 El denominador es un conjunto de temas, no horas, complejidad o trabajo restante.
@@ -89,6 +89,11 @@ suficiente como base. Se conserva como módulo verificado internamente
 prioridad pasa a calcio, liberación de transmisor, STDP en el circuito y un
 microcircuito con una tarea medible, usando un modelo efectivo de ATP derivado
 del detallado.
+
+v0.25 separa las causas del déficit del EGTA: la geometría del grupo de
+canales es el factor dominante (0,20 → 0,64), pero con la rejilla usada la
+liberación cae al 0,5 % y una implementación independiente discrepa en los
+brazos con geometría y EGTA. La cobertura no cambia (28/47).
 
 v0.24 hace estocásticos los canales del grupo y compara el modelo con una
 medición del cáliz que no se usó para ajustarlo: el EGTA inhibe un 20 % frente
