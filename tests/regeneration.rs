@@ -1,5 +1,5 @@
+use neurogenesis_atomic_core::constants::thermal_voltage_v;
 use neurogenesis_atomic_core::{
-    constants::ELEMENTARY_CHARGE_C,
     coupled::{
         CoupledNeuron, CoupledParameters, Geometry, InitialConditions, HH_SQUID_TEMPERATURE_K,
     },
@@ -16,7 +16,7 @@ fn geometry() -> Geometry {
     }
 }
 fn initial(atp: f64, adp: f64) -> InitialConditions {
-    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = thermal_voltage_v(HH_SQUID_TEMPERATURE_K);
     InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * VOLUME,
