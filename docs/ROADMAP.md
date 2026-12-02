@@ -16,7 +16,16 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real de v0.23.0
+## Estado real de v0.24.0
+
+v0.24 añade canales de Ca2+ estocásticos con semilla reproducible y un conjunto
+de parámetros del cáliz de Held a P14 (Nakamura et al. 2015). Comparado con una
+medición que no se usó para ajustarlo, el modelo falla: 10 mM de EGTA inhiben
+la liberación un 20 % frente al 56 % medido (estudio E). Hay al menos tres
+explicaciones suficientes (geometría del grupo, saturación del sensor y dos
+errores de transcripción declarados) que se separarán en un registro nuevo.
+
+## Estado de v0.23.0
 
 v0.23 añade un terminal presináptico con canal de Ca2+, nanodominio, sensor
 alostérico de cinco sitios y sitios de liberación finitos
