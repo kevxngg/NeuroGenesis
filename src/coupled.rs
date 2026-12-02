@@ -466,7 +466,9 @@ impl CoupledNeuron {
             self.pools_at(x)?;
         let metabolic_extents_mol = [x[9], x[10], x[11], x[12], x[13]];
         let mut enzymes = if let Some(config) = self.enzymes {
-            let extents: [f64; 8] = x[21..29].try_into().unwrap();
+            let extents: [f64; 8] = x[21..29]
+                .try_into()
+                .expect("x[21..29] always has exactly 8 elements");
             Some(EnzymeSnapshot {
                 pools: config.initial.after(extents)?,
                 extents_mol: extents,
@@ -696,7 +698,11 @@ impl CoupledNeuron {
         };
         let outer_membrane = if let Some(config) = self.outer_membrane {
             let m = mitochondria.ok_or("outer membrane requires mitochondrial transport")?;
-            let volume = self.transport.unwrap().mitochondria.intermembrane_volume_m3;
+            let volume = self
+                .transport
+                .ok_or("outer membrane requires mitochondrial transport")?
+                .mitochondria
+                .intermembrane_volume_m3;
             let potassium_mol = config.initial_potassium_mol - x[31];
             let (proton_mol_s, dimensionless_potential) = if config.proton_conductance_m3_s == 0.0
                 && config.potassium_conductance_m3_s == 0.0
@@ -825,6 +831,8 @@ impl CoupledNeuron {
     }
 
     pub fn snapshot(&self) -> Snapshot {
+        // Invariant: `self.x` is only replaced after `measure_at` succeeded on it
+        // (constructor and transactional steps), so measuring it again cannot fail.
         self.measure_at(self.x)
             .expect("committed coupled state was validated")
     }
@@ -840,13 +848,19 @@ impl CoupledNeuron {
         {
             return Ok(0.0);
         }
-        let m = s.transport.unwrap().matrix;
-        let ims = s.mitochondria.unwrap();
+        let m = s
+            .transport
+            .ok_or("synthase gate bound requires a transport snapshot")?
+            .matrix;
+        let ims = s
+            .mitochondria
+            .ok_or("synthase gate bound requires a mitochondrial snapshot")?;
         if m.adp == 0.0 || m.phosphate == 0.0 {
             return Ok(0.0);
         }
         let state = mt.synthase_kinetics.rate(
-            mt.reversible_synthase.unwrap(),
+            mt.reversible_synthase
+                .ok_or("synthase kinetics require a reversible synthase")?,
             mt.synthase_max_mol_s,
             mt.protons_per_atp,
             m.as_molar(),

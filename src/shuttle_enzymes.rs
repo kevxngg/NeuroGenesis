@@ -63,8 +63,10 @@ impl Intermediates {
                     .sum::<f64>()
         });
         let result = Self {
-            cytosol: p[..5].try_into().unwrap(),
-            matrix: p[5..10].try_into().unwrap(),
+            cytosol: p[..5].try_into().expect("p[..5] has exactly 5 elements"),
+            matrix: p[5..10]
+                .try_into()
+                .expect("p[5..10] has exactly 5 elements"),
             dhap_mol: p[10],
             glycerol3p_mol: p[11],
         };
