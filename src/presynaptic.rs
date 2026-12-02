@@ -12,7 +12,7 @@
 use crate::coupled::FARADAY_C_MOL;
 
 pub const FARADAY: f64 = FARADAY_C_MOL;
-const GAS_CONSTANT: f64 = 8.314_462_618_153_24;
+use crate::constants::GAS_CONSTANT_J_MOL_K as GAS_CONSTANT;
 /// Number of states of the allosteric sensor (0..=5 bound Ca2+).
 pub const SENSOR_STATES: usize = 6;
 const STATE: usize = 12;

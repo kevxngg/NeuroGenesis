@@ -233,7 +233,8 @@ impl ShuttleEnzymes {
             g3p + nc,
             dhap + qh,
         ];
-        let electrical = FARADAY_C_MOL * psi / (8.31446261815324 * TEMPERATURE_K);
+        let electrical =
+            FARADAY_C_MOL * psi / (crate::constants::GAS_CONSTANT_J_MOL_K * TEMPERATURE_K);
         if !electrical.is_finite() {
             return Err("enzyme transport potential overflow");
         }

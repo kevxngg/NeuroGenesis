@@ -10,7 +10,7 @@ from validate_shuttle_enzymes import validate as chemical_validation, SPECIES
 from validate_activity import (check_protocol,check_pair,check_summary,check_electrode,
                                check_ledgers,paired_changes,recovery,convergence_metrics)
 
-R=8.31446261815324
+from constants import R
 CONDITIONS=('legacy','thermo_low','healthy_unbalanced','basal_healthy','basal_no_oxygen')
 
 

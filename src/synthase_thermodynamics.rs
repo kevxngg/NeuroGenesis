@@ -17,7 +17,7 @@
 //! docs/superpowers/specs/2026-12-02-reversible-synthase-design.md.
 use crate::{coupled::FARADAY_C_MOL, metabolism::MolarPools};
 
-const R: f64 = 8.31446261815324;
+use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 /// Standard concentration, 1 mol/L in mol/m3.
 const STANDARD: f64 = 1000.0;
 /// Pure-water concentration used for the water activity, mol/m3.

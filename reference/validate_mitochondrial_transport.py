@@ -6,7 +6,7 @@ import sys
 from validate_bioenergetics import COMPOSITION
 from validate_coupled import F, close, read_rows, require
 
-R = 8.31446261815324
+from constants import R, K_B, E
 SPECIES = dict(COMPOSITION)
 for key, original in (("matrix_ATP", "ATP"), ("matrix_ADP", "ADP"),
                       ("matrix_Pi", "Pi"), ("matrix_water", "water"),
@@ -44,7 +44,7 @@ def validate(root):
                 require(row[f"{ion}_i"] > 0 and row[f"{ion}_o"] > 0, "ionic positivity")
                 require(close(row[f"{ion}_i"] + row[f"{ion}_o"], first[f"{ion}_i"] + first[f"{ion}_o"]), "ion conservation")
                 ratio = (row[f"{ion}_o"] / p["outside_volume_m3"]) / (row[f"{ion}_i"] / p["inside_volume_m3"])
-                require(abs(row[f"E{ion}"] - 1.380649e-23 * p["temperature_k"] / (valence * 1.602176634e-19) * math.log(ratio)) < 1e-12, "Nernst feedback")
+                require(abs(row[f"E{ion}"] - K_B * p["temperature_k"] / (valence * E) * math.log(ratio)) < 1e-12, "Nernst feedback")
             for pair in (("NAD", "NADH"), ("FAD", "FADH2"), ("ATP", "ADP", "AMP"), ("matrix_ATP", "matrix_ADP")):
                 require(close(sum(row[k] for k in pair), sum(first[k] for k in pair)), "adenylate/redox conservation")
             g, t, n, f, s, a, pic = (row[k] for k in ("G", "T", "NR", "FR", "synth_ATP", "ANT", "PiC"))

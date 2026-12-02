@@ -1,11 +1,11 @@
 //! Optional constitutive controls with the SAME matrix affinity as v0.20.
 //! Modes 2/3 are forward-only diagnostics, not reversible rotary mechanisms.
+use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 use crate::{
     coupled::FARADAY_C_MOL,
     metabolism::MolarPools,
     synthase_thermodynamics::{ReversibleSynthase, SynthaseState},
 };
-const R: f64 = 8.31446261815324;
 pub const LEGACY_PROTON_HALF_MOL_M3: f64 = 1e-6;
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

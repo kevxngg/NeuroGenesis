@@ -1,11 +1,11 @@
 //! Conditional thermodynamics and basal inverse calculation, not a fitted Post-Albers scheme.
+pub use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 use crate::{
     coupled::{CoupledParameters, Geometry, InitialConditions, FARADAY_C_MOL, TEMPERATURE_K},
     electrochemistry::IonGradient,
     membrane::{HodgkinHuxley, Parameters},
     metabolism::MolarPools,
 };
-pub const R: f64 = 8.31446261815324;
 const STANDARD: f64 = 1000.0; // 1 mol/L in mol/m3, never 1 mM.
 
 #[derive(Debug, Clone, Copy)]

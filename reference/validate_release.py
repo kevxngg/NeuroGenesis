@@ -11,8 +11,7 @@ import math
 import sys
 from pathlib import Path
 
-F = 6.02214076e23 * 1.602176634e-19
-R = 8.31446261815324
+from constants import F, R
 ARMS = ('ca050', 'ca075', 'ca100', 'ca150', 'ca200', 'egta10', 'bapta10', 'clamp100', 'ca100_half')
 SLOPE_RANGE = (3.0, 4.5)
 TOL = 1e-8

@@ -2,12 +2,9 @@
 //! electrode current is an explicit external charge source. HH rates at 6.3 C.
 use crate::{
     bioenergetics::{Bioenergetics, FuelPools},
-    constants::ELEMENTARY_CHARGE_C,
     electrochemistry::IonGradient,
     membrane::{self, Currents, HodgkinHuxley, Parameters, State},
-    metabolism::{
-        MolarPools, PumpKinetics, AVOGADRO_PER_MOL, POTASSIUM_PER_CYCLE, SODIUM_PER_CYCLE,
-    },
+    metabolism::{MolarPools, PumpKinetics, POTASSIUM_PER_CYCLE, SODIUM_PER_CYCLE},
     mitochondria::{Mitochondria, MitochondrialSnapshot},
     mitochondrial_transport::{MitochondrialTransport, TransportSnapshot},
     outer_membrane::{OuterMembrane, OuterMembraneSnapshot},
@@ -19,7 +16,7 @@ use crate::{
     synthase_kinetics::SynthaseKinetics,
 };
 
-pub const FARADAY_C_MOL: f64 = AVOGADRO_PER_MOL * ELEMENTARY_CHARGE_C;
+pub use crate::constants::FARADAY_C_MOL;
 pub const TEMPERATURE_K: f64 = 279.45;
 /// At least20 steps per isolated direct-gate relaxation time; not a full
 /// Jacobian stability guarantee. The experiment still requires step refinement.
@@ -877,12 +874,13 @@ impl CoupledNeuron {
             + 1.0 / m.water
             + (n - 1.0).powi(2) * bm / m.protons
             + n * n * bi / ims.protons_mol
-            + n * n * FARADAY_C_MOL.powi(2) / (8.31446261815324 * TEMPERATURE_K * mt.capacitance_f);
+            + n * n * FARADAY_C_MOL.powi(2)
+                / (crate::constants::GAS_CONSTANT_J_MOL_K * TEMPERATURE_K * mt.capacitance_f);
         let pref_log_bound = 0.1 / (d * (d + 0.1) * vm)
             + 0.1 / (p * (p + 0.1) * vm)
             + (n - 1.0).abs() * bm * kh / (h * (h + kh) * vm)
             + n * bi * kh / (i * (i + kh) * vi);
-        let e = (-a / (8.31446261815324 * TEMPERATURE_K)).exp();
+        let e = (-a / (crate::constants::GAS_CONSTANT_J_MOL_K * TEMPERATURE_K)).exp();
         let bound = pref * (pref_log_bound * (1.0 - e) + e * b);
         if bound.is_nan() || bound < 0.0 {
             Err("invalid direct-gate resolution bound")

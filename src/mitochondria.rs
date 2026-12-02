@@ -9,7 +9,7 @@ use crate::{
     synthase_thermodynamics::ReversibleSynthase,
 };
 
-const R: f64 = 8.31446261815324;
+use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Mitochondria {

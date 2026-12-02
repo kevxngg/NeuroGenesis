@@ -226,7 +226,8 @@ impl RedoxShuttles {
             + (ims_h.ln() - kh.ln());
         let lr =
             ln(s.cytosol.nad, vc, k)? + ln(s.matrix.nadh, vm, k)? + 2.0 * ln(m.protons, vm, kh)?;
-        let electrical = FARADAY_C_MOL * psi / (8.31446261815324 * TEMPERATURE_K);
+        let electrical =
+            FARADAY_C_MOL * psi / (crate::constants::GAS_CONSTANT_J_MOL_K * TEMPERATURE_K);
         if !electrical.is_finite() {
             return Err("shuttle potential overflow");
         }

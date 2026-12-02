@@ -1,12 +1,12 @@
 //! Finite matrix metabolites, reversible ANT and electroneutral phosphate import.
 //! Pi is tracked as HPO4(2-); PiC transfers Pi plus TWO H+ equivalents.
+use crate::constants::GAS_CONSTANT_J_MOL_K as R;
 use crate::{
     bioenergetics::ProtonBuffer,
     coupled::{FARADAY_C_MOL, TEMPERATURE_K},
     metabolism::MolarPools,
     mitochondria::Mitochondria,
 };
-const R: f64 = 8.31446261815324;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MatrixPools {

@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import sys
 
-F = 6.02214076e23 * 1.602176634e-19
+from constants import F, K_B, E
 
 
 def require(condition, message):
@@ -56,7 +56,7 @@ def validate(root):
             for ion, valence in (("Na", 1), ("K", 1), ("Cl", -1)):
                 ci = row[f"{ion}_i"] / p["inside_volume_m3"]
                 co = row[f"{ion}_o"] / p["outside_volume_m3"]
-                expected = 1.380649e-23 * p["temperature_k"] / (valence * 1.602176634e-19) * math.log(co / ci)
+                expected = K_B * p["temperature_k"] / (valence * E) * math.log(co / ci)
                 require(abs(expected - row[f"E{ion}"]) < 1e-12, "dynamic Nernst mismatch")
             expected_currents = {
                 "INa": p["gNa"] * row["m"]**3 * row["h"] * (row["voltage_v"] - row["ENa"]),
