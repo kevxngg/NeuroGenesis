@@ -229,8 +229,21 @@ def validate(root, study):
     g_ampa = QUANTAL / (drive * max(kernels['ampa'][0]))
     require(all(close(float(arms[n]['g_ampa_s']), g_ampa, 1e-9) for n in ARMS), 'AMPA calibration')
     g_nmda = float(arms['ampa']['g_nmda_s'])
-    nmda_no_mg = [float(r['i_nmda']) for r in kernels['no_mg'][2]]
-    require(close(min(nmda_no_mg), NMDA_PEAK, 1e-9), 'NMDA calibration (no_mg evoked peak)')
+    require(all(float(arms[n]['g_nmda_s']) == g_nmda for n in ARMS), 'one NMDA conductance for all arms')
+    # NMDA calibration with an own convolution: every 100th sample plus the
+    # neighbourhood of the Rust peak; the peak must be -0.4 nA and a maximum.
+    _, on_, rows_nm, dt_nm = kernels['no_mg']
+    nmda_no_mg = [float(r['i_nmda']) for r in rows_nm]
+    kp = min(range(len(nmda_no_mg)), key=lambda i: nmda_no_mg[i])
+    probe = sorted(set(range(1, len(rows_nm), 100)) | set(range(max(1, kp - 2), min(len(rows_nm), kp + 3))))
+    conv = {}
+    for k in probe:
+        conv.update(convolve_window(releases['stoch'][1], on_, SITES, k, k))
+    cur = {k: g_nmda * conv[k] * drive for k in probe}
+    scale = abs(min(cur.values()))
+    for k in probe:
+        require(abs(nmda_no_mg[k] - cur[k]) <= 1e-9 * scale, f'no_mg: NMDA current at {k}')
+    require(min(cur, key=cur.get) == kp and close(cur[kp], NMDA_PEAK, 1e-9), 'NMDA calibration (no_mg evoked peak)')
 
     # Primary convolution and fit, recomputed between the spike and 8 ms after it.
     taus, peaks = {}, {}
