@@ -18,8 +18,9 @@ jobs:
       - run: python reference/validate.py
       - run: cargo run --example multiscale -- output/multiscale
       - run: python reference/validate_multiscale.py output/multiscale
-      - run: cargo run --example electronic
-      - run: cargo run --example pump
+      - run: mkdir -p output && cargo run --example electronic > output/electronic.txt
+      - run: cargo run --example pump > output/pump.txt
+      - run: python reference/validate_demos.py output/electronic.txt output/pump.txt
       - run: cargo run --example coupled -- output/coupled
       - run: python reference/validate_coupled.py output/coupled
       - run: cargo run --example regeneration -- output/regeneration
