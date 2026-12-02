@@ -514,3 +514,13 @@ y 2.05 (2 mM), residual fijado 0.99: C1-C4 supported; predicciones de C1 y C3
 refutadas. Ventana estrecha: C1 falla a 20 C (2.81). Reintegracion Python
 independiente a 1e-14; convergencia 4e-5 (D). Revision de codigo: identidad
 de brazos en el validador. Local: 269 Rust, 79 Python, fmt y clippy limpios.
+
+
+v0.24.0 candidato - Canales estocasticos y caliz P14
+Registro congelado 926c398. 200 semillas por brazo, neurona 24 C.
+E1 not_supported: EGTA inhibe 0.20 (IC 0.19-0.22) frente a 0.56 medido.
+E2 supported (BAPTA 0.99); E3 en el limite (0.503, z 0.16); E4 2.33.
+Estocastico / campo medio 0.88. Convergencia: campo medio 1e-5, |z| 0.6.
+Reintegracion Python exacta de 3 semillas por brazo. Errores de transcripcion
+declarados: 0.15 pA (deberia ser 0.35 pA en el pico) y ATP 0.27 mM con EGTA.
+Local: 275 Rust, 84 Python, fmt y clippy limpios.
