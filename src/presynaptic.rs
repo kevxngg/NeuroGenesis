@@ -17,6 +17,35 @@ const GAS_CONSTANT: f64 = 8.314_462_618_153_24;
 pub const SENSOR_STATES: usize = 6;
 const STATE: usize = 12;
 
+/// SplitMix64 (Vigna): small, dependency-free and easy to reproduce exactly
+/// in the independent validator. Not cryptographic.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SplitMix64 {
+    state: u64,
+}
+
+impl SplitMix64 {
+    pub fn new(seed: u64) -> Self {
+        Self { state: seed }
+    }
+    pub fn next_u64(&mut self) -> u64 {
+        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    /// Uniform in [0, 1) with 53 random bits.
+    pub fn next_f64(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
+    }
+}
+
+/// Channel states of the two-gate m^2 scheme: C0 <-> C1 <-> O.
+const CLOSED0: u8 = 0;
+const CLOSED1: u8 = 1;
+const OPEN: u8 = 2;
+
 /// Opening and closing rates (1/s) of one m gate; V in volts, absolute.
 pub fn calcium_gate_rates(voltage_v: f64) -> (f64, f64) {
     let mv = voltage_v * 1000.0;
@@ -144,6 +173,9 @@ pub struct TerminalParameters {
     pub sensor: SensorParameters,
     /// Control: hold residual Ca2+ at rest (no facilitation by residual Ca2+).
     pub clamp_residual: bool,
+    /// None: mean-field cluster (expected m^2 open channels). Some(seed):
+    /// each cluster channel is a C0-C1-O Markov chain sampled with this seed.
+    pub stochastic_seed: Option<u64>,
 }
 
 impl TerminalParameters {
@@ -166,6 +198,7 @@ impl TerminalParameters {
             refill_s: 5.0,             // hypothesis
             sensor: SensorParameters::default(),
             clamp_residual: false,
+            stochastic_seed: None,
         }
     }
 
@@ -203,6 +236,11 @@ impl TerminalParameters {
         {
             return Err("invalid presynaptic terminal parameters");
         }
+        if self.stochastic_seed.is_some()
+            && (self.cluster_channels.fract() != 0.0 || self.cluster_channels > 10_000.0)
+        {
+            return Err("stochastic cluster needs a whole number of channels (<= 10000)");
+        }
         Ok(())
     }
 
@@ -225,6 +263,8 @@ pub struct PresynapticTerminal {
     p: TerminalParameters,
     x: [f64; STATE],
     voltage_v: f64,
+    channels: Vec<u8>,
+    rng: Option<SplitMix64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -252,7 +292,23 @@ impl PresynapticTerminal {
         let mut x = [0.0; STATE];
         x[0] = a / (a + b);
         x[1] = p.ca_rest_mol_m3;
-        let ca_s = sensor_calcium(&p, x[0], x[1], voltage_v);
+        let mut rng = p.stochastic_seed.map(SplitMix64::new);
+        let mut channels = Vec::new();
+        if let Some(r) = rng.as_mut() {
+            let m = x[0];
+            let (c0, c1) = ((1.0 - m) * (1.0 - m), 2.0 * m * (1.0 - m));
+            for _ in 0..p.cluster_channels as usize {
+                let u = r.next_f64();
+                channels.push(if u < c0 {
+                    CLOSED0
+                } else if u < c0 + c1 {
+                    CLOSED1
+                } else {
+                    OPEN
+                });
+            }
+        }
+        let ca_s = sensor_calcium(&p, x[0], sampled_open(&p, &channels), x[1], voltage_v);
         let s = p.sensor;
         let mut occ = [1.0; SENSOR_STATES];
         for i in 0..5 {
@@ -263,7 +319,18 @@ impl PresynapticTerminal {
         for i in 0..SENSOR_STATES {
             x[2 + i] = occ[i] / sum;
         }
-        Ok(Self { p, x, voltage_v })
+        Ok(Self {
+            p,
+            x,
+            voltage_v,
+            channels,
+            rng,
+        })
+    }
+
+    /// Open cluster channels now: sampled count, or m^2 times the cluster size.
+    pub fn open_cluster_channels(&self) -> f64 {
+        open_count(&self.p, &self.channels, self.x[0])
     }
 
     pub fn parameters(&self) -> &TerminalParameters {
@@ -281,7 +348,13 @@ impl PresynapticTerminal {
         self.x[1]
     }
     pub fn sensor_calcium_mol_m3(&self) -> f64 {
-        sensor_calcium(&self.p, self.x[0], self.x[1], self.voltage_v)
+        sensor_calcium(
+            &self.p,
+            self.x[0],
+            sampled_open(&self.p, &self.channels),
+            self.x[1],
+            self.voltage_v,
+        )
     }
     pub fn total_calcium_mol(&self) -> f64 {
         self.p.total_calcium_mol(self.x[1])
@@ -324,8 +397,36 @@ impl PresynapticTerminal {
         if !v_start.is_finite() || !v_end.is_finite() || v_start.abs() > 0.2 || v_end.abs() > 0.2 {
             return Err("invalid presynaptic voltage");
         }
-        let f = |x: &[f64; STATE], v: f64| derivative(&self.p, x, v);
         let vm = 0.5 * (v_start + v_end);
+        // Stochastic cluster: one transition test per channel with the rates at
+        // the step midpoint, then the open count is held over the RK4 step.
+        let mut channels = self.channels.clone();
+        let mut rng = self.rng;
+        if let Some(r) = rng.as_mut() {
+            let (a, b) = calcium_gate_rates(vm);
+            for c in channels.iter_mut() {
+                let (up, down) = match *c {
+                    CLOSED0 => (2.0 * a, 0.0),
+                    CLOSED1 => (a, b),
+                    _ => (0.0, 2.0 * b),
+                };
+                let leave = -(-(up + down) * dt_s).exp_m1();
+                if r.next_f64() < leave {
+                    *c = if *c == CLOSED1 {
+                        if r.next_f64() * (up + down) < up {
+                            OPEN
+                        } else {
+                            CLOSED0
+                        }
+                    } else {
+                        // C0 can only open one gate; O can only close one.
+                        CLOSED1
+                    };
+                }
+            }
+        }
+        let fixed_open = rng.map(|_| channels.iter().filter(|c| **c == OPEN).count() as f64);
+        let f = |x: &[f64; STATE], v: f64| derivative(&self.p, x, v, fixed_open);
         let k1 = f(&self.x, v_start);
         let k2 = f(&add(&self.x, &k1, dt_s / 2.0), vm);
         let k3 = f(&add(&self.x, &k2, dt_s / 2.0), vm);
@@ -347,6 +448,8 @@ impl PresynapticTerminal {
         }
         self.x = next;
         self.voltage_v = v_end;
+        self.channels = channels;
+        self.rng = rng;
         Ok(())
     }
 }
@@ -359,7 +462,27 @@ fn add(x: &[f64; STATE], k: &[f64; STATE], h: f64) -> [f64; STATE] {
     y
 }
 
-fn sensor_calcium(p: &TerminalParameters, m: f64, ca_res: f64, v: f64) -> f64 {
+fn open_count(p: &TerminalParameters, channels: &[u8], m: f64) -> f64 {
+    if p.stochastic_seed.is_some() {
+        channels.iter().filter(|c| **c == OPEN).count() as f64
+    } else {
+        p.cluster_channels * m * m
+    }
+}
+
+fn sampled_open(p: &TerminalParameters, channels: &[u8]) -> Option<f64> {
+    p.stochastic_seed
+        .map(|_| channels.iter().filter(|c| **c == OPEN).count() as f64)
+}
+
+/// `sampled`: open count of a stochastic cluster; None uses the mean field m^2.
+fn sensor_calcium(
+    p: &TerminalParameters,
+    m: f64,
+    sampled: Option<f64>,
+    ca_res: f64,
+    v: f64,
+) -> f64 {
     let i = ghk_single_channel_a(
         p.channel_permeability_m3_s,
         v,
@@ -367,7 +490,11 @@ fn sensor_calcium(p: &TerminalParameters, m: f64, ca_res: f64, v: f64) -> f64 {
         p.ca_out_mol_m3,
         p.temperature_k,
     );
-    let influx_mol_s = (-i / (2.0 * FARADAY)).max(0.0) * p.cluster_channels * m * m;
+    let per_channel = (-i / (2.0 * FARADAY)).max(0.0);
+    let influx_mol_s = match sampled {
+        Some(n) => per_channel * n,
+        None => per_channel * p.cluster_channels * m * m,
+    };
     let lambda = nanodomain_space_constant_m(p.ca_diffusion_m2_s, &p.mobile_buffers, ca_res);
     let r = p.coupling_distance_m;
     ca_res
@@ -375,7 +502,12 @@ fn sensor_calcium(p: &TerminalParameters, m: f64, ca_res: f64, v: f64) -> f64 {
             * (-r / lambda).exp()
 }
 
-fn derivative(p: &TerminalParameters, x: &[f64; STATE], v: f64) -> [f64; STATE] {
+fn derivative(
+    p: &TerminalParameters,
+    x: &[f64; STATE],
+    v: f64,
+    fixed_open: Option<f64>,
+) -> [f64; STATE] {
     let mut d = [0.0; STATE];
     let (a, b) = calcium_gate_rates(v);
     let m = x[0];
@@ -401,7 +533,7 @@ fn derivative(p: &TerminalParameters, x: &[f64; STATE], v: f64) -> [f64; STATE] 
     } else {
         (entry_mol_s - extrusion_mol_s) / (p.bouton_volume_m3 * ratio)
     };
-    let ca_s = sensor_calcium(p, m, ca, v);
+    let ca_s = sensor_calcium(p, m, fixed_open, ca, v);
     let s = p.sensor;
     let occ = &x[2..8];
     let mut release = 0.0;
