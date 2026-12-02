@@ -147,6 +147,51 @@ Al menos tres explicaciones bastan por sí solas y este estudio no las separa:
 El Ca2+ residual no explica el déficit: fijarlo la baja de 0,24 a 0,20. El
 sensor de Lou 2005 difiere del de Kochubey 2009 que usó Nakamura.
 
+## Estudio F (v0.25, registro `917a667`): un factor cada vez
+
+Desde la configuración de E se cambió un factor cada vez, con las mismas 200
+semillas: corriente corregida (−0,35 pA en V* = −43,7 mV, el voltaje del máximo
+de la corriente de Ca2+), ATP 0,27 mM con EGTA, y rejilla de 3 × 6 canales con
+35 nm entre vecinos y el sensor a 19 nm del borde. Los brazos base repiten E
+semilla a semilla (control aprobado).
+
+| Brazo | Inhibición por EGTA (200 semillas) | Repetición exploratoria con 2000 | Media Q1 control |
+|---|---:|---:|---:|
+| base | 0,200 [0,185–0,215] | 0,202 [0,198–0,207] | 0,503 |
+| corriente | 0,270 | 0,275 | 0,305 |
+| ATP | 0,261 | 0,265 | — |
+| geometría | 0,673 [0,634–0,731] | 0,639 [0,623–0,656] | 0,019 |
+| todo | 0,768 [0,742–0,809] | 0,744 [0,734–0,755] | 0,0054 |
+
+- F1 (primario) **not_supported** por exceso (0,768 > 0,72; con 2000 semillas
+  el intervalo sigue por encima). F2 **not_supported** (Q1 0,0054 < 0,05). F3
+  supported (pendiente 3,31; 3,41 sin el suelo de liberación espontánea).
+  Las predicciones registradas se cumplieron, incluido el orden de los factores.
+- Los factores interactúan (efecto conjunto 0,04 menor que la suma); los
+  efectos se dan sólo uno cada vez desde la base.
+- Q1 en los brazos con geometría tiene cola pesada: pocas semillas pesan mucho,
+  por eso 200 semillas sobrestimaban algo la inhibición.
+
+Lo que el red-team obligó a corregir (verificado en la fuente):
+
+1. **La rejilla no es la de Nakamura.** Sus 35 nm son la rejilla de los canales
+   *abiertos* de su modelo fijo; su modelo estocástico usa 16 canales con 20–25
+   nm entre vecinos. F mezcla ambas cosas. En exploraciones del revisor, una
+   rejilla estocástica parecida a la de Nakamura da 56–59 % de inhibición con
+   el mismo sensor, cerca del 56 % medido, pero con Q1 ≈ 0,02–0,03.
+2. **Retiro que «el sensor sea la pieza que falta».** El sensor de Kochubey a
+   P14 (tabla S2: kon 1,15e8 M⁻¹s⁻¹, koff 7900 s⁻¹, b 0,26, fusión 696 s⁻¹)
+   tiene menos afinidad y una fusión máxima más lenta que el de Lou: no
+   aumentaría la liberación.
+3. **Anomalía abierta.** La simulación independiente del revisor coincide con
+   los brazos base y geo_ctl, pero da 0,50 de inhibición con geometría y EGTA
+   frente a 0,64 de Ultron. El validador de Ultron reproduce el código exacto,
+   así que la diferencia está entre especificaciones, no en la programación.
+   Hasta resolverla, los valores con geometría y EGTA no se dan por confirmados.
+4. **La aproximación de tampón en exceso es frágil aquí:** el ATP no está en
+   exceso cerca de los canales y el tampón fijo de 4 mM no llega al estado
+   estacionario durante la espiga.
+
 ## Límites
 
 Un compartimento, tampón rápido en equilibrio para el Ca2+ residual, nanodominio
