@@ -70,6 +70,37 @@ class ArmChecks(unittest.TestCase):
         self.assertLess(abs(bal), 1e-9 * r['entered'])
 
 
+class ArmIdentity(unittest.TestCase):
+    def registered(self):
+        from validate_release import ARMS
+        base = params()
+        out = {}
+        for n in ARMS:
+            p = dict(base, buffers=list(base['buffers']))
+            p['ca_out'] = {'ca050': 0.5, 'ca075': 0.75, 'ca100': 1.0, 'ca150': 1.5, 'clamp100': 1.0,
+                           'ca100_half': 1.0}.get(n, 2.0)
+            if n == 'egta10':
+                p['buffers'].append((10.0, 1.05e4, 0.735))
+            if n == 'bapta10':
+                p['buffers'].append((10.0, 4.2e5, 29.4))
+            p['clamp'] = n == 'clamp100'
+            if n == 'ca100_half':
+                p['dt_s'], p['steps'] = base['dt_s'] / 2, base['steps'] * 2
+            out[n] = p
+        return out
+
+    def test_registered_arms_pass_and_mislabelled_arms_fail(self):
+        from validate_release import check_identity
+        good = self.registered()
+        check_identity(good)
+        for name, change in (('egta10', dict(buffers=[(0.2, 1e5, 1e4)])), ('ca050', dict(ca_out=1.0)),
+                             ('clamp100', dict(clamp=False)), ('ca100_half', dict(dt_s=1e-6))):
+            bad = {n: dict(p) for n, p in good.items()}
+            bad[name].update(change)
+            with self.assertRaises(ValueError):
+                check_identity(bad)
+
+
 class Rules(unittest.TestCase):
     def ends(self, q050, q075, q100, ppr100=1.2, ppr200=1.0, bapta=0.2, egta=0.9, clamp=0.8):
         q200 = 1.0
