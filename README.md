@@ -77,8 +77,10 @@ estrecha y con parámetros hipotéticos. En v0.24, con canales estocásticos y
 parámetros medidos en el cáliz, el modelo no reproduce el efecto del EGTA
 medido (20 % frente a 56 %). En v0.25, cambiando un factor cada vez, la
 geometría del grupo de canales resulta el factor dominante, aunque con la
-rejilla usada la liberación cae demasiado; el detalle y las dudas abiertas
-están en [PRESYNAPTIC.md](docs/PRESYNAPTIC.md).
+rejilla usada la liberación cae demasiado. En v0.26, con la geometría
+estocástica de Nakamura, el efecto del EGTA del modelo es compatible con el
+medido en el cáliz real (0,58–0,65 frente a 0,56 ± 0,05); el detalle y los
+límites están en [PRESYNAPTIC.md](docs/PRESYNAPTIC.md).
 Microcircuitos y STDP siguen siendo experimentos aislados.
 
 ## Qué sigue
@@ -125,7 +127,7 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería contiene 279 pruebas de Rust, 87 de Python y la ejecución de
+La batería contiene 279 pruebas de Rust, 89 de Python y la ejecución de
 todos los experimentos con sus validadores independientes. El CI exige además `rustfmt` y `clippy` sin avisos y ejecuta
 los estudios registrados con sus validadores. Las hipótesis de cada estudio se
 congelan en un prerregistro antes de mirar los resultados, y los resultados
