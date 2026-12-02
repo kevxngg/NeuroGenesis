@@ -46,12 +46,24 @@ class SplitMix64:
         return (self.next_u64() >> 11) * (1.0 / (1 << 53))
 
 
-def sensor_ca(p, m, sampled, ca, v):
+def sensor_ca(p, m, states, ca, v):
+    """states: channel states (0, 1, 2 = open) of a stochastic cluster, or None."""
     i = ghk(p['p_channel'], v, ca, p['ca_out'], p['temperature_k'])
     per = max(-i / (2 * F), 0.0)
-    influx = per * sampled if sampled is not None else per * p['cluster_channels'] * m * m
     rate = sum(b[1] * free(b, ca) for b in p['buffers'])
     lam = math.sqrt(p['diffusion_m2_s'] / rate) if rate > 0 else math.inf
+    distances = p.get('distances')
+    if distances:
+        kernel = lambda r: math.exp(-r / lam) / (4 * math.pi * p['diffusion_m2_s'] * r)
+        if states is not None:
+            weighted = sum(kernel(r) for r, c in zip(distances, states) if c == 2)
+        else:
+            weighted = m * m * sum(kernel(r) for r in distances)
+        return ca + per * weighted
+    if states is not None:
+        influx = per * float(sum(1 for c in states if c == 2))
+    else:
+        influx = per * p['cluster_channels'] * m * m
     r = p['coupling_m']
     return ca + influx / (4 * math.pi * p['diffusion_m2_s'] * r) * math.exp(-r / lam)
 
@@ -101,14 +113,15 @@ def simulate(p, volts, dt, seed):
         for _ in range(int(p['cluster_channels'])):
             u = rng.next_f64()
             channels.append(0 if u < c0 else 1 if u < c0 + c1 else 2)
-    sampled = (lambda: float(sum(1 for c in channels if c == 2))) if rng else (lambda: None)
+    sampled = (lambda: list(channels)) if rng else (lambda: None)
+    count = lambda: float(sum(1 for c in channels if c == 2))
     cs = sensor_ca(p, x[0], sampled(), x[1], volts[0])
     occ = [1.0]
     for i in range(5):
         occ.append(occ[-1] * (5 - i) * p['kon'] * cs / ((i + 1) * p['koff'] * p['b'] ** i))
     s = sum(occ)
     x[2:8] = [o / s for o in occ]
-    states, opens = [list(x)], [sampled() if rng else p['cluster_channels'] * x[0] * x[0]]
+    states, opens = [list(x)], [count() if rng else p['cluster_channels'] * x[0] * x[0]]
     for v0, v1 in zip(volts, volts[1:]):
         vm = 0.5 * (v0 + v1)
         if rng:
@@ -129,7 +142,7 @@ def simulate(p, volts, dt, seed):
         if p['clamp']:
             x[1] = p['ca_rest']
         states.append(list(x))
-        opens.append(n if rng else p['cluster_channels'] * x[0] * x[0])
+        opens.append(count() if rng else p['cluster_channels'] * x[0] * x[0])
     return states, opens
 
 

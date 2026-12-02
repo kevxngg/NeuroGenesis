@@ -169,3 +169,25 @@ semillas libera 0,88 veces lo que el campo medio. Se esperaba lo contrario por
 la desigualdad de Jensen con un sensor convexo; con saturación el sensor es
 cóncavo en la región relevante. Antecedentes: comportamiento esperable de
 funciones saturantes; no es novedad. Depende del régimen.
+
+### U-2026-012  La geometría del grupo domina el efecto del EGTA
+Tipo: fenómeno reproducido · Nivel: 2 · Versión: v0.25.0
+Qué se vio: estudio F, un factor cada vez desde E: repartir los canales en una
+rejilla sube la inhibición por EGTA de 0,20 a 0,64 (2000 semillas); la corriente
+corregida y el ATP suman 0,07 cada uno. Antecedentes: es lo esperado por la
+física del nanodominio y es la conclusión de Nakamura et al. 2015; no es
+novedad. Limitación: la rejilla usada mezcla dos modelos de Nakamura.
+
+### U-2026-013  Dos implementaciones independientes discrepan con geometría y EGTA
+Tipo: anomalía · Nivel: 1 · Versión: v0.25.0
+Qué se vio: la simulación del revisor y la de Ultron coinciden en los brazos
+base y geométrico sin EGTA, pero dan 0,50 frente a 0,64 de inhibición con
+geometría y EGTA. Siguiente paso: auditar ambas especificaciones (λ, tampones
+por brazo, estado inicial) antes de usar esos valores.
+
+### U-2026-014  Conclusión retirada: el sensor no es la pieza que falta
+Tipo: resultado negativo · Nivel: 2 · Versión: v0.25.0
+Qué se vio: tras F propuse que el sensor de Kochubey 2009 corregiría la escasa
+liberación. Sus parámetros (tabla S2 de Nakamura) dan menos afinidad y una
+fusión máxima más lenta que el de Lou; en exploraciones del revisor no aumenta
+la liberación. Se deja registrado para no repetir la idea.
