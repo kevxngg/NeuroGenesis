@@ -85,14 +85,20 @@ Microcircuitos y STDP siguen siendo experimentos aislados.
 
 ## Qué sigue
 
-La etapa 3 ya ofrece una fuente de ATP verificada internamente (no validada fisiológicamente). A partir de v0.23 la
-prioridad pasa a la neurona y la sinapsis:
+La etapa 3 ya ofrece una fuente de ATP verificada internamente (no validada
+fisiológicamente), y la presinapsis detallada (v0.23–v0.26: canales
+estocásticos, geometría del racimo y efecto del EGTA compatible con el medido)
+queda cerrada como base. Las prioridades, alineadas con
+[AUDIT_V026.md](docs/AUDIT_V026.md), son:
 
-1. Unir la liberación a la conductancia postsináptica y añadir tampón
-   endógeno rápido y canales estocásticos al nanodominio.
-2. Plasticidad derivada del calcio (receptor NMDA y Ca2+ en la espina): a
-   calcio fisiológico, en CA3–CA1 la STDP de pares no basta (Inglebert et al. 2020).
+1. Postsinapsis: receptores AMPA y NMDA (con bloqueo por Mg2+) movidos por la
+   liberación del terminal, y Ca2+ en la espina.
+2. Plasticidad derivada del calcio (Graupner-Brunel): a calcio fisiológico, en
+   CA3–CA1 la STDP de pares no basta (Inglebert et al. 2020).
 3. Un microcircuito que aprenda una tarea medible, con controles.
+
+La probabilidad de liberación del terminal (≈ 0,03 por sitio) sigue siendo un
+pendiente documentado.
 
 El metabolismo detallado queda como módulo verificado internamente; los circuitos usarán un
 modelo efectivo de ATP derivado de él para poder escalar.
@@ -113,7 +119,7 @@ cargo run --release --example substrate_supply -- output/respiration --respirati
 python reference/validate_respiration.py output/respiration
 ```
 
-Hay 20 ejemplos en `examples/` y sus validadores en `reference/`. La secuencia
+Hay 24 ejemplos en `examples/` y 25 validadores en `reference/`. La secuencia
 completa de reproducción es la del [workflow de CI](.github/workflows/ci.yml).
 
 ```
@@ -127,7 +133,7 @@ docs/        ecuaciones, fuentes, resultados y limitaciones
 
 ## Validación
 
-La batería contiene 279 pruebas de Rust, 89 de Python y la ejecución de
+La batería contiene 282 pruebas de Rust, 92 de Python y la ejecución de
 todos los experimentos con sus validadores independientes. El CI exige además `rustfmt` y `clippy` sin avisos y ejecuta
 los estudios registrados con sus validadores. Las hipótesis de cada estudio se
 congelan en un prerregistro antes de mirar los resultados, y los resultados
