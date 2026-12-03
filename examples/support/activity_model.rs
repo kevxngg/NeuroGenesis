@@ -1,7 +1,7 @@
 //! Existing v0.15 calibrated cell fixture, shared by experiments and integration checks.
+use neurogenesis_atomic_core::constants::thermal_voltage_v;
 use neurogenesis_atomic_core::{
     bioenergetics::{Bioenergetics, FuelKinetics, FuelPools, ProtonBuffer},
-    constants::ELEMENTARY_CHARGE_C,
     coupled::{
         CoupledNeuron, CoupledParameters, Geometry, InitialConditions, HH_SQUID_TEMPERATURE_K,
     },
@@ -42,7 +42,7 @@ pub fn setup(condition: &str) -> Result<Setup, &'static str> {
     if !CONDITIONS.contains(&condition) {
         return Err("unknown activity condition");
     }
-    let thermal = 1.380649e-23 * HH_SQUID_TEMPERATURE_K / ELEMENTARY_CHARGE_C;
+    let thermal = thermal_voltage_v(HH_SQUID_TEMPERATURE_K);
     let mut initial = InitialConditions {
         pools: MolarPools {
             sodium_inside: 50.0 * V,

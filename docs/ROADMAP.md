@@ -16,7 +16,18 @@ El sistema será multiescala: los niveles inferiores aportan restricciones y
 parámetros a modelos efectivos superiores. Actualmente existen experimentos
 por escala, no una simulación unificada desde partículas hasta cognición.
 
-## Estado real de v0.26.0
+## Estado real de v0.27.0
+
+v0.27 une la liberación del cáliz corregido a receptores AMPA y NMDA del soma
+del MNTB, a una temperatura de trabajo explícita de 25 °C. La τ rápida de la
+EPSC evocada (0,623 ms, estudio I) es compatible en sentido débil con la medida
+(0,75 ± 0,09 ms). La fija sobre todo la asincronía de la liberación. La
+amplitud es unas 15 veces menor que la medida, por la baja probabilidad de
+liberación. El estudio H quedó `unverified` porque su control de paso con 200
+semillas no tenía potencia. Siguiente paso: plasticidad derivada del Ca2+, con
+una espiga y una liberación más fieles.
+
+## Estado de v0.26.0
 
 v0.26 resuelve la discrepancia de v0.25 (era el Ca2+ residual del botón) y,
 con la geometría estocástica de Nakamura (16 canales a 20–25 nm), obtiene una
@@ -110,8 +121,8 @@ contrastar modelos científicos. Ver [porcentajes y criterios](PROJECT_STATUS.md
 | 22 | Canales iónicos | Parcial | Compuertas efectivas Na/K y canal de Ca2+ presináptico m² con GHK; faltan canales estocásticos y de Ca2+ dendríticos |
 | 23 | Impulsos eléctricos | Inicial | Disparo, hiperpolarización y bloqueo de Na |
 | 24 | Neurotransmisores | Parcial | Liberación dependiente de Ca2+ con sensor alostérico y sitios finitos; faltan síntesis, difusión y recaptación |
-| 25 | Receptores | Parcial | Conductancia efectiva; sin unión molecular ni cascadas |
-| 26 | Sinapsis | Parcial | Eventos con reversión y terminal presináptico con Ca2+ y sitios de liberación; falta unirlos a la conductancia postsináptica |
+| 25 | Receptores | Parcial | AMPA (4 sitios) y NMDA con bloqueo por Mg2+ movidos por la liberación; faltan metabotrópicos y cascadas |
+| 26 | Sinapsis | Parcial | Terminal presináptico unido a receptores postsinápticos (EPSC del MNTB); falta cerrar el bucle con la neurona postsináptica y la plasticidad |
 | 27 | Neuroplasticidad | Parcial | STDP aislada; falta acoplarla al circuito |
 | 28 | Microcircuitos | Inicial | HH con retardo, excitación e inhibición |
 | 29 | Redes neuronales biológicas | Parcial | Motor pequeño; falta escalado y homeostasis |

@@ -341,6 +341,10 @@ reproducir el estudio E. Para experimentos nuevos, v0.26.1 añade
 sensor a 15 nm y permeabilidad que da −0,35 pA en el máximo de ICa, calculada
 con `voltage_at_peak_current` y `permeability_for_peak_current`) y
 `add_egta_10mm_calyx_p14` (0,27 mM de ATP con 10 mM de EGTA).
+En v0.27, `calyx_p14_corrected_for_spike` calcula por sí mismo V* y la
+permeabilidad a partir de la espiga que mueve el terminal, para no pasar a
+mano un valor equivocado; `reference()` documenta que su temperatura es la del
+HH de calamar (6,3 °C).
 
 ## Geometría del grupo de canales v0.25.0
 
@@ -349,3 +353,19 @@ da una distancia por canal del grupo; el Ca2+ en el sensor es la superposición
 lineal de los núcleos de tampón en exceso de cada canal abierto (o m² en campo
 medio). `grid_distances_m` genera las distancias de una rejilla con el sensor
 fuera de una fila. Resultados y límites en [PRESYNAPTIC.md](PRESYNAPTIC.md).
+
+## Receptores postsinápticos del soma del MNTB v0.27.0
+
+`postsynaptic` integra por RK4 la ocupación determinista de los receptores de
+una densidad postsináptica. AMPA usa el esquema de cuatro sitios con unión
+independiente (C0–C4, O1–O4 con subconductancias 0,1/0,4/0,7/1,0, D1–D4) y las
+tasas de Postlethwaite et al. 2007 a 25 °C (tabla 1 de Kufel y Wojcik 2018).
+NMDA usa C0–C1–C2–O con C2↔D y las tasas a 34 °C de Bartol et al. 2015;
+`NmdaRates::at_celsius` las lleva a otra temperatura con un Q10 declarado. El
+bloqueo por Mg2+ es instantáneo (Jahr y Stevens 1990). El glutamato de la
+hendidura es A·e^(−ωt) (Kufel y Wojcik 2018; Clements 1992 como sensibilidad).
+`convolve_release` suma la respuesta cuántica de sitios independientes sobre
+los incrementos de liberación por paso; `decay_tau_80_20` ajusta una
+exponencial entre el 80 % y el 20 % del pico; `CalciumShell` es una capa
+submembrana con parámetros de hipótesis. La temperatura de trabajo es explícita
+(`POSTSYNAPTIC_TEMPERATURE_K`, 25 °C) y no hereda la del HH de calamar.

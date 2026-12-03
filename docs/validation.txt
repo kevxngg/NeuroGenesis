@@ -552,3 +552,17 @@ calyx_p14_corrected nuevo; unwrap de configuracion convertidos en errores;
 demostraciones electronic y pump validadas; Python 3.10 en el CI.
 Estudios D, F y G reproducidos byte a byte tras los cambios.
 Local: 282 Rust, 92 Python, fmt y clippy limpios.
+
+
+v0.27.0 candidato - Postsinapsis del soma del MNTB a 25 C
+Receptores AMPA (Postlethwaite 2007 / Kufel y Wojcik 2018) y NMDA (Bartol
+2015, Q10 2.0) movidos por la liberacion del caliz corregido; 554 sitios.
+Estudio H (registro ed59211, semillas 0-199): tau 0.627 ms, dt/2 0.661 ms
+(5.5 %) -> unverified; causa: ruido de muestreo (U-2026-016).
+Estudio I (registro 10cb754, semillas 2000-3999): tau 0.623 ms, dt/2 0.614 ms
+(1.4 %) -> supported; pico -0.20 nA frente a -3.14 nA -> I2 not_supported.
+Medido: 0.75 +/- 0.09 ms. Compatible en sentido debil (ver AUDIT_V027).
+Jobs locales: tests, python-compat (Python local, no 3.10), postsynaptic-epsc,
+postsynaptic-replication, calcium-release, stochastic-calyx, calyx-factors,
+faithful-geometry; estados publicados de C-G sin cambios.
+Local: 292 Rust, 98 Python, fmt y clippy limpios.
